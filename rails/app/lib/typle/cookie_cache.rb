@@ -64,6 +64,26 @@ module Typle
     # cookie cache holds them (parseSessionOutput and parseUserOutput keep every field).
     def output(payload) = "{#{rows(payload)}}"
 
+    # The JSON get-session answers with for a payload decode gave back: the rows as parseCookieCachePayload's zod schemas
+    # (sessionSchema and userSchema of @better-auth/core/db, z.looseObject) give them back, not as they were written:
+    # the schemas' fields in their order (id, createdAt, updatedAt, then the table's others), the email in lower case
+    # (z.string().transform(toLowerCase)), and a createdAt or updatedAt the cache left out made at now
+    # (z.date().default(() => new Date())); getSession only spreads them (better-auth/dist/api/routes/session.mjs, the
+    # cookie cache's branch). Better Auth itself writes every field, so only the order and the lower case are ever seen.
+    # A nullish field left out is written null here (zod leaves it out), and members the schemas do not know are not
+    # written (zod's loose object keeps them): neither is in a cache Better Auth writes.
+    def cached_output(payload, now)
+      s = payload.session
+      u = payload.user
+      date = ->(time) { js_date(time || now) }
+      %({"session":{"id":#{js_string(s.id)},"createdAt":#{date.(s.created_at)},"updatedAt":#{date.(s.updated_at)},) +
+        %("userId":#{js_string(s.user_id)},"expiresAt":#{js_date(s.expires_at)},"token":#{js_string(s.token)},) +
+        %("ipAddress":#{nullable(s.ip_address)},"userAgent":#{nullable(s.user_agent)}},) +
+        %("user":{"id":#{js_string(u.id)},"createdAt":#{date.(u.created_at)},"updatedAt":#{date.(u.updated_at)},) +
+        %("email":#{js_string(u.email.downcase)},"emailVerified":#{u.email_verified ? "true" : "false"},) +
+        %("name":#{js_string(u.name)},"image":#{nullable(u.image)}}})
+    end
+
     # A session_data value as getSession uses it: decodeCookieCache (base64url, the compact JSON, its signature under
     # secret and the payload's shape), then the cache's end and the session's end, each over once before now
     # (expiresAt < now). The value is URL-decoded first as better-call's getCookie decodes it. Whether the cache is of the

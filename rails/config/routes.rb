@@ -21,6 +21,10 @@ Rails.application.routes.draw do
     get "demo/reset", to: "errors#not_found"
     match "demo/reset", to: "errors#method_not_allowed", via: :all, defaults: { allow: "GET" }
 
+    # Better Auth's paths typle-r's authPaths allows (Auth::BaseController refuses them by any other method, HEAD too).
+    get "auth/get-session", to: "auth/sessions#show", format: false
+    post "auth/sign-out", to: "auth/sessions#destroy", format: false
+
     # Better Auth's paths: Auth::BaseController answers each one typle-r's authPaths does not allow with 404 notFound.
     match "auth/*path", to: "auth/base#not_found", via: :all, format: false
   end

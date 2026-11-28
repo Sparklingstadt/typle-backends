@@ -8,7 +8,19 @@ module Typle
     # typle-r's session.expiresIn (MONTH_SECONDS): a login lasts 30 days, and so does its cookie.
     SESSION_SECONDS = 30 * 24 * 60 * 60
 
+    # The cookie that makes the next Sparklingstadt ID login ask for the password (SID_RELOGIN_COOKIE of
+    # src/server/sidLogin.ts): without the __Secure- prefix, unsigned, lasting 30 days (server/internal/auth/relogin.go).
+    RELOGIN = "typle-sid-relogin".freeze
+
     module_function
+
+    # The relogin cookie, lasting max_age seconds.
+    def relogin(secure, max_age = SESSION_SECONDS)
+      Cookie.new(name: RELOGIN, path: "/", max_age: max_age, http_only: true, secure: secure, same_site: "Lax")
+    end
+
+    # The Set-Cookie value the sign-out hook of sidRelogin sets: typle-sid-relogin=1 for 30 days.
+    def relogin_set_cookie(secure) = set_cookie(relogin(secure), "1")
 
     # Better Auth's session_token cookie (30 days), its session_data cookie (the cookie cache, cache_seconds:
     # session.cookieCache.maxAge, COOKIE_CACHE_SECONDS) and its dont_remember cookie (no Max-Age).

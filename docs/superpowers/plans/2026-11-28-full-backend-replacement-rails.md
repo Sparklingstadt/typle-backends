@@ -96,8 +96,8 @@ cd rails && TYPLE_TEST_DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:554
 
 **手本:** Go の `web/auth_body.go`・`auth_getsession.go`・`auth_signout.go`、`store/auth.go` のセッションとユーザーの分。
 
-- [ ] **Step 1: テストを移す** — Go の `auth_getsession_test.go`・`auth_signout_test.go`・`body_test.go`、`store/auth_test.go` のセッションとユーザーの分
-- [ ] **Step 2〜4** → **Step 5: Commit** — `Rails で /api/auth/get-session と sign-out に答える`
+- [x] **Step 1: テストを移す** — Go の `auth_getsession_test.go`・`auth_signout_test.go`・`body_test.go`、`store/auth_test.go` のセッションとユーザーの分
+- [x] **Step 2〜4** → **Step 5: Commit** — `Rails で /api/auth/get-session と sign-out に答える`
 
 ### Task 4: 開発用とデモのログイン、レート制限
 
