@@ -38,8 +38,10 @@ final class DatabaseUrl
     }
 
     /**
-     * url with sslmode require (or prefer, or no-verify) made verify-full: node-postgres 8 checks the server's
-     * certificate for those, which libpq does only for verify-full.
+     * url with sslmode require (or prefer, verify-ca, or no-verify) made verify-full: node-postgres 8 checks the
+     * server's certificate for those, which libpq does only for verify-full. A URL without sslmode (or with an empty
+     * one) is made verify-full too unless every host it names is local: libpq would take it as prefer, which checks no
+     * certificate and falls back to plain text. disable and allow are left as written.
      */
     public static function rewrite(string $url): string
     {
@@ -47,6 +49,7 @@ final class DatabaseUrl
         $fragment = $hash === false ? '' : substr($url, $hash);
         $rest = $hash === false ? $url : substr($url, 0, $hash);
         $mark = strpos($rest, '?');
+        $base = $mark === false ? $rest : substr($rest, 0, $mark);
         $query = self::decodeQuery($mark === false ? '' : substr($rest, $mark + 1));
         $mode = null;
         foreach ($query as [$key, $value]) {
@@ -55,8 +58,15 @@ final class DatabaseUrl
                 break;
             }
         }
-        if (! in_array($mode, ['require', 'prefer', 'verify-ca', 'no-verify'], true)) {
+        if ($mode === null || $mode === '') {
+            if (self::local($base, $query)) {
+                return $url;
+            }
+        } elseif (! in_array($mode, ['require', 'prefer', 'verify-ca', 'no-verify'], true)) {
             return $url;
+        }
+        if ($mode === null) {
+            $query[] = ['sslmode', 'verify-full'];
         }
         $query = array_map(static fn (array $pair): array => $pair[0] === 'sslmode' ? ['sslmode', 'verify-full'] : $pair, $query);
         if (! in_array('sslrootcert', array_column($query, 0), true)) {
@@ -64,7 +74,50 @@ final class DatabaseUrl
         }
         $encoded = implode('&', array_map(static fn (array $pair): string => self::encodeComponent($pair[0]).'='.self::encodeComponent($pair[1]), $query));
 
-        return substr($rest, 0, $mark).'?'.$encoded.$fragment;
+        return $base.'?'.$encoded.$fragment;
+    }
+
+    /**
+     * Whether every host the URL names is this machine: those of its authority (libpq takes several, with commas) and
+     * of its host and hostaddr parameters. No host at all is libpq's own socket.
+     *
+     * @param  list<array{string, string}>  $query
+     */
+    private static function local(string $base, array $query): bool
+    {
+        $scheme = strpos($base, '://');
+        $authority = $scheme === false ? '' : substr($base, $scheme + 3);
+        $authority = substr($authority, 0, strcspn($authority, '/'));
+        $at = strrpos($authority, '@');
+        $hosts = explode(',', $at === false ? $authority : substr($authority, $at + 1));
+        foreach ($query as [$key, $value]) {
+            if ($key === 'host' || $key === 'hostaddr') {
+                array_push($hosts, ...explode(',', $value));
+            }
+        }
+        foreach ($hosts as $host) {
+            // A port follows the last colon outside an IPv6 address's brackets.
+            $host = preg_replace('/\A\[(.*)\](?::[^:\]]*)?\z|\A([^:]*):[^:]*\z/s', '$1$2', rawurldecode($host));
+            if ($host !== '' && ! self::localHost($host)) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /** localhost, an address of 127.0.0.0/8, ::1, or the directory of a Unix socket (a path, or @ for an abstract one). */
+    private static function localHost(string $host): bool
+    {
+        if (strtolower($host) === 'localhost' || $host[0] === '/' || $host[0] === '@') {
+            return true;
+        }
+        $address = @inet_pton($host);
+        if ($address === false) {
+            return false;
+        }
+
+        return strlen($address) === 4 ? $address[0] === "\x7F" : $address === inet_pton('::1');
     }
 
     /**

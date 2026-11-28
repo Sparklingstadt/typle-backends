@@ -3,6 +3,7 @@ package workspace
 import (
 	"encoding/json"
 	"slices"
+	"strconv"
 )
 
 // CheckPacks follows validateLibrary (src/lib/wordPacks.ts): it refuses packs and lists that are not in the saved
@@ -44,18 +45,42 @@ func CheckPacks(packs []Pack, lists []List) error {
 		return invalid
 	}
 	// Lists of a pack whose paths overlap are refused as checkReach refuses them; separateLevels repairs saved ones.
-	paths := map[string][][]string{}
+	// The paths of each pack are kept as sets, so that a list is looked up rather than compared with every earlier
+	// one: paths holds the whole paths, starts every shorter start of them.
+	paths, starts := map[string]map[string]bool{}, map[string]map[string]bool{}
 	for _, list := range lists {
 		if len(list.Levels) > MaxLevels {
 			continue
 		}
-		path := levelPath(list.Name, list.Levels)
-		if slices.ContainsFunc(paths[list.PackID], func(other []string) bool { return pathsOverlap(other, path) }) {
+		if paths[list.PackID] == nil {
+			paths[list.PackID], starts[list.PackID] = map[string]bool{}, map[string]bool{}
+		}
+		whole, shorter := paths[list.PackID], starts[list.PackID]
+		keys := pathKeys(levelPath(list.Name, list.Levels))
+		key := keys[len(keys)-1]
+		// pathsOverlap (src/lib/packEditing.ts) with an earlier path: equal to it, the start of it, or it the start of
+		// this one. Either leaves one of the two lists out of reach.
+		if whole[key] || shorter[key] || slices.ContainsFunc(keys[:len(keys)-1], func(start string) bool { return whole[start] }) {
 			return &Error{Key: "levelsConflict"}
 		}
-		paths[list.PackID] = append(paths[list.PackID], path)
+		whole[key] = true
+		for _, start := range keys[:len(keys)-1] {
+			shorter[start] = true
+		}
 	}
 	return nil
+}
+
+// pathKeys gives a key for each start of path, from its first part alone to the whole of it: two starts have the same
+// key only when their parts are equal, as each part is written after its length.
+func pathKeys(path []string) []string {
+	keys := make([]string, len(path))
+	key := ""
+	for i, part := range path {
+		key += strconv.Itoa(len(part)) + ":" + part
+		keys[i] = key
+	}
+	return keys
 }
 
 // CheckLibrary follows validateLibrary (src/lib/wordPacks.ts) for a save that sends lists and packs. It reads them as
@@ -102,13 +127,4 @@ func levelPath(name string, levels []string) []string {
 		return levels
 	}
 	return []string{name}
-}
-
-// pathsOverlap follows pathsOverlap (src/lib/packEditing.ts): two paths that are equal, or one the start of the other,
-// leave one of their lists out of reach.
-func pathsOverlap(a, b []string) bool {
-	if len(a) > len(b) {
-		a, b = b, a
-	}
-	return slices.Equal(a, b[:len(a)])
 }

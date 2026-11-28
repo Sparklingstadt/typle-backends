@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Answer;
+use App\Http\BoundedBody;
 use App\Http\Controllers\ErrorsController;
 use App\Http\Middleware\BackendGate;
 use App\Typle\Report;
@@ -12,6 +13,9 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Symfony\Component\HttpKernel\Exception\MethodNotAllowedHttpException;
+
+// Before any request is made: no more of a body is read (and decoded by Laravel) than the app answers by.
+BoundedBody::install();
 
 // The Laravel backend of the comparison of the backends (docs/backend-compare.md): /api/health, /api/workspace and
 // /api/workspace/records answered as the Next.js Route Handlers answer them, and 404 notFound for every other path.

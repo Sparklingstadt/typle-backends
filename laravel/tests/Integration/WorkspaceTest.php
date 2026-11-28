@@ -5,6 +5,7 @@ namespace Tests\Integration;
 use App\Models\AuthSession;
 use App\Models\AuthUser;
 use App\Models\Workspace;
+use App\Typle\Catalog;
 use App\Typle\DatabaseUrl;
 use App\Typle\Interests;
 use App\Typle\JsonValue;
@@ -311,6 +312,32 @@ class WorkspaceTest extends TestCase
         $owner = $this->newOwner();
         $this->assertError($this->send('PUT', '/api/workspace', self::headersFor($owner), '{"x":"'.str_repeat('a', (1 << 20) - 8).'"}'), 401, 'loginAccountChanged');
         $this->assertError($this->send('PUT', '/api/workspace', self::headersFor($owner), '{"x":"'.str_repeat('a', (1 << 20) - 7).'"}'), 413, 'workspaceTooLarge');
+    }
+
+    public function test_a_body_made_to_need_millions_of_renaming_retries_is_refused_as_too_many_lists(): void
+    {
+        $this->database();
+        $owner = $this->newOwner();
+        $list = static fn (int $index, string $name, string $more = ''): string => '{"id":"'.base_convert((string) $index, 10, 36).'","name":"'.$name.'",'.$more.
+            '"words":[],"records":[],"createdAt":"1","origin":{"listId":"x"}}';
+        $put = function (string $fields) use ($owner) {
+            $body = '{"revision":0,"accountId":"'.$owner.'",'.$fields.'}';
+            $this->assertLessThanOrEqual(1 << 20, strlen($body));
+
+            return $this->send('PUT', '/api/workspace', self::headersFor($owner), $body);
+        };
+        $pack = '"packs":[{"id":"p","name":"P","createdAt":"'.self::AT.'"}]';
+
+        $this->assertError($put('"lists":['.implode(',', array_map(static fn (int $index) => $list($index, 'a'), range(1, 10000))).']'), 400, 'listLimit');
+        $levels = '"packId":"p","levels":["a","b"],';
+        $this->assertError($put($pack.',"lists":['.implode(',', array_map(static fn (int $index) => $list($index, "n{$index}", $levels), range(1, 7000))).']'), 400, 'listLimit');
+        // Without names to try again, the limit of lists refuses the save as before.
+        $this->assertError($put($pack.',"lists":['.implode(',', array_map(static fn (int $index) => $list($index, "n{$index}", '"packId":"p",'), range(1, 10000))).']'), 400, 'listLimit');
+
+        $followed = static fn (int $index): string => '{"id":"f'.$index.'","name":"F'.$index.'","createdAt":"1","origin":{"catalogId":"'.Catalog::official()[0]->catalogId.'","version":1,"followed":true}}';
+        $this->assertError($put('"lists":['.implode(',', array_map(static fn (int $index) => $list($index, 'a', '"packId":"f'.$index.'",'), range(1, 1001))).
+            '],"packs":['.implode(',', array_map($followed, range(1, 1001))).']'), 400, 'followLimit');
+        $this->assertSame(0, DB::table('typle_workspaces')->where('owner_id', $owner)->count());
     }
 
     public function test_a_body_is_read_as_text_decoder_reads_it_the_bom_dropped_malformed_bytes_as_u_fffd(): void

@@ -1,6 +1,11 @@
 module Typle
   # src/lib/followedPacks.ts: keeping followed official packs in line with the catalog.
   module FollowedPacks
+    # Every followed pack gets a copy of its official pack's lists and words, so a save naming thousands of them would
+    # take that much memory before the limit of followed packs (Limits::MAX_FOLLOWED_PACKS, checked on the result)
+    # refuses it. Past this many nothing is copied.
+    MAX_SYNCED_PACKS = 1000
+
     module_function
 
     def followed?(pack) = Value.prop(pack["origin"], "followed") == true
@@ -15,6 +20,8 @@ module Typle
 
     # followOfficial: removes copies from before v0.98.0 and makes each followed pack equal to its official pack.
     def follow_official(library, official)
+      raise AppError, "followLimit" if library.packs.count { |pack| followed?(pack) } > MAX_SYNCED_PACKS
+
       catalog = official.to_h { |entry| [entry.catalog_id, entry] }
       kept = library.packs.select do |pack|
         origin = pack["origin"]
@@ -26,6 +33,7 @@ module Typle
       end
       packs = []
       synced = {}
+      lists_of = library.lists.group_by { |list| list["packId"] }
       kept.each do |pack|
         unless followed?(pack)
           packs << pack
@@ -37,7 +45,7 @@ module Typle
         rest["tags"] = entry.pack["tags"].dup if entry.pack["tags"].is_a?(Array) && !entry.pack["tags"].empty?
         packs << rest
         pack_id = pack["id"]
-        mine = library.lists.select { |list| list["packId"] == pack_id }
+        mine = lists_of[pack_id] || []
         synced[pack_id] = entry.lists.map do |item|
           found = mine.find { |list| Value.prop(list["origin"], "listId") == item["id"] }
           base = found || {

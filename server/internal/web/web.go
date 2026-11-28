@@ -121,6 +121,10 @@ var routes = map[string][]string{
 	"/api/demo/reset":                 {http.MethodGet},
 }
 
+// requestTimeout is how long the work of one request may take (the database's and the sign-in providers'), under the
+// minute typle-web gives an answer.
+const requestTimeout = 30 * time.Second
+
 // New serves typle-r's /api paths; any other path is a 404 notFound.
 func New(c Config) http.Handler {
 	if c.GitHubEndpoints == (auth.GitHubEndpoints{}) {
@@ -132,6 +136,12 @@ func New(c Config) http.Handler {
 	s := &server{config: c}
 	s.limiter = auth.NewLimiter(s.now)
 	return withSecurityHeaders(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		// The pool has five connections, and a statement that waits (on a row lock, or a database that stopped answering)
+		// would keep one for as long as its client stays: the request's work is given up after requestTimeout instead,
+		// which the handlers answer as any failure of the database.
+		ctx, cancel := context.WithTimeout(r.Context(), requestTimeout)
+		defer cancel()
+		r = r.WithContext(ctx)
 		// An /api/auth path is answered only where auth.PathAllowed says so (the authPaths plugin of src/server/authPaths.ts);
 		// the handlers of the allowed ones not yet added are 404 too. The rate limit comes first, as onRequest runs it before
 		// the plugins' (authPaths') own.

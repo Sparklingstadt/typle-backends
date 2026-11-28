@@ -64,10 +64,19 @@ func decode(lists, devices, packs []byte, official []OfficialPack) (*Workspace, 
 	if err != nil {
 		return nil, err
 	}
+	// Each followed pack is given the lists and words of its official pack, so the number of them is bounded before
+	// that, not only when they are stored (MaxFollowedPacks, which a library saved earlier may be over).
+	if FollowedPackCount(w.Packs) > maxFollowedDecoded {
+		return nil, &Error{Key: "followLimit"}
+	}
 	w.Packs, w.Lists = followOfficial(w.Packs, w.Lists, official)
 	viewLists(w)
 	return w, nil
 }
+
+// maxFollowedDecoded is the most followed packs Decode fills from the catalog: five times MaxFollowedPacks. A body of
+// 1 MiB can name thousands, each a few bytes sent and an official pack's words held.
+const maxFollowedDecoded = 1000
 
 // normalized reads a saved row as the app's normalizeLibrary does, before it follows the catalog. Its lists do not carry
 // their packs' labels yet (see viewLists).
@@ -93,7 +102,11 @@ func normalized(lists, devices, packs []byte) (*Workspace, error) {
 	// Data without packs is no longer converted by the lists' groups (data from before v1.0.0 is deleted, see
 	// db/migrations/0032_drop_legacy): a list without a pack is given one of its own, as any is.
 	w := &Workspace{Devices: registered}
-	w.Packs, w.Lists = repairLibrary(saved, decoded)
+	work := &renames{}
+	w.Packs, w.Lists = repairLibrary(work, saved, decoded)
+	if err := work.err(); err != nil {
+		return nil, err
+	}
 	return w, nil
 }
 

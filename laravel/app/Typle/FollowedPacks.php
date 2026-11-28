@@ -11,6 +11,13 @@ use stdClass;
  */
 final class FollowedPacks
 {
+    /**
+     * Every followed pack gets a copy of its official pack's lists and words, so a save naming thousands of them would
+     * take that much memory before the limit of followed packs (Limits::MAX_FOLLOWED_PACKS, checked on the result)
+     * refuses it. Past this many nothing is copied.
+     */
+    public const MAX_SYNCED_PACKS = 1000;
+
     private static function followed(stdClass $pack): bool
     {
         return Value::prop(Value::prop($pack, 'origin'), 'followed') === true;
@@ -42,6 +49,10 @@ final class FollowedPacks
      */
     public static function followOfficial(Library $library, array $official): Library
     {
+        if (count(array_filter($library->packs, self::followed(...))) > self::MAX_SYNCED_PACKS) {
+            throw new AppError('followLimit');
+        }
+
         $catalog = [];
         foreach ($official as $entry) {
             $catalog[$entry->catalogId] = $entry;
@@ -55,6 +66,16 @@ final class FollowedPacks
 
             return ! $inCatalog($pack->id);
         }));
+        // The lists of each pack that came from an official list, by that list's id (the first one wins), found once
+        // (not by a scan of all lists for every followed pack).
+        $mine = [];
+        foreach ($library->lists as $list) {
+            $packId = Value::prop($list, 'packId');
+            $listId = Value::prop(Value::prop($list, 'origin'), 'listId');
+            if (is_string($packId) && is_string($listId)) {
+                $mine["id:{$packId}"]["id:{$listId}"] ??= $list;
+            }
+        }
         $packs = [];
         $synced = [];
         foreach ($kept as $pack) {
@@ -77,10 +98,9 @@ final class FollowedPacks
             }
             $packs[] = $rest;
             $packId = $pack->id;
-            $mine = array_values(array_filter($library->lists, static fn ($list) => Value::prop($list, 'packId') === $packId));
-            $synced[$packId] = array_map(static function (stdClass $item) use ($mine, $packId): stdClass {
-                $found = Value::find($mine, static fn ($list) => Value::prop(Value::prop($list, 'origin'), 'listId') === $item->id);
-                $base = $found ?? Value::object([
+            $found = $mine["id:{$packId}"] ?? [];
+            $synced[$packId] = array_map(static function (stdClass $item) use ($found, $packId): stdClass {
+                $base = $found["id:{$item->id}"] ?? Value::object([
                     'id' => "{$packId}:{$item->id}", 'packId' => $packId, 'records' => [], 'createdAt' => $item->createdAt,
                     'origin' => Value::object(['listId' => $item->id]),
                 ]);

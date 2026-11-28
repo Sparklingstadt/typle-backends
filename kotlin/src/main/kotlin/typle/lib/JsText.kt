@@ -86,18 +86,29 @@ object JsDate {
     // A part of V8's legacy parser, for the forms other than ISO that a browser or app could have written: "2026-09-07
     // 10:00:00", "2026/09/07 10:00", "Mon, 07 Sep 2026 10:00:00 GMT", "Mon Sep 07 2026 10:00:00 GMT+0900 (JST)",
     // "Sep 7, 2026". Without a zone it is local time (UTC here).
-    private val numeric = Regex(
-        "^\\s*(\\d{1,6})[-/](\\d{1,2})[-/](\\d{1,2})(?:[T ]+(\\d{1,2}):(\\d{2})(?::(\\d{2})(?:\\.(\\d+))?)?)?\\s*" +
-            "(Z|UTC|GMT|(?:(?:UTC|GMT)?[+-]\\d{2}:?\\d{2}))?\\s*$",
+    //
+    // The date is a client's, so matching must stay linear in its length: every unbounded run is possessive (*+, ++).
+    // Each run is followed only by characters it cannot hold, or by something that may be empty, so giving characters
+    // back could never have made a match, and the same strings match with the same groups as with greedy runs.
+    internal val numeric = Regex(
+        "^\\s*+(\\d{1,6})[-/](\\d{1,2})[-/](\\d{1,2})(?:[T ]++(\\d{1,2}):(\\d{2})(?::(\\d{2})(?:\\.(\\d++))?)?)?\\s*+" +
+            "(Z|UTC|GMT|(?:(?:UTC|GMT)?[+-]\\d{2}:?\\d{2}))?\\s*+$",
         RegexOption.IGNORE_CASE,
     )
-    private val worded = Regex(
-        "^\\s*(?:[A-Za-z]+,?\\s+)?(?:(\\d{1,2})\\s+([A-Za-z]+)|([A-Za-z]+)\\s+(\\d{1,2}),?)\\s+(\\d{1,6})" +
-            "(?:\\s+(\\d{1,2}):(\\d{2})(?::(\\d{2}))?)?\\s*((?:UTC|GMT|Z)?(?:[+-]\\d{2}:?\\d{2})?)\\s*(?:\\([^)]*\\))?\\s*$",
+    internal val worded = Regex(
+        "^\\s*+(?:[A-Za-z]++,?\\s++)?(?:(\\d{1,2})\\s++([A-Za-z]++)|([A-Za-z]++)\\s++(\\d{1,2}),?)\\s++(\\d{1,6})" +
+            "(?:\\s++(\\d{1,2}):(\\d{2})(?::(\\d{2}))?)?\\s*+((?:UTC|GMT|Z)?(?:[+-]\\d{2}:?\\d{2})?)\\s*+(?:\\([^)]*+\\))?\\s*+$",
         RegexOption.IGNORE_CASE,
     )
 
+    /**
+     * The longest text (in UTF-16 units) the legacy forms are looked for in. Every form above fits in far less; a longer
+     * text that is not ISO is an invalid date, so the work on a date a client sends does not grow with its length.
+     */
+    const val MAX_LEGACY_LENGTH = 128
+
     private fun parseLegacy(text: String): Double {
+        if (text.length > MAX_LEGACY_LENGTH) return Double.NaN
         numeric.find(text)?.let { m ->
             val g = m.groupValues
             val ms = if (g[7].isEmpty()) 0L else (g[7] + "00").substring(0, 3).toLong()

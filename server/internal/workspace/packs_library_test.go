@@ -373,7 +373,7 @@ func TestSeparateLevelsLimit(t *testing.T) {
 		lists = append(lists, List{ID: fmt.Sprintf("l%d", i), Name: fmt.Sprintf("l%d", i), PackID: "p", Levels: []string{strings.Repeat("a", MaxLevel)}})
 	}
 	lists = append(lists, List{ID: "m", Name: strings.Repeat("😀", 25), PackID: "q"}, List{ID: "n", Name: "n", PackID: "q", Levels: []string{strings.Repeat("😀", 25)}})
-	separated := separateLevels(lists)
+	separated := separateLevels(nil, lists)
 	if got := separated[11].Levels[0]; got != strings.Repeat("a", 46)+"（12）" {
 		t.Fatalf("level = %q", got)
 	}
@@ -404,12 +404,12 @@ func TestCollapseLevels(t *testing.T) {
 		{[]string{" 基本 "}, []string{" 基本 "}},
 	}
 	for _, c := range cases {
-		if got := separateLevels([]List{{ID: "a", Name: "a", PackID: "p", Levels: c.levels}})[0].Levels; !slices.Equal(got, c.want) || (c.want == nil) != (got == nil) {
+		if got := separateLevels(nil, []List{{ID: "a", Name: "a", PackID: "p", Levels: c.levels}})[0].Levels; !slices.Equal(got, c.want) || (c.want == nil) != (got == nil) {
 			t.Errorf("%q: levels = %q; want %q", c.levels, got, c.want)
 		}
 	}
 	// A joined level that another list of the pack holds is told apart afterwards.
-	got := separateLevels([]List{{ID: "a", Name: "a", PackID: "p", Levels: []string{"基本・初級"}}, {ID: "b", Name: "b", PackID: "p", Levels: []string{"基本", "初級"}}})
+	got := separateLevels(nil, []List{{ID: "a", Name: "a", PackID: "p", Levels: []string{"基本・初級"}}, {ID: "b", Name: "b", PackID: "p", Levels: []string{"基本", "初級"}}})
 	if !slices.Equal(got[1].Levels, []string{"基本・初級（2）"}) {
 		t.Errorf("levels = %q", got[1].Levels)
 	}

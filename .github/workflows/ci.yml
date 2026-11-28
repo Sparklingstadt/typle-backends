@@ -114,8 +114,7 @@ jobs:
           retention-days: 7
 
   rails:
-    # ruby/setup-ruby builds only the latest patch of each series for newer images (3.4.13 on ubuntu-26.04), and
-    # rails/.ruby-version is 3.4.1, the Ruby of the Cloud Run image.
+    # rails/.ruby-version is the Ruby of the Cloud Run image (rails/Dockerfile).
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     services:

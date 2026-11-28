@@ -22,7 +22,8 @@ HTTP サーバーです。本番のバックエンドではありません。Nex
 ```
 kotlin/
   build.gradle.kts          Gradle（Kotlin DSL）。src/lib/packs と src/messages/ja/format.json をビルド時に resources へ写す
-  Dockerfile                Cloud Run 用（gradle:8.14-jdk21 でビルドし、eclipse-temurin:21-jre で動かす）
+  Dockerfile                Cloud Run 用（gradle:8.14-jdk21 でビルドし、eclipse-temurin:21-jre で動かす。root ではなく
+                            専用のユーザー（uid 10001）で動く）
   Dockerfile.dockerignore   ビルドのコンテキスト（リポジトリのルート）から、ビルドが読むものだけを通す
   src/main/kotlin/typle/
     Main.kt                 Ktor（Netty）。$PORT（既定 8080）で受ける
@@ -41,7 +42,7 @@ kotlin/
 | 名前 | 内容 |
 |---|---|
 | `TYPLE_BACKEND_COMPARE` | `1` のときだけ答える。それ以外は全部 `404` |
-| `DATABASE_URL` | Neon などの `postgres://` の URL（なければ `POSTGRES_URL`）。JDBC の URL に直して使う |
+| `DATABASE_URL` | Neon などの `postgres://` の URL（なければ `POSTGRES_URL`）。JDBC の URL に直して使う。`sslmode` の扱いは下の「DB の接続」 |
 | `BETTER_AUTH_SECRET` | Next.js と同じ値（前後の空白は除く）。Better Auth の Cookie の署名を確かめる。なければログインのいるリクエストはすべて `503 databaseUnavailable` |
 | `AUTH_URL` | Next.js と同じ値。書き込みの `Origin` はこのオリジンと同じでなければならず、`https` なら Cookie の名前は `__Secure-better-auth.session_token`（`http` なら `better-auth.session_token`）。http(s) の URL でなければ `503 authUnavailable` |
 | `DEMO_LOGIN` | ちょうど `1` のときだけ、共有のデモアカウント（`demo:shared`）のセッションを通す |
@@ -59,8 +60,18 @@ Cookie は消しません。iPad・Mac アプリの Bearer トークンはなく
 いつも `Origin` が `AUTH_URL` と同じでなければなりません。
 
 DB の接続プールは Next.js（`src/server/database.ts`）にそろえています: 最大 5 本、使わない接続は 30 秒で閉じる、接続と
-各クエリは 5 秒で諦める、TCP keep-alive。`sslmode=require`（Neon の URL）は node-postgres（pg 8）と同じく
-`verify-full` として扱い、JVM の信頼するルート証明書でサーバーを確かめます。
+各クエリは 5 秒で諦める、TCP keep-alive。
+
+DB の接続（`sslmode`）:
+
+- `sslmode=require`（Neon の URL）は node-postgres（pg 8）と同じく `verify-full` として扱い、JVM の信頼するルート証明書で
+  サーバーを確かめます。
+- `sslmode` がない（または空の）URL も、`verify-full` で確かめます。URL に書き忘れただけで、パスワードとデータが暗号化
+  されずに流れないようにするためです。ホストがこのマシン（`localhost`、`127.0.0.0/8`、`::1`）のときだけは、TLS なし
+  （`sslmode=disable`）でつなぎます。
+- TLS のないほかのホスト（Docker の `host.docker.internal` や別のコンテナーの PostgreSQL）につなぐときは、URL に
+  `sslmode=disable` をはっきり書きます。書いてあれば、そのとおり TLS なしでつなぎます。
+- 読めない URL は、URL（パスワードを含む）を出さない決まった文のエラーにします。ログには URL が残りません。
 
 ## テスト
 
@@ -73,11 +84,13 @@ docker run --rm -v "$PWD":/w -v typle-kotlin-gradle:/home/gradle/.gradle -w /w/k
 
 DB を使うテスト（`tests/fixtures/workspace-writes.json`・`record-writes.json` のシナリオ、保存の衝突、Better Auth のセッションの行など）は、
 `TYPLE_TEST_DATABASE_URL` があるときだけ動き、なければ skip されます。手元の Docker の PostgreSQL（`.env.local` の
-`DATABASE_URL`）を使うときは、コンテナーの中から見えるように `127.0.0.1` を `host.docker.internal` に変えて渡します。
+`DATABASE_URL`）を使うときは、コンテナーの中から見えるように `127.0.0.1` を `host.docker.internal` に変え、このマシンでは
+ないホストになるので `sslmode=disable` を足して渡します（上の「DB の接続」）。
 テストはランダムな owner で行（`typle_auth_users`・`typle_auth_sessions` も）を足し、終わったら消します。
 
 ```bash
 URL=$(grep '^DATABASE_URL=' .env.local | cut -d= -f2- | tr -d '"' | sed 's/127.0.0.1/host.docker.internal/;s/localhost/host.docker.internal/')
+case "$URL" in *\?*) URL="$URL&sslmode=disable" ;; *) URL="$URL?sslmode=disable" ;; esac
 docker run --rm -e TYPLE_TEST_DATABASE_URL="$URL" -v "$PWD":/w -v typle-kotlin-gradle:/home/gradle/.gradle -w /w/kotlin \
   gradle:8.14-jdk21 ./gradlew test --rerun --no-daemon
 ```
@@ -91,6 +104,7 @@ docker run --rm -e TYPLE_TEST_DATABASE_URL="$URL" -v "$PWD":/w -v typle-kotlin-g
 ```bash
 docker build -f kotlin/Dockerfile -t typle-kotlin .
 URL=$(grep '^DATABASE_URL=' .env.local | cut -d= -f2- | tr -d '"' | sed 's/127.0.0.1/host.docker.internal/')
+case "$URL" in *\?*) URL="$URL&sslmode=disable" ;; *) URL="$URL?sslmode=disable" ;; esac
 docker run --rm -p 8080:8080 -e TYPLE_BACKEND_COMPARE=1 -e DATABASE_URL="$URL" \
   -e BETTER_AUTH_SECRET="$(grep '^BETTER_AUTH_SECRET=' .env.local | cut -d= -f2- | tr -d '"')" -e AUTH_URL=http://localhost:3000 typle-kotlin
 curl -i http://localhost:8080/api/health
@@ -187,7 +201,16 @@ Vercel の Preview 環境の `TYPLE_KOTLIN_URL` も消してください。
   どちらも UTC）と、よく使われるいくつかの形（`2026-09-07 10:00:00`、`2026/09/07`、`Mon, 07 Sep 2026 10:00:00 GMT`、
   `Mon Sep 07 2026 10:00:00 GMT+0900 (JST)`、`Sep 7, 2026`）だけを読みます。V8 はもっと多くの形を読むので、珍しい形の
   日付は Next.js では通り、ここでは `invalidRecord` や `savedDataCorrupted` になることがあります。アプリは
-  `toISOString()` の形しか送りません。
+  `toISOString()` の形しか送りません。ISO 8601 でない形は 128 文字（UTF-16 の単位）までしか読まず、それより長ければ
+  読めない日付です（長い文字列で照合に時間をかけさせないため。正規表現も、長さに比例する時間で終わる形にしてあります）。
+- ライブラリの直し（同じ名前に `（2）`、`（3）`… を付け直す）は、1回の直しで付け直しが 250,000 回を超えたら
+  `400 listLimit` で断ります。保存できる数（150 リスト）のデータでは多くても数万回なので、ふつうのデータの答えは
+  変わりません。超えるのはリストが数百以上あって名前や階層がそろって重なる本文だけで、リビジョンが古くても
+  `409 conflict` ではなく `listLimit` になります（上限を確かめる前の直しに、数十秒の CPU を使わせないため）。
+- `origin.followed` が `true` のパックが 1,000 を超えるライブラリは、公式パックのリストと単語を写す前に
+  `followLimit` で断ります（保存の上限は 200 で、そちらは今までどおり後で確かめます）。Next.js では、カタログにない
+  `catalogId` のパックは数えずに捨てるので、そういうパックだけが 1,000 を超える本文は通ります。
+- `sslmode` のない DB の URL は、このマシンのホストでなければ `verify-full` でつなぎます（node-postgres は TLS なし）。
 - `toLocaleLowerCase()` はロケールに依らない小文字化（`Locale.ROOT`）です。Node の既定のロケールでも、トルコ語など以外は
   同じ結果です。
 - 4000 段より深く入れ子になった JSON の本文は、読めない本文として `400` にします。

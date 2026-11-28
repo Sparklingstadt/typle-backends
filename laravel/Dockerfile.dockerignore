@@ -9,6 +9,13 @@ laravel/storage/logs/*
 laravel/storage/framework/cache/*
 laravel/bootstrap/cache/*.php
 laravel/.phpunit.cache
+laravel/.phpunit.result.cache
+# A local .env would be loaded by Laravel at boot, and its secrets kept in the image's layers.
+laravel/.env*
+laravel/.gitignore
+laravel/README.md
+laravel/Dockerfile
+laravel/Dockerfile.dockerignore
 !src/lib/packs/samples.json
 !src/lib/packs/countries.json
 !src/lib/packs/commands/*.json

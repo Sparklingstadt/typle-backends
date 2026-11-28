@@ -5,14 +5,62 @@ package typle.lib
 /** A library: packs and lists in the saved shape, each an object as saved (unknown fields kept, in their order). */
 data class Library(val packs: List<JsObject>, val lists: List<JsObject>)
 
+/**
+ * The renaming retries of one repair of a library. Each repeated name is tried as （2）, （3）… from the start, so the
+ * retries grow with the square of the repeats, and the limit on lists is only checked once the repair is done. A library
+ * of the size a save accepts needs a few tens of thousands at most; one that needs more than MAX_RETRIES has far more
+ * lists than the limit and is refused as such, before the work is done.
+ */
+class RepairWork {
+    private var retries = 0
+
+    fun retry() {
+        if (++retries > MAX_RETRIES) throw AppError("listLimit")
+    }
+
+    companion object {
+        const val MAX_RETRIES = 250_000
+    }
+}
+
+/**
+ * The level paths accepted so far in one pack, answering pathsOverlap against all of them at once: a path overlaps an
+ * accepted one when they are equal or one starts with the other.
+ */
+internal class LevelPaths {
+    private val full = HashSet<String>()
+    private val prefixes = HashSet<String>()
+
+    /** Levels joined so that no two different paths give the same key: each level after its length. */
+    private fun key(path: List<String>, size: Int): String {
+        val text = StringBuilder()
+        for (i in 0 until size) text.append(path[i].length).append(':').append(path[i])
+        return text.toString()
+    }
+
+    fun overlaps(path: List<String>): Boolean {
+        val whole = key(path, path.size)
+        if (whole in full || whole in prefixes) return true
+        return (1 until path.size).any { key(path, it) in full }
+    }
+
+    fun add(path: List<String>) {
+        full.add(key(path, path.size))
+        for (size in 1 until path.size) prefixes.add(key(path, size))
+    }
+}
+
 object WordPacks {
     fun nameKey(name: String) = name.jsTrim().jsLower()
 
     /** unique of workspaceDocument.ts: wanted, or its first variant whose lowercase is not taken yet. */
-    fun unique(taken: MutableSet<String>, wanted: String, variant: (Int) -> String): String {
+    fun unique(taken: MutableSet<String>, wanted: String, work: RepairWork, variant: (Int) -> String): String {
         var value = wanted
         var count = 2
-        while (value.jsLower() in taken) value = variant(count++)
+        while (value.jsLower() in taken) {
+            work.retry()
+            value = variant(count++)
+        }
         taken.add(value.jsLower())
         return value
     }
@@ -50,14 +98,16 @@ object WordPacks {
         return if (joined != null) list.with("levels", jsArray(listOf(joined))) else list.without("levels")
     }
 
-    fun separateLevels(library: Library): Library {
+    fun separateLevels(library: Library, work: RepairWork = RepairWork()): Library {
         val lists = library.lists.map(::collapseLevels)
         val names = HashMap<String?, MutableSet<String>>()
         for (list in lists) names.getOrPut(list["packId"] as String?) { HashSet() }.add(nameKey(list["name"] as String))
-        val accepted = HashMap<String?, MutableList<List<String>>>()
+        // A collapsed list has one level at most, so every path here is one string (the level, or the name), and two
+        // paths overlap exactly when they are that same string: a set per pack answers it.
+        val accepted = HashMap<String?, MutableSet<String>>()
         return library.copy(lists = lists.map { list ->
             val packId = list["packId"] as String?
-            val paths = accepted.getOrPut(packId) { ArrayList() }
+            val paths = accepted.getOrPut(packId) { HashSet() }
             val taken = names[packId]!!
             val hasLevels = !levelsOf(list).isNullOrEmpty()
             val base = levelPath(list)
@@ -65,11 +115,12 @@ object WordPacks {
             val name = list["name"] as String
             val nameTaken = { !hasLevels && nameKey(path[0]) != nameKey(name) && nameKey(path[0]) in taken }
             var count = 2
-            while (paths.any { pathsOverlap(it, path) } || nameTaken()) {
+            while (path[0] in paths || nameTaken()) {
+                work.retry()
                 path[0] = fit(base[0], "（$count）", if (hasLevels) Limits.MAX_LEVEL else Limits.MAX_LIST_NAME)
                 count++
             }
-            paths.add(path)
+            paths.add(path[0])
             if (path[0] == base[0]) list
             else if (hasLevels) list.with("levels", jsArray(path))
             else {
@@ -148,30 +199,36 @@ object WordPacks {
 
     /** Makes packs of lists written with groups (convertLibrary), as the official lists are made into packs. */
     fun convertLibrary(lists: List<JsObject>): Library {
+        val work = RepairWork()
         val packs = ArrayList<JsObject>()
         val packOf = HashMap<String, JsObject>()
         val names = HashSet<String>()
+        // The lists of each group, in their order, gathered once rather than looked for again for every group.
+        val groupOf = { list: JsObject -> (list["group"] as String?)?.jsTrim() }
+        val grouped = HashMap<String, MutableList<JsObject>>()
+        for (list in lists) groupOf(list)?.takeIf { it.isNotEmpty() }?.let { grouped.getOrPut(it) { ArrayList() }.add(list) }
         val packIds = lists.map { list ->
-            val group = (list["group"] as String?)?.jsTrim()
+            val group = groupOf(list)
             val key = if (!group.isNullOrEmpty()) "group:$group" else "list:${list["id"]}"
             packOf[key]?.let { return@map it["id"] as String }
-            val members = if (!group.isNullOrEmpty()) lists.filter { (it["group"] as String?)?.jsTrim() == group } else listOf(list)
+            val members = if (!group.isNullOrEmpty()) grouped[group]!! else listOf(list)
             val oldest = members.reduce { a, b ->
                 if (JsDate.parse(b["createdAt"] as String) < JsDate.parse(a["createdAt"] as String)) b else a
             }
             val wanted = if (!group.isNullOrEmpty()) group else (list["name"] as String).jsTrim()
-            val pack = jsObject("id" to "pack-${list["id"]}", "name" to unique(names, wanted, numbered(wanted)))
+            val pack = jsObject("id" to "pack-${list["id"]}", "name" to unique(names, wanted, work, numbered(wanted)))
             pack.putAll(labelsOf(list["category"] as String?, members.flatMap { stringsOf(it["tags"]) ?: emptyList() }))
             pack["createdAt"] = oldest["createdAt"]
             packOf[key] = pack
             packs.add(pack)
             pack["id"] as String
         }
-        return separateLevels(Library(packs, lists.mapIndexed { i, list -> withoutLabels(list).with("packId", packIds[i]) }))
+        return separateLevels(Library(packs, lists.mapIndexed { i, list -> withoutLabels(list).with("packId", packIds[i]) }), work)
     }
 
     /** Keeps the rules of ownership for data an older app saved: every list in one pack, no empty packs, no repeated names. */
     fun repairLibrary(library: Library): Library {
+        val work = RepairWork()
         val packs = library.packs.map { it.copy() }.toMutableList()
         val byId = LinkedHashMap<String, JsObject>()
         for (pack in packs) byId[pack["id"] as String] = pack
@@ -199,14 +256,14 @@ object WordPacks {
         val names = HashSet<String>()
         val kept = packs.filter { it["id"] in used }.map { pack ->
             val name = (pack["name"] as String).jsTrim()
-            pack.with("name", unique(names, name, numbered(name)))
+            pack.with("name", unique(names, name, work, numbered(name)))
         }
         val listNames = HashMap<String, MutableSet<String>>()
         return separateLevels(Library(kept, lists.map { list ->
             val taken = listNames.getOrPut(list["packId"] as String) { HashSet() }
             val name = (list["name"] as String).jsTrim()
-            list.with("name", unique(taken, name, numbered(name)))
-        }))
+            list.with("name", unique(taken, name, work, numbered(name)))
+        }), work)
     }
 
     fun normalizeLibrary(lists: List<JsObject>, packs: List<JsObject>?): Library = repairLibrary(Library(packs ?: emptyList(), lists))
@@ -240,12 +297,13 @@ object WordPacks {
             taken.add(name)
         }
         if (ids.size != listNames.size) throw invalid()
-        val paths = HashMap<String, MutableList<List<String>>>()
+        val paths = HashMap<String, LevelPaths>()
         for (list in library.lists) {
             if ((levelsOf(list)?.size ?: 0) > Limits.MAX_LEVELS) throw AppError("tooManyLevels")
-            val mine = paths.getOrPut(list["packId"] as String) { ArrayList() }
-            if (mine.any { pathsOverlap(it, levelPath(list)) }) throw AppError("levelsConflict")
-            mine.add(levelPath(list))
+            val mine = paths.getOrPut(list["packId"] as String) { LevelPaths() }
+            val path = levelPath(list)
+            if (mine.overlaps(path)) throw AppError("levelsConflict")
+            mine.add(path)
         }
     }
 

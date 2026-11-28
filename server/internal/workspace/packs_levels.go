@@ -35,10 +35,13 @@ func collapseLevels(list List) List {
 }
 
 // separateLevels follows separateLevels (src/lib/wordPacks.ts), which brings back in reach the lists an older app let
-// overlap (see pathsOverlap): a list whose path equals that of an earlier list of its pack gets （2）, （3）… on its
+// overlap (pathsOverlap of src/lib/packEditing.ts): a list whose path equals that of an earlier list of its pack gets （2）, （3）… on its
 // level, or on its name when it has no levels (a name another list of the pack does not use). Several levels of a list
 // are joined into one first (collapseLevels). Earlier lists, and data without overlaps, stay as they are.
-func separateLevels(lists []List) []List {
+//
+// A list has one level at most once they are joined, so every path has one part and two paths overlap only when they
+// are equal: the paths taken in a pack are a set, looked up rather than compared one by one.
+func separateLevels(work *renames, lists []List) []List {
 	separated := make([]List, len(lists))
 	for i, list := range lists {
 		separated[i] = collapseLevels(list)
@@ -50,7 +53,7 @@ func separateLevels(lists []List) []List {
 		}
 		names[list.PackID][nameKey(list.Name)] = true
 	}
-	accepted := map[string][][]string{}
+	accepted := map[string]map[string]bool{}
 	for i, list := range separated {
 		taken := names[list.PackID]
 		hasLevels := len(list.Levels) > 0
@@ -61,13 +64,13 @@ func separateLevels(lists []List) []List {
 		base := levelPath(list.Name, list.Levels)
 		path := slices.Clone(base)
 		nameTaken := func() bool { return !hasLevels && nameKey(path[0]) != nameKey(list.Name) && taken[nameKey(path[0])] }
-		overlaps := func() bool {
-			return slices.ContainsFunc(accepted[list.PackID], func(q []string) bool { return pathsOverlap(q, path) })
+		if accepted[list.PackID] == nil {
+			accepted[list.PackID] = map[string]bool{}
 		}
-		for count := 2; overlaps() || nameTaken(); count++ {
+		for count := 2; (accepted[list.PackID][path[0]] || nameTaken()) && work.again(); count++ {
 			path[0] = fit(base[0], fmt.Sprintf("（%d）", count), limit)
 		}
-		accepted[list.PackID] = append(accepted[list.PackID], path)
+		accepted[list.PackID][path[0]] = true
 		if path[0] == base[0] {
 			continue
 		}

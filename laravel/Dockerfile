@@ -16,11 +16,19 @@ WORKDIR /app
 COPY laravel/composer.json laravel/composer.lock ./
 RUN composer install --no-dev --no-scripts --no-autoloader --prefer-dist --no-interaction --no-progress
 COPY laravel/ ./
+# The server does not run as root: it writes only storage/ (Octane's state file, the logs), bootstrap/cache (the package
+# manifest, made at the first boot) and Caddy's data and config directories, and listens on a port above 1023, so the
+# binary's capability to bind low ports is dropped too (with it, the binary would not start where capabilities are
+# refused).
 RUN composer dump-autoload --no-dev --classmap-authoritative --no-interaction \
-    && rm /usr/bin/composer && mkdir -p storage/logs storage/framework/cache bootstrap/cache
+    && rm /usr/bin/composer && mkdir -p storage/logs storage/framework/cache bootstrap/cache \
+    && useradd --system --no-create-home --shell /usr/sbin/nologin typle \
+    && chown -R typle:typle storage bootstrap/cache /data/caddy /config/caddy \
+    && setcap -r /usr/local/bin/frankenphp
 COPY src/lib/packs/samples.json src/lib/packs/countries.json /app-data/src/lib/packs/
 COPY src/lib/packs/commands/ /app-data/src/lib/packs/commands/
 COPY src/messages/ja/format.json /app-data/src/messages/ja/
+USER typle
 EXPOSE 8080
 # Five workers, each a PHP thread with the app booted once and its own database connection (as the Rails backend's five
 # Puma threads and the pool of five of Next.js). A worker is not restarted after some number of requests (Octane's
