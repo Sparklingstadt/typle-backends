@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/sparklingstadt/typle-backends/server/internal/auth"
 	"github.com/sparklingstadt/typle-backends/server/internal/store"
 )
 
@@ -92,9 +93,11 @@ func TestDemoReset(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer conn.Close(ctx)
-	// The shared demo account's user, whose sessions and workspace the reset touches.
-	if _, err := conn.Exec(ctx, `INSERT INTO typle_auth_users (id, name, email, email_verified) VALUES ('demo:shared', 'Demo', 'demo:shared@users.invalid', true)
-		ON CONFLICT (id) DO NOTHING`); err != nil {
+	// The shared demo account's user, whose sessions and workspace the reset touches: the row the demo login makes
+	// (auth.DemoUser's name and made-up email), so that a later E2E demo login in the same database finds what it
+	// would have made.
+	if _, err := conn.Exec(ctx, `INSERT INTO typle_auth_users (id, name, email, email_verified, image) VALUES ($1, $2, $3, true, '')
+		ON CONFLICT (id) DO NOTHING`, auth.DemoUser.ID, auth.DemoUser.Name, auth.AccountEmail(auth.DemoUser.ID)); err != nil {
 		t.Fatal(err)
 	}
 	now := time.Now()

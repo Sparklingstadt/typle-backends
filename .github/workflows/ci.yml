@@ -1,5 +1,6 @@
 # Checks every implementation on each pull request and push to main. Go, Rails, Kotlin and Laravel run their database tests
-# against a PostgreSQL made from typle-r's migrations (db/migrations, scripts/migrate-test-db.sh).
+# against a PostgreSQL made from typle-r's migrations (db/migrations, scripts/migrate-test-db.sh). e2e-go runs typle-r's
+# own Playwright E2E with the Go backend answering every /api path (e2e/README.md).
 name: CI
 
 on:
@@ -51,7 +52,66 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 24
-      - run: node --test tests/*.test.cjs
+      - run: node --test tests/*.test.cjs e2e/*.test.cjs
+
+  e2e-go:
+    # typle-r's Playwright E2E (tests/e2e of the commit README.md names under 「typle-r からの写し」), with `next start`
+    # serving the pages and the Go backend serving /api/* behind e2e/proxy.cjs. screenshots.spec.ts skips itself off
+    # macOS, where its images were taken. CI=true gives each test one retry, as in typle-r's own CI.
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: typle
+          POSTGRES_PASSWORD: typle
+          POSTGRES_DB: typle_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U typle -d typle_test"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      # typle-r's install (prisma generate) and build read DATABASE_URL, and the E2E's servers use it.
+      DATABASE_URL: postgresql://typle:typle@localhost:5432/typle_test
+      NEXT_TELEMETRY_DISABLED: "1"
+      # The runner has fewer cores than a Mac, as typle-r's own CI says.
+      TYPLE_E2E_WORKERS: "4"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # typle-r v2.68.2 (Sparklingstadt/typle-r, now Sparklingstadt/typle), the version the Go backend matches.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: Sparklingstadt/typle
+          ref: 400c716aca2e8e77f76f3cd8ed35b45c9896360e
+          path: typle-r
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      - name: Migrate the test database
+        run: scripts/migrate-test-db.sh "$DATABASE_URL"
+      - run: npm ci
+        working-directory: typle-r
+      - run: npx playwright install --with-deps chromium
+        working-directory: typle-r
+      - run: npm run build
+        working-directory: typle-r
+      - name: Build the Go backend
+        run: go build ./server/cmd/typle-web
+      - run: e2e/run.sh go typle-r
+      # The traces of the tests that failed (e2e/playwright.config.cjs keeps them on failure, in typle-r/test-results).
+      - name: Keep the traces of failed end-to-end tests
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: e2e-go-test-results
+          path: typle-r/test-results/
+          if-no-files-found: ignore
+          retention-days: 7
 
   rails:
     # ruby/setup-ruby builds only the latest patch of each series for newer images (3.4.13 on ubuntu-26.04), and

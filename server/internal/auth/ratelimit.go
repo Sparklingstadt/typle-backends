@@ -35,7 +35,7 @@ func NewLimiter(now func() time.Time) *Limiter {
 // noTrustedIP is the address of the shared bucket a path has when no client address could be read.
 const noTrustedIP = "no-trusted-ip"
 
-// ruleFor is the rule of a path (the URL's path below /api/auth, as normalizePathname gives it): the default of 10
+// ruleFor is the rule of a path (the URL's path below /api/auth, as normalizePathname gives it): the default of 100
 // requests in 10 s, then each special rule that Better Auth has (the first that matches), then typle-r's custom rule of
 // the exact path.
 func ruleFor(path string) rule {

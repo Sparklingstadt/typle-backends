@@ -24,6 +24,13 @@ DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:55450/typle_e2e \
 - `TYPLE_E2E_BACKEND` は `run.sh` の第1引数が入れる。`TYPLE_E2E_WORKERS` は typle-r と同じく workers を変える。
 - Chromium を起こすので、macOS のサンドボックスの中では走らない（`mach_port_rendezvous ... Permission denied`）。
 
+## Go の結果
+
+2026-11-28、typle-r v2.68.2（`400c716a`）に対して、Go（`/api/*` の全部の経路）で 364 件すべてが通った（macOS、6 workers、`screenshots.spec.ts` を含む）。下の出発点で落ちていた 40 件と走らなかった 8 件も含む。
+
+- CI（`.github/workflows/ci.yml` の `e2e-go`）は、同じ commit の typle-r を取ってきて Linux で走らせる。`screenshots.spec.ts` は Linux では自分で skip する。
+- 同じ DB を Go の DB テストと使い回すときの注意: `demo:shared` のユーザーがすでにあると、E2E のデモのログインはユーザーを作る道（と、そのときの見本の書き込み）を通らない。Go の `TestDemoReset` は、デモのログインが作るのと同じ行（名前「デモアカウント」、`demo:shared@users.invalid`）を入れる。作る道を確かめたいときは、走らせる前に `typle_auth_users`・`typle_workspaces`・`typle_records` の `demo:shared` の行を消す。
+
 ## Go の出発点
 
 typle-r v2.68.2、Go はこの計画の前（`/api/auth/*` などが未実装）。364 件のうち 316 件が通り、40 件が落ち、8 件は走らなかった（serial の後続）。

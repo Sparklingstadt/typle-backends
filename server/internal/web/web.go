@@ -1,7 +1,11 @@
-// Package web is the Go backend of the backend comparison (docs/superpowers/specs/2026-11-19-backend-compare-design.md):
-// /api/health, /api/workspace and /api/workspace/records as one http.Handler, answering as the Next.js Route Handlers
-// (src/app/api and src/server) answer them. It is served by the Vercel Go function api/go.go (server/vercel) and, for
-// local runs, by server/cmd/typle-web.
+// Package web is the Go backend of typle-r: every /api path that the Next.js Route Handlers (src/app/api and
+// src/server) answer, as one http.Handler that answers them the same way, so that the pages served by Next.js work with
+// it in their place (docs/superpowers/specs/2026-11-28-full-backend-replacement-design.md; typle-r's E2E checks it,
+// e2e/README.md). That is /api/health, /api/workspace and /api/workspace/records (first written for the backend
+// comparison, docs/superpowers/specs/2026-11-19-backend-compare-design.md), /api/account/signout-everywhere,
+// /api/demo/reset, and the Better Auth paths under /api/auth that typle-r's authPaths allows (auth_*.go; the rules they
+// follow are in docs/better-auth-contract.md). The pure logic of the logins is package auth. It is served by the Vercel
+// Go function api/go.go (server/vercel) and, for local runs and the E2E, by server/cmd/typle-web.
 package web
 
 import (
@@ -117,7 +121,7 @@ var routes = map[string][]string{
 	"/api/demo/reset":                 {http.MethodGet},
 }
 
-// New serves the compared paths; any other path is a 404 notFound.
+// New serves typle-r's /api paths; any other path is a 404 notFound.
 func New(c Config) http.Handler {
 	if c.GitHubEndpoints == (auth.GitHubEndpoints{}) {
 		c.GitHubEndpoints = auth.DefaultGitHubEndpoints()
@@ -155,7 +159,7 @@ func New(c Config) http.Handler {
 			case "GET /api/auth/callback/sid":
 				s.oauthCallback(w, r, auth.ProviderSID)
 			default:
-				refuse(w, http.StatusNotFound, "notFound") // Filled by later tasks.
+				refuse(w, http.StatusNotFound, "notFound") // PathAllowed has let through only the cases above.
 			}
 			return
 		}
