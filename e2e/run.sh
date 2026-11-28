@@ -17,4 +17,9 @@ fi
 export TYPLE_R="$typle_r" TYPLE_E2E_BACKEND="$backend" DATABASE_URL
 # typle-r's specs read files relative to their own checkout (package.json), so run from there.
 cd "$typle_r"
-exec node node_modules/@playwright/test/cli.js test --config "$here/playwright.config.cjs" "$@"
+# A backend outside the webServer's process tree (Kotlin's container) is also stopped when Playwright fails before its
+# globalTeardown, or is interrupted.
+stop() { node -e "require('$here/teardown.cjs')()"; }
+trap stop EXIT
+trap 'exit 130' INT TERM
+node node_modules/@playwright/test/cli.js test --config "$here/playwright.config.cjs" "$@"

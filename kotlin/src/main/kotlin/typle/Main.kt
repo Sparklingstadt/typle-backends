@@ -11,6 +11,7 @@ import io.ktor.server.engine.embeddedServer
 import io.ktor.server.netty.Netty
 import io.ktor.server.request.httpMethod
 import io.ktor.server.request.path
+import io.ktor.server.request.queryString
 import io.ktor.server.request.receiveChannel
 import io.ktor.server.response.respond
 import io.ktor.utils.io.readRemaining
@@ -34,7 +35,7 @@ fun main() {
             val headers = call.request.headers.entries().flatMap { entry -> entry.value.map { entry.key to it } }
             val body = if (method == "GET" || method == "HEAD") ByteArray(0)
             else call.receiveChannel().readRemaining(BODY_LIMIT).readByteArray()
-            val request = Request(method, call.request.path(), headers) { body }
+            val request = Request(method, call.request.path(), headers, call.request.queryString()) { body }
             // The handlers block on JDBC.
             val response = withContext(Dispatchers.IO) { backend.handle(request) }
             call.respond(outgoing(response))

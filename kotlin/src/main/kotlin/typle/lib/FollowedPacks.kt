@@ -1,5 +1,7 @@
 package typle.lib
 
+import java.time.Instant
+
 // src/lib/followedPacks.ts and src/lib/packs/{index,catalog}.ts: the official packs and keeping followed ones in line.
 
 /** An official pack as the catalog holds it, in the saved shape. */
@@ -70,6 +72,43 @@ object FollowedPacks {
         }
         return Library(packs, lists)
     }
+}
+
+/**
+ * followOfficialPack (src/lib/packs/catalog.ts, followPack of src/lib/followedPacks.ts): the official pack catalogId is
+ * added at the end as a followed pack (named （2）, （3）… when its name is taken), with its lists in the official order
+ * and the ids packId and listIds, and the library is then made to follow the catalog. It is addPackFile of
+ * src/lib/packFile.ts for what a followed pack keeps: followOfficial gives the pack its labels and each list its name,
+ * levels, writing and words, so only what it keeps of the new ones is made here. Throws AppError("packDeleted") for a
+ * catalogId the catalog has not.
+ */
+fun FollowedPacks.followOfficialPack(
+    library: Library, official: List<OfficialPack>, catalogId: String, packId: String, listIds: List<String>, now: Instant,
+): Library {
+    val entry = official.find { it.catalogId == catalogId } ?: throw AppError("packDeleted")
+    val names = HashSet<String>()
+    for (pack in library.packs) names.add(WordPacks.nameKey(pack["name"] as String))
+    val createdAt = isoDate(now.toEpochMilli().toDouble())
+    val wanted = (entry.pack["name"] as String).jsTrim()
+    val added = jsObject(
+        "id" to packId, "name" to WordPacks.unique(names, wanted) { count -> WordPacks.fit(wanted, "（$count）") },
+        "origin" to jsObject("catalogId" to entry.catalogId, "version" to entry.version, "followed" to true), "createdAt" to createdAt,
+    )
+    val lists = ArrayList(library.lists)
+    entry.lists.forEachIndexed { n, item ->
+        // wordsOf: the words without the fields Typle does not know.
+        val words = (item["words"] as JsArray).map { word ->
+            val w = word as JsObject
+            jsObject("display" to w["display"], "input" to w["input"], "annotation" to w["annotation"]).also { plain ->
+                if (w.containsKey("input_type")) plain["input_type"] = w["input_type"]
+            }
+        }
+        lists.add(jsObject(
+            "id" to listIds[n], "name" to item["name"], "packId" to packId, "words" to jsArray(words), "records" to JsArray(),
+            "createdAt" to createdAt, "origin" to jsObject("listId" to item["id"]),
+        ))
+    }
+    return followOfficial(Library(library.packs + added, lists), official)
 }
 
 /** The official packs (src/lib/packs/catalog.ts), built once from the JSON the build copied from src/lib/packs. */

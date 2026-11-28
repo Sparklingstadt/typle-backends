@@ -7,8 +7,17 @@ import typle.lib.jsTrim
 // The requests and answers of the handlers, apart from Ktor so that the tests call the handlers directly, and
 // src/server/response.ts and src/server/request.ts.
 
-/** A request: its method, its headers (names in lowercase, values as received) and its body. */
-class Request(val method: String, val path: String, headers: List<Pair<String, String>>, private val readBody: () -> ByteArray) {
+/**
+ * A request: its method, its path, its headers (names in lowercase, values as received), its query as received (raw,
+ * without the "?"; "" for none) and its body.
+ */
+class Request(
+    val method: String,
+    val path: String,
+    headers: List<Pair<String, String>>,
+    val query: String = "",
+    private val readBody: () -> ByteArray,
+) {
     private val headers: Map<String, List<String>> = headers.groupBy({ it.first.lowercase() }, { it.second })
 
     /** Headers.get of the Fetch API: the values joined with ", ", trimmed of HTTP white space; null when absent. */
@@ -18,7 +27,7 @@ class Request(val method: String, val path: String, headers: List<Pair<String, S
     fun body(): ByteArray = cached ?: readBody().also { cached = it }
     private var cached: ByteArray? = null
 
-    fun asGet() = Request("GET", path, headers.flatMap { (k, vs) -> vs.map { k to it } }, readBody)
+    fun asGet() = Request("GET", path, headers.flatMap { (k, vs) -> vs.map { k to it } }, query, readBody)
 }
 
 /** An answer: status, headers in order (a name may repeat) and the body, null for none. */

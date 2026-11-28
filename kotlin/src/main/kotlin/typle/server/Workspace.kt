@@ -304,7 +304,7 @@ object Workspace {
 
     /** readSaveRequest: the login, then the body, then its accountId. */
     private fun readSaveRequest(request: Request, db: Database, login: LoginSettings, operation: String, invalid: String): SaveRequest {
-        val owner = when (val account = Account.signedIn(request, Account.databaseSessions(db), login)) {
+        val owner = when (val account = Account.signedIn(request, Account.databaseSessions(db), login, fresh = false)) {
             is Account.Refusal -> return SaveRefused(account.response)
             is Account.User -> account.user.sub
         }
@@ -327,7 +327,7 @@ object Workspace {
     }
 
     private fun readWorkspaceAnswer(request: Request, db: Database, login: LoginSettings): Response {
-        val owner = when (val account = Account.signedIn(request, Account.databaseSessions(db), login)) {
+        val owner = when (val account = Account.signedIn(request, Account.databaseSessions(db), login, fresh = false)) {
             is Account.Refusal -> return account.response
             is Account.User -> account.user.sub
         }

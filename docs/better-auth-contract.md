@@ -1,9 +1,9 @@
 # Better Auth に合わせる細部（`/api/auth/*` などの覚え書き）
 
-typle-r（v2.68.2）の `/api/*` を別の言語で答えるときに、Better Auth（1.7.28）のソースを読まずに済むようにするための覚え書きです。Go（`server/`）で typle-r の E2E を全部通すまでに確かめたことを、経路ごとにまとめました。Kotlin・Rails・Laravel を Go と同じところまで広げる人に向けて書いています。Rails は Go を手本に広げ終えています（下の「Rails で引っかかったところ」）。
+typle-r（v2.68.2）の `/api/*` を別の言語で答えるときに、Better Auth（1.7.28）のソースを読まずに済むようにするための覚え書きです。Go（`server/`）と Kotlin（`kotlin/`）で typle-r の E2E を全部通すまでに確かめたことを、経路ごとにまとめました。Laravel を同じところまで広げる人に向けて書いています。Rails も Go を手本に広げ終えています（下の「Rails で引っかかったところ」）。Kotlin は Go のあとで書き、Better Auth のソースと Go が違うところではソースに合わせました（下の「Go が Better Auth と違うところ」）。
 
 - 「ソース」は、typle-r のチェックアウトの `src/...` と、その `node_modules` の `better-auth/dist/...`・`@better-auth/core/dist/...`・`better-call/dist/...` です。
-- Go の対応するファイルも添えます。Go のコメントにも、それぞれがどのソースに合わせたかが書いてあります。迷ったら Go のテスト（`server/internal/web/auth_*_test.go`・`server/internal/auth/*_test.go`・`server/internal/session/cache_test.go`）が答えの例になります。
+- Go の対応するファイルも添えます（Kotlin は `kotlin/src/main/kotlin/typle/auth`・`server` の同じ名前のもの。コメントに Go とソースの名前があります）。Go のコメントにも、それぞれがどのソースに合わせたかが書いてあります。迷ったら Go のテスト（`server/internal/web/auth_*_test.go`・`server/internal/auth/*_test.go`・`server/internal/session/cache_test.go`）が答えの例になります。
 - 「typle-r の設定」は `src/server/betterAuth.ts`（Better Auth の設定と hooks）・`authPaths.ts`（通す経路）・`authUser.ts`（ユーザーの ID とアドレス）・`localLogin.ts`・`demoLogin.ts`・`sidLogin.ts` です。
 
 ## 全体に共通すること
@@ -63,7 +63,7 @@ typle-r（v2.68.2）の `/api/*` を別の言語で答えるときに、Better A
 
 - 署名（`signCookieValue`）: `token + "." + base64(HMAC-SHA256(secret, token))`。base64 は**標準のアルファベットでパディング付き**（44文字）。読むときは値を URL デコードし（できなければそのまま）、最後の `.` で分け、署名が 44 文字で一致するときだけ受けます（`getSignedCookie`、Go: `session/session.go` の `Token`・`Sign`）。
 - 消すとき（`expireCookie`）は `名前=; Max-Age=0; Path=/; HttpOnly; SameSite=Lax`。同じ答えの中で先に set した同名の Cookie は取り除いてから足します。
-- `session_data` が 4 KB を超えると `.0`・`.1` に分かれますが、typle-r の行はずっと小さいので Go は分けず、分かれたものは読みません（行を読みにいく）。
+- `session_data` が 4 KB を超えると `.0`・`.1` に分かれます。typle-r の行はずっと小さいので Go も Kotlin も書くときは分けません。読むときは、Better Auth は `session_data` がない（か空の）ときに分かれたものをつないで読み（`getChunkedCookie`。Cookie の読み方は better-call のものでなく `cookie-utils` の `parseCookies`）、セッションの Cookie を消すときやキャッシュを書き直すときは、要求にあった分かれたものも全部消します。Kotlin はこのとおりで、Go は分かれたものを読まず、消しもしません。
 
 ### 本文の読み方（POST の `/api/auth/*`、better-call の `getBody` と router）
 
@@ -140,13 +140,17 @@ typle-r は DB があるので、`cookieCache.strategy` の既定は **compact**
 signature = base64url(HMAC-SHA256(secret, JSON.stringify({ ...<payload>, expiresAt })))     パディングなし
 ```
 
-- **署名は生のバイト列で作り、生のバイト列で確かめます。** `JSON.stringify({...payload, expiresAt})` は、payload を `JSON.stringify` したバイト列の閉じ括弧 `}` を `,"expiresAt":<ms>}` に置き換えたものと同じです。値を読み直して書き直すと、キーの順やエスケープが変わって署名が合わなくなります。
+- **書くときは `JSON.stringify` と同じバイト列を作ります。** `JSON.stringify({...payload, expiresAt})` は、payload を `JSON.stringify` したバイト列の閉じ括弧 `}` を `,"expiresAt":<ms>}` に置き換えたものと同じです。キーの順・エスケープ・日付の形が1つでも違えば、Better Auth はその署名を受けません。
+- **確かめるときは、受け取ったバイト列ではなく、読み直して書き直したものの署名を見ます。** `decodeCookieCache` は値を `safeJSONParse`（ISO 8601 に見える文字列を全部 `Date` に戻す reviver つき）で読み、`JSON.stringify({...parsed.session, expiresAt: parsed.expiresAt})` の HMAC を確かめます。Better Auth が書いた値なら、受け取ったバイト列で確かめても同じ答えですが、次の2つで違います（Kotlin は Better Auth のとおり。Go は受け取ったバイト列で確かめるので違う）。
+  - JSON の空白（`{ "session": … }` など）を含む値: 書き直すと空白が消えるので、Better Auth は受け、Go は断る。
+  - ISO 8601 に見える文字列（名前が `2026-01-01T00:00:00Z` のユーザーなど）: reviver が `Date` に戻し、`toISOString` の形で書き直すので、署名が合わなくなる（`2026-01-01T00:00:00Z` は `2026-01-01T00:00:00.000Z` になる）か、合っても文字列の項目が `Date` になってスキーマが断る。Better Auth は使わずに行を読み、Go は受ける。
+  - 書き直すには `JSON.stringify` と同じ書き出しと、V8 の `Date` の読み方（日の繰り上がり、`24:00:00`、ミリ秒より細かい桁の切り捨て）が要ります。
 - 行のキーの順は Better Auth の adapter の出力（`transformOutput` がテーブルの項目の順に並べ、`id` を最後に置く）。日付は `toISOString` の形（UTC、ミリ秒まで、`Z`）。`null` はそのまま `null`。
 - `expiresAt` は今 + `COOKIE_CACHE_SECONDS`（0 以下なら 60 秒、`maxAge || 60`）。`updatedAt` は書いた時刻、`version` は `"1"`。
 - base64url の読み方（`@better-auth/utils` の `base64Url.decode`）: 最初の `=` で止め、`-` か `_` を含めば URL のアルファベット、含まなければ標準のアルファベットで読む。
 - 受けるのは、署名が合い、形が合い（`parseCookieCachePayload` と zod の session・user のスキーマ。日付は `iso8601Regex` に合う文字列）、`version` が `"1"`、キャッシュの `expiresAt` もセッションの `expiresAt` も今より前でないとき（ちょうど今は通る）。JSON のキーは大文字小文字を区別して読み、重なったキーは後のものが勝つ（`JSON.parse`）。
 - そのキャッシュが `session_token` の token のものかどうかは、呼ぶ側で確かめます（`session.token` が同じこと）。違えば使いません。
-- 試し: `scripts/make-cache-fixture.cjs <typle-r>` が Better Auth 自身の `setCookieCache` で `server/internal/session/testdata/compact-cache.json` を作ります。Go の `EncodeCache` の出力はこれとバイト単位で同じです。
+- 試し: `scripts/make-cache-fixture.cjs <typle-r>` が Better Auth 自身の `setCookieCache` で `server/internal/session/testdata/compact-cache.json` を作ります。Go の `EncodeCache` と Kotlin の `CookieCache.encode` の出力はこれとバイト単位で同じです（どちらのテストもこの fixture をそのまま読む）。
 
 キャッシュを読むのは `get-session` と、typle-r の `/api/workspace`・`/api/workspace/records`（`src/server/account.ts`。`auth.api.getSession` を通るので）です。`/api/account/signout-everywhere` は行を読みます（`disableCookieCache`）。そのため、すべての端末からログアウトしたあとも、ほかの端末はキャッシュが切れるまで（最大 `COOKIE_CACHE_SECONDS`）ログインしたままに見えます。E2E の `sessions.spec.ts` がこれを確かめます。
 
@@ -269,7 +273,7 @@ typle-r 自身の経路（Vercel Cron が呼ぶ）。ソース: `src/app/api/dem
 ## Go で引っかかったところ
 
 - **キャッシュの strategy**: Better Auth を DB なしで起こすと、Cookie のキャッシュの既定は JWE になります。typle-r は DB があるので compact です。fixture を作るときに取り違えやすいところです。
-- **署名は書いたバイト列そのもの**: キャッシュを Go の構造体に読んで書き直すと、キーの順・エスケープ・日付の形がずれて署名が合いません。署名は受け取ったバイト列で確かめ、書くときは `JSON.stringify` と同じバイト列を作ります。
+- **署名のバイト列**: キャッシュを Go の構造体に読んで書き直すと、キーの順・エスケープ・日付の形がずれて署名が合いません。Go は受け取ったバイト列で確かめ、書くときは `JSON.stringify` と同じバイト列を作ります。ただし Better Auth 自身は「読み直して書き直したもの」で確かめるので、空白や ISO に見える文字列で Go と答えが違います（「compact のキャッシュ」と「Go が Better Auth と違うところ」）。
 - **`encoding/json` のエスケープ**: `<>&` と U+2028/9 をエスケープするので、`JSON.stringify` と違うバイト列になります。名前に `<a&b>` や U+2028 を入れたユーザーで試すこと。
 - **`X-Forwarded-For` の「最初の値」**: Better Auth はそれを使いません。アドレスがちょうど1つのときだけ信じ、鎖は共有のバケツに入れます。
 - **レート制限は 404 より先**: 通さない経路への要求も数に入ります。`NODE_ENV` が production でないと効きません。
@@ -286,9 +290,30 @@ typle-r 自身の経路（Vercel Cron が呼ぶ）。ソース: `src/app/api/dem
 - **E2E の DB を Go の DB テストと共有するとき**: `demo:shared` のユーザーがすでにあると、E2E のデモのログインはユーザーを作る道を通りません。Go の `TestDemoReset` は、デモのログインが作るのと同じ行を入れます（`e2e/README.md`）。
 - **E2E にかかる時間**: 全部が通れば、手元の Mac（6 workers）で1分ほどです。経路が足りないうちは、待ちの timeout（60秒）が重なって25分ほどかかりました。
 
+## Kotlin で引っかかったところ
+
+Kotlin（`kotlin/`）は Go をなぞって書き、Go のテストの例をそのまま写して確かめました。Go になかった、JVM と Better Auth のソースで引っかかったところです。
+
+- **Cookie のキャッシュの確かめ方**: 上のとおり、Better Auth は受け取ったバイト列でなく、`safeJSONParse` で読み直して `JSON.stringify` で書き直したものの署名を確かめます。Kotlin は自前の `JSON.stringify`（`typle/lib/Json.kt`）と V8 の `Date` の読み方の写しでこれをなぞります。ほかにも、`email` を小文字にする、`createdAt`・`updatedAt` がなければ今にする、`userId` は `z.coerce.string()`（ないものは断る）、base64 の読み方は `@better-auth/utils` の緩いもの（最初の `=` で止まる）、といったスキーマの細部があります。
+- **base64 として読めない `session_data`**: Better Auth の `base64Url.decode` は投げます。`get-session` は `500 FAILED_TO_GET_SESSION`、typle-r の `/api/workspace` などは `getSession` の失敗として `503 databaseUnavailable` になります（「読めないキャッシュ」として行を読みにいくのではない）。
+- **分かれた `session_data`（`.0`・`.1`）**: Cookie は better-call の `parseCookies`（同じ名前は最初のものが勝つ）ではなく、`cookie-utils` の `parseCookies`（最後のものが勝つ、など）で読みます。消すときと書き直すときは分かれたものも消し（`sessionStore.clean()`・`chunk`）、`removeSetCookieEntries` は `name=` だけでなく `name.` で始まるものも取り除きます。
+- **ES256 の署名の形**: JWS の ES256 の署名は r‖s の 64 バイト（IEEE P1363）です。JDK の `SHA256withECDSA` は DER を求めるので、`SHA256withECDSAinP1363Format` を使います。鍵の点が P-256 の曲線の上にあるかも自分で確かめます。RS256 は 2048 ビット未満の鍵を断ります（jose と同じ）。
+- **`java.net.IDN` は IDNA2003**: Node の `new URL()` は UTS 46 でホストを読みます。`java.net.IDN` は U+200C・U+200D・U+1806 を落とし、`ß` を `ss`、`ς` を `σ` にするので、`http://local᠆host:3000` のようなホストが信頼するオリジンと同じに読めてしまいます。typle-r の信頼するオリジンは ASCII なので、Kotlin は percent デコードしたあとに ASCII でない文字を含むホストを断ります（Node より厳しい方向にだけ違う）。
+- **Origin と redirect の URL**: Better Auth は `new URL()`（WHATWG）で読むので、`http://127.1:3101`・`http:localhost:3000`・`http://local%68ost` なども URL として通ります。`java.net.URI` はそのままでは読めないので、Kotlin は WHATWG の読み方を必要なだけ写しています（`typle/auth/Origins.kt`）。
+- **クエリの真偽**: 同じ名前が2回あると配列になり、`z.coerce.boolean` は配列を真と読みます（`?disableRefresh=&disableRefresh=` は真）。
+- **state の値**: `errorCallbackURL`・`newUserCallbackURL` が空文字でも `"errorURL":""` として書きます。`additionalData` は `JSON.parse` してから `JSON.stringify` したもの（`1.0` は `1`、`1e2` は `100`）です。discovery の項目名は大文字小文字を区別します。
+- **IPv6 のアドレス**: レート制限のアドレスは `z.ipv6`（16進とコロンとドットだけの文字で、URL の読み方で読めるもの）で確かめます。
+- **Java の `HttpClient`**: 既定ではリダイレクトを追わず、追うときも5回まで（fetch は20回）です。discovery は追い（`Redirect.ALWAYS`）、ログインの戻りの token・ユーザー・鍵の集まりは追いません（`Redirect.NEVER`。鍵の集まりは jose の `redirect: "manual"` と同じ）。`connectTimeout` は接続だけなので、本文を読み終えるまでを `sendAsync` と `get(timeout)` で10秒（鍵の集まりは5秒）に区切り、本文は 1 MiB までしか読みません。HTTP/2 への切り替えを避けるため HTTP/1.1 に決めています。
+- **E2E の Docker のネットワーク**: JDK がないので Kotlin はコンテナーで動きます。Docker Desktop では `--network host` が VM のネットワークで、ホストのループバックだけで受ける偽の Sparklingstadt ID（`127.0.0.1:3197`）に届きません。ブラウザー・Next.js・バックエンドが同じ issuer の URL を使わなければならないので、URL を変えるかわりに、コンテナーの中の転送役（`e2e/Forward.java`）が `127.0.0.1:3197` で受けて `host.docker.internal:3197` へつなぎます。Linux の Docker（CI）では `--network host` でそのまま届きます。`--add-host=host.docker.internal:host-gateway` はブリッジのアドレスに着くだけで、ループバックだけで受けるものには届きません。
+- **E2E のポート**: プロキシ（`e2e/proxy.cjs`）が要求ごとに接続を作っていたころは、1回の実行で閉じた接続が1万6千ほど TIME_WAIT で残り、速い Mac ではローカルのポートを使い切りました（`EADDRNOTAVAIL`。Go でも同じ）。今は keep-alive で使い回します。
+
+### わざと Better Auth と違えたところ
+
+- **GitHub の `/user` のリダイレクト**: Better Auth（`betterFetch`）と Go（`http.DefaultClient`）は `/user` のリダイレクトを追いますが、Kotlin は追わず、`unable_to_get_user_info` でログインを失敗にします。リダイレクトを追うと `Authorization: Bearer <GitHub の token>` を別のオリジンへ送りかねないためです。本物の GitHub は `/user` をリダイレクトしないので、偽のサーバーでしか違いは出ません。GitHub がいつか `/user` をリダイレクトするようになれば、Kotlin の GitHub のログインだけが失敗します。
+
 ## Rails で引っかかったところ
 
-Rails（`rails/`）は Go を手本に移しました。そのとき Better Auth のソースと Go が違うと分かったところは、Rails では Better Auth に合わせています（Go は直していません）。
+Rails（`rails/`）は Kotlin と並行して、Go を手本に移しました。そのとき Better Auth のソースと Go が違うと分かったところは、Rails では Better Auth に合わせています（Go は直していません）。下の「Go が Better Auth と違うところ」と重なるものもあります。ただし Cookie のキャッシュの署名は、Rails も Go と同じく受け取ったバイト列で確かめます（同じ節の 1）。その節のほかの項目に Rails が当たるかは、まだ確かめていません。
 
 - **Cookie のキャッシュから答える get-session の形**: Better Auth は zod のスキーマが読み直した形で答えます。session は `id`・`createdAt`・`updatedAt`・`userId`・`expiresAt`・`token`・`ipAddress`・`userAgent`、user は `id`・`createdAt`・`updatedAt`・`email`・`emailVerified`・`name`・`image` の順で、`email` は小文字、キャッシュにない `createdAt`・`updatedAt` は今。行から答えるときは adapter の順のままです。Go はキャッシュからも行の順で答えます。
 - **`session_data` の分け目の Cookie**: Cookie を消すとき（`sessionStore.clean()`）も書くとき（`sessionStore.chunk`）も、要求にある `session_data` と `session_data.0`・`.1` … を、要求の順に消します。Go は `session_data` だけを扱います。
@@ -306,3 +331,26 @@ Rails そのものの注意:
 - rack-test は Cookie がなくても空の `HTTP_COOKIE` を付け、Cookie を覚えるので、「Cookie がなければ Origin を確かめない」を試せません。`/api/auth/*` のテストは `Rack::MockRequest` で送ります（`rails/test/auth_helper.rb`）。
 - Ruby 3.4 には WEBrick がないので、偽の GitHub と Sparklingstadt ID は `TCPServer` の小さなサーバーです（`rails/test/fake_http.rb`）。
 - ES256 の署名（r‖s の 64 バイト）は、`OpenSSL::ASN1` で DER に直してから `verify` に渡します。
+
+## Go が Better Auth と違うところ（Go は未修正）
+
+Kotlin を書くときに Better Auth 1.7.28 のソース（と、いくつかは Node で Better Auth そのものを動かして）確かめた、Go の違いです。Kotlin はどれも Better Auth に合わせています。Go は直していません。どれも、ふつうのブラウザーとふつうのアカウントでは出ません（E2E は Go でも全部通る）。
+
+Cookie のキャッシュ（`session_data`）:
+
+1. 署名を受け取ったバイト列で確かめる。Better Auth は読み直して書き直したもので確かめるので、JSON の空白を含む値を Better Auth は受け、Go は断る。ISO 8601 に見える文字列の項目（名前など）を含む値を Better Auth は使わず、Go は使う。
+2. base64 として読めない `session_data` を「キャッシュなし」として行を読む。Better Auth では `get-session` が `500 FAILED_TO_GET_SESSION`、typle-r のデータの経路が `503 databaseUnavailable`。
+3. 分かれた `session_data.0`・`.1` を読まない。`get-session`・`sign-out`・ログインで、要求にあった分かれたものを消す `Set-Cookie` を付けない。`Set-Cookie` を取り除くときに `name.` で始まるものを取り除かない。
+4. キャッシュの `email` を小文字にしない。`createdAt`・`updatedAt` がなければ、今でなくゼロの時刻にする。
+
+経路:
+
+5. `AUTH_URL` が http(s) の URL でないとき、`DEMO_LOGIN=1` なら `POST /api/auth/sign-in/demo` を通す（typle-r の `readLoginSettings` は null になり、デモのログインは切れる）。
+6. 同じ名前のクエリの真偽（`?disableRefresh=&disableRefresh=`）を最後の値で読む（Better Auth は配列として真）。
+7. Origin と redirect の URL を `url.Parse` で読むので、`new URL()` が読む形（`http://127.1:3101` など）の一部を断る（Go のほうが厳しい方向だけ）。
+8. レート制限のアドレスの IPv6 を `netip` で確かめる（Better Auth は `z.ipv6`）。
+9. sign-in/social の state で、空文字の `errorCallbackURL`・`newUserCallbackURL` を書かない（Better Auth は `"errorURL":""` と書く）。`additionalData` を書かれたままの JSON で写す（Better Auth は `JSON.stringify` し直す）。
+10. Sparklingstadt ID の discovery の項目名を大文字小文字を区別せずに読む（`encoding/json`）。
+11. デモの見本で、知らない公式パックの ID を `packNotFound` にする（typle-r は `packDeleted`。デモは知らない ID を飛ばすので出ない）。
+
+Go も Kotlin も写していないもの: Better Auth は `NODE_ENV=test`（か `TEST`）のとき Origin の確かめを飛ばします（`isTest()`）。E2E は `NODE_ENV=production` で走らせるので関係しません。sign-out の前に Better Auth が読むセッションとアカウントの行（失敗は記録するだけ）も、どちらも読みません。
