@@ -2,8 +2,8 @@
 
 [Typle](https://github.com/Sparklingstadt/typle-r)（タイピングアプリ）の API を、Go・Kotlin・Rails・Laravel で実装し直したものです。Next.js の Route Handler と Better Auth が受けている `/api/*` を、ほかの言語のバックエンドで置き換えられることを確かめる教材です。始まりは、同じ API を4つの実装で書いて Next.js と速さを比べる比較でした（[計測](#計測)）。
 
-- Go と Kotlin は `/api/*` の全部の経路（ログインを含む）に答えます。ページは Next.js のまま、`/api/*` だけを Go か Kotlin に向けて、typle-r 自身の Playwright の E2E が全部通ることを確かめています（[e2e/README.md](e2e/README.md)）。
-- Rails・Laravel は、まだ `/api/health`・`/api/workspace`・`/api/workspace/records` だけです。Go・Kotlin と同じところまで広げるときは、[docs/better-auth-contract.md](docs/better-auth-contract.md) に Better Auth に合わせる細部をまとめてあります。
+- Go・Kotlin・Rails は `/api/*` の全部の経路（ログインを含む）に答えます。ページは Next.js のまま、`/api/*` だけをそのどれかに向けて、typle-r 自身の Playwright の E2E が全部通ることを確かめています（[e2e/README.md](e2e/README.md)）。
+- Laravel は、まだ `/api/health`・`/api/workspace`・`/api/workspace/records` だけです。Go・Kotlin・Rails と同じところまで広げるときは、[docs/better-auth-contract.md](docs/better-auth-contract.md) に Better Auth に合わせる細部をまとめてあります。
 
 本番で動いているのは typle-r の Next.js だけです。ここにある実装は、本番のバックエンドではありません。
 
@@ -22,16 +22,17 @@
 | `/api/health` | GET | DB につながるか | 4つとも |
 | `/api/workspace` | GET・PUT | アカウントの単語リスト・パック・端末の読み込みと、`revision` による保存 | 4つとも |
 | `/api/workspace/records` | POST・DELETE | 練習の記録を1件ずつ足す・消す | 4つとも |
-| `/api/auth/get-session` | GET | 今のセッション（Cookie のキャッシュ `session_data` を含む） | Go・Kotlin |
-| `/api/auth/sign-out` | POST | ログアウト | Go・Kotlin |
-| `/api/auth/sign-in/social` | POST | GitHub・Sparklingstadt ID のログインを始める | Go・Kotlin |
-| `/api/auth/callback/github`・`/api/auth/callback/sid` | GET | ログインの戻り（ユーザーとセッションを作る） | Go・Kotlin |
-| `/api/auth/sign-in/demo`・`/api/auth/sign-in/local` | POST | デモアカウントと、手元の開発用のログイン（設定があるときだけ） | Go・Kotlin |
-| `/api/account/signout-everywhere` | POST | すべての端末からログアウト | Go・Kotlin |
-| `/api/demo/reset` | GET | デモアカウントを見本に戻す（cron 用） | Go・Kotlin |
+| `/api/auth/get-session` | GET | 今のセッション（Cookie のキャッシュ `session_data` を含む） | Go・Kotlin・Rails |
+| `/api/auth/sign-out` | POST | ログアウト | Go・Kotlin・Rails |
+| `/api/auth/sign-in/social` | POST | GitHub・Sparklingstadt ID のログインを始める | Go・Kotlin・Rails |
+| `/api/auth/callback/github`・`/api/auth/callback/sid` | GET | ログインの戻り（ユーザーとセッションを作る） | Go・Kotlin・Rails |
+| `/api/auth/sign-in/demo`・`/api/auth/sign-in/local` | POST | デモアカウントと、手元の開発用のログイン（設定があるときだけ） | Go・Kotlin・Rails |
+| `/api/account/signout-everywhere` | POST | すべての端末からログアウト | Go・Kotlin・Rails |
+| `/api/demo/reset` | GET | デモアカウントを見本に戻す（cron 用） | Go・Kotlin・Rails |
 
 - Go・Kotlin: 上の全部です。`/api/auth/*` は Better Auth 1.7.28 が typle-r の設定（`src/server/betterAuth.ts`・`authPaths.ts`）で答えるとおりに、状態コード・本文・Cookie・DB の行までそろえています。それ以外の `/api/auth/*` は typle-r と同じく 404 です。細部は [docs/better-auth-contract.md](docs/better-auth-contract.md) にあります。Go と Kotlin で答えが違うのは主に、Better Auth のソースと Go が違うところ（Kotlin はソースに合わせた。同じ文書の「Go が Better Auth と違うところ」）と、GitHub の `/user` のリダイレクトを Kotlin が追わないことです（ほかに、Kotlin は ASCII でないホストを断り、discovery のリダイレクトを 5 回までしか追いません。同じ文書の「Kotlin で引っかかったところ」）。
-- Rails・Laravel: `/api/health`・`/api/workspace`・`/api/workspace/records` だけです。ログインは Next.js が発行した Cookie を読むだけで、ログインの処理そのものはありません。
+- Rails: Go・Kotlin と同じく上の全部です。Go を手本に移し、Better Auth のソースと Go が違うと分かったところは Better Auth に合わせました（[docs/better-auth-contract.md](docs/better-auth-contract.md) の「Rails で引っかかったところ」）。新しい gem は使わず、暗号は `openssl`、外への HTTP は `net/http` です。
+- Laravel: `/api/health`・`/api/workspace`・`/api/workspace/records` だけです。ログインは Next.js が発行した Cookie を読むだけで、ログインの処理そのものはありません。
 
 ## 同じ動きにそろえる方法
 
@@ -67,14 +68,15 @@ docker run --rm -v "$PWD":/w -w /w/laravel typle-laravel-test sh -c 'composer in
 node --test tests/*.test.cjs e2e/*.test.cjs
 ```
 
-Go と Kotlin は、typle-r の Playwright の E2E でも確かめます。ページは typle-r の `next start`、`/api/*` は Go か Kotlin が答え、小さなプロキシがその2つを1つのオリジンにまとめます。typle-r のチェックアウト（`npm ci` 済み。ビルドがなければ `run.sh` が `npm run build` する）と、typle-r の表がある DB が要ります。Chromium を起こすので、macOS のサンドボックスの中では走りません。
+Go・Kotlin・Rails は、typle-r の Playwright の E2E でも確かめます。ページは typle-r の `next start`、`/api/*` は Go・Kotlin・Rails のどれかが答え、小さなプロキシがその2つを1つのオリジンにまとめます。typle-r のチェックアウト（`npm ci` 済み。ビルドがなければ `run.sh` が `npm run build` する）と、typle-r の表がある DB が要ります。Chromium を起こすので、macOS のサンドボックスの中では走りません。
 
 ```bash
 DATABASE_URL=postgresql://... e2e/run.sh go <typle-r のチェックアウト>
 DATABASE_URL=postgresql://... e2e/run.sh kotlin <typle-r のチェックアウト>   # Kotlin は Docker の中で動く（kotlin/README.md）
+DATABASE_URL=postgresql://... e2e/run.sh rails <typle-r のチェックアウト>    # Rails は手元の Ruby で動く（rails/README.md）
 ```
 
-2026-11-28 に Go で、2026-11-29 に Kotlin と Go で、typle-r v2.68.2 に対して 364 件すべてが通りました（macOS。`screenshots.spec.ts` を含む）。仕組みと1つの spec だけを走らせる方法は [e2e/README.md](e2e/README.md) にあります。
+2026-11-28 に Go で、2026-11-29 に Kotlin と Go で、typle-r v2.68.2 に対して 364 件すべてが通りました（macOS。`screenshots.spec.ts` を含む）。Rails も 2026-11-29 に 364 件すべてが通りました（macOS、4 workers）。仕組みと1つの spec だけを走らせる方法は [e2e/README.md](e2e/README.md) にあります。
 
 2026-11-25 に、分けたあとのこのリポジトリで4つとも通ることを確かめています（DB あり。Kotlin 91件、Rails 101件）。2026-11-28 に v2.68.1 に合わせたあとも4つとも通っています。ただしこのときは DB なしで、DB を使うテスト（Kotlin 18件、Rails 13件）は飛ばしました。
 
@@ -82,26 +84,27 @@ DATABASE_URL=postgresql://... e2e/run.sh kotlin <typle-r のチェックアウ�
 
 | 実装 | 合わせている版 | ログインの読み方 |
 |---|---|---|
-| Go・Kotlin | v2.68.2 | Better Auth のセッション。Cookie `better-auth.session_token`（AUTH_URL が HTTPS なら `__Secure-` 付き）の署名を `BETTER_AUTH_SECRET` で確かめ、Cookie のキャッシュ `better-auth.session_data` が使えればそれを、なければ `typle_auth_sessions` の行を読む。ログインそのもの（セッションと Cookie を作る）もする |
-| Rails・Laravel | v2.68.1 | Better Auth のセッション。Cookie `better-auth.session_token` の署名を確かめ、`typle_auth_sessions` の行を読む |
+| Go・Kotlin・Rails | v2.68.2 | Better Auth のセッション。Cookie `better-auth.session_token`（AUTH_URL が HTTPS なら `__Secure-` 付き）の署名を `BETTER_AUTH_SECRET` で確かめ、Cookie のキャッシュ `better-auth.session_data` が使えればそれを、なければ `typle_auth_sessions` の行を読む。ログインそのもの（セッションと Cookie を作る）もする |
+| Laravel | v2.68.1 | Better Auth のセッション。Cookie `better-auth.session_token` の署名を確かめ、`typle_auth_sessions` の行を読む |
 
 4つに共通の動き（v2.68.1 の `src/server/account.ts`・`workspace.ts` に合わせたもの。v2.68.2 でここは変わっていません）:
 
-- 設定は `AUTH_URL`・`BETTER_AUTH_SECRET`・`DATABASE_URL`（または `POSTGRES_URL`）・`DEMO_LOGIN` です。Go と Kotlin はログインのために、typle-r と同じ `AUTH_GITHUB_ID`・`AUTH_GITHUB_SECRET`・`AUTH_SID_ISSUER`・`AUTH_SID_ID`・`AUTH_SID_SECRET`・`COOKIE_CACHE_SECONDS`・`CRON_SECRET`・`LOCAL_DEVELOPMENT_LOGIN`・`NODE_ENV` も読みます。`BETTER_AUTH_SECRET` がないと、ログインが要るリクエストは typle-r と同じく `503 databaseUnavailable` です。Go と Kotlin の `/api/auth` のレート制限は、Better Auth の既定どおり `NODE_ENV=production` のときだけ効きます。`NODE_ENV` を持たない Vercel の Go 関数や Cloud Run の Kotlin では制限しません。Go と Kotlin は OAuth・JWT のライブラリを使わず、標準ライブラリ（Kotlin は JDK）だけで書いています（ID トークンの検証は Better Auth の jose による確かめ方に合わせたもので、`server/internal/auth/oidc.go`・`kotlin/src/main/kotlin/typle/auth/IdToken.kt` を見てください）。
+- 設定は `AUTH_URL`・`BETTER_AUTH_SECRET`・`DATABASE_URL`（または `POSTGRES_URL`）・`DEMO_LOGIN` です。Go・Kotlin・Rails はログインのために、typle-r と同じ `AUTH_GITHUB_ID`・`AUTH_GITHUB_SECRET`・`AUTH_SID_ISSUER`・`AUTH_SID_ID`・`AUTH_SID_SECRET`・`COOKIE_CACHE_SECONDS`・`CRON_SECRET`・`LOCAL_DEVELOPMENT_LOGIN`・`NODE_ENV` も読みます。`BETTER_AUTH_SECRET` がないと、ログインが要るリクエストは typle-r と同じく `503 databaseUnavailable` です。Go と Kotlin の `/api/auth` のレート制限は、Better Auth の既定どおり `NODE_ENV=production` のときだけ効きます。`NODE_ENV` を持たない Vercel の Go 関数や Cloud Run の Kotlin では制限しません。Go と Kotlin は OAuth・JWT のライブラリを使わず、標準ライブラリ（Kotlin は JDK）だけで書いています（ID トークンの検証は Better Auth の jose による確かめ方に合わせたもので、`server/internal/auth/oidc.go`・`kotlin/src/main/kotlin/typle/auth/IdToken.kt` を見てください）。
 - セッションの行がない・期限が切れている・署名が合わない Cookie は `401 loginRequired` です。typle-r と同じく、断るときに Cookie は消しません。
 - 共有のデモアカウント（`demo:shared`）のセッションは、`DEMO_LOGIN=1` のときだけ通ります。
-- typle-r は Cookie のキャッシュ（`session_data`、最大5分）でセッションの行を読まずに答えることがあります。Go と Kotlin は同じキャッシュを読むので、「すべての端末からログアウト」のあともキャッシュが切れるまでは typle-r と同じく通します。Rails・Laravel は毎回行を読むので、こちらのほうが早く断ります。
+- typle-r は Cookie のキャッシュ（`session_data`、最大5分）でセッションの行を読まずに答えることがあります。Go・Kotlin・Rails は同じキャッシュを読むので、「すべての端末からログアウト」のあともキャッシュが切れるまでは typle-r と同じく通します。Laravel は毎回行を読むので、こちらのほうが早く断ります。
 - Rails のセッションの文は ActiveRecord の `pick` なので、末尾に `LIMIT 1` が付きます（token は一意なので答えは同じ）。
 - iPad・Mac アプリのトークン（`Authorization: Bearer`）は、typle-r と同じくもう読みません。書き込みにはいつも同じ Origin が要ります。
 
 ## CI
 
-GitHub Actions（`.github/workflows/ci.yml`）が、プルリクエストと `main` への push ごとに7つを確かめます。
+GitHub Actions（`.github/workflows/ci.yml`）が、プルリクエストと `main` への push ごとに8つを確かめます。
 
 - Go：`gofmt`・`go vet`・`go test`。DB は PostgreSQL 17 で、`db/migrations`（typle-r の写し）を `scripts/migrate-test-db.sh` で流して作ります（ジョブごとに1つ）。
 - Node：`node --test tests/*.test.cjs e2e/*.test.cjs`。
 - E2E（`e2e-go`）：typle-r を下の「typle-r からの写し」の commit で取ってきて、`npm ci`・`npx playwright install --with-deps chromium`・`npm run build` のあとで `e2e/run.sh go` を走らせます。DB は Go と同じく PostgreSQL 17 に `scripts/migrate-test-db.sh` で作ります。`screenshots.spec.ts` は macOS でしか合わないので、typle-r の CI と同じく Linux では飛ばします。
 - E2E（`e2e-kotlin`）：`e2e-go` と同じ形で、`/api/*` を Kotlin に向けて `e2e/run.sh kotlin` を走らせます。Kotlin は `kotlin/Dockerfile` のコンテナーで、ランナーのネットワークをそのまま使います（`e2e/kotlin.sh`）。
+- E2E（`e2e-rails`）：`e2e-go` と同じ形で、`/api/*` を Rails（`rails/` を production で、`e2e/backends.cjs`）に向けて `e2e/run.sh rails` を走らせます。
 - Rails：`bin/rails test`。Kotlin：`./gradlew test`。どちらも Go と同じ DB で、DB を使うテストまで走らせます。
 - Laravel：`laravel/Dockerfile.test` のイメージで `vendor/bin/phpunit`。同じく DB を使うテストまで走らせます。
 

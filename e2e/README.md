@@ -8,7 +8,7 @@ typle-r 自身の E2E (`$TYPLE_R/tests/e2e`) を、`/api/*` だけ実装側に�
 ```
 
 - `proxy.cjs`: 上の振り分けをするだけの小さなリバースプロキシ（Host はそのまま、リダイレクトは追わない、`X-Forwarded-For` を足す）。`proxy.test.cjs` が試す。Next.js と実装への接続は keep-alive で使い回す（`Connection`・`Keep-Alive` はプロキシ自身のものなので渡さない）。要求ごとに接続を作っていたころは、閉じた接続が TIME_WAIT としてプロキシの側に1回の実行で1万6千ほどたまり、速い Mac ではローカルのポートを使い切って `EADDRNOTAVAIL`・`net::ERR_ADDRESS_INVALID` で落ちる spec が出た（2026-11-29、Go でも Kotlin でも）。
-- `backends.cjs`: 実装ごとの起動コマンドとポート（プロキシの行き先はこのポートから決まる）。今は `go`（3110）と `kotlin`（3111）。Rails・Laravel はそれぞれの計画で足す。
+- `backends.cjs`: 実装ごとの起動コマンドとポート（プロキシの行き先はこのポートから決まる）。今は `go`（3110）・`kotlin`（3111）・`rails`（3112、手元の Ruby で `bin/rails server` を production で立てる）。Laravel はその計画で足す。
 - `kotlin.sh`: Kotlin の起動口。手元に JDK がないので、`kotlin/Dockerfile` でイメージを作り、コンテナー `typle-e2e-kotlin` を立てて `127.0.0.1:3111` で答えさせる（下の「Kotlin の起動」）。
 - `teardown.cjs`: `backends.cjs` の行に `stop` があれば、それを流す（Kotlin のコンテナーを消す）。globalTeardown と `run.sh` の EXIT トラップが使う。
 - `playwright.config.cjs`: typle-r の `playwright.config.ts` と同じ workers・timeout・expect・retries・env。`@playwright/test` は `$TYPLE_R` のものを使う。
@@ -54,6 +54,17 @@ DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:55450/typle_e2e \
 - 手元でポート 3111 が別のプロセスに塞がれていたので、`TYPLE_E2E_KOTLIN_PORT=3121` で走らせた。
 - Kotlin の経路が typle-r と違うために落ちた spec はなかった。最初の2回の全体の実行で落ちたもの（`screenshots.spec.ts`・`welcome.spec.ts` などの 9〜16 件）は、どれも上のプロキシのポートの使い切り（`EADDRNOTAVAIL`・`net::ERR_ADDRESS_INVALID` と、その巻き添えの待ちの timeout）で、Go でも同じだけ落ちた。単独では通った。
 - CI（`e2e-kotlin`）は `e2e-go` と同じ形で、Linux で走らせる。
+
+## Rails の結果
+
+2026-11-29、typle-r v2.68.2（`400c716a`）に対して、Rails（`/api/*` の全部の経路）で 364 件すべてが通った（macOS、`TYPLE_E2E_WORKERS=4`、`screenshots.spec.ts` を含む）。
+
+```sh
+DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:55450/typle_rails_e2e e2e/run.sh rails /path/to/typle-r
+```
+
+- Rails は手元の Ruby（`rails/.ruby-version`）で、`rails/vendor/bundle` の gem を使って立てる（先に `cd rails && bundle install`）。`RAILS_ENV=production`・`TYPLE_BACKEND_COMPARE=1` を付け、ポートは `TYPLE_E2E_RAILS_PORT`（既定 3112）。
+- 既定の 6 workers では、ほかの重い仕事と重なった Mac で 359〜361 件になった。落ちたのは毎回別のテスト（`screenshots`・`welcome`・`theme`）で、どれもページの表示を 15 秒待って切れたもの（`/api` の答えではない）。落ちた spec だけを走らせると全部通った。
 
 ## Go の出発点
 

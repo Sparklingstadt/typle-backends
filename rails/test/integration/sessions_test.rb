@@ -162,6 +162,95 @@ class SessionsIntegrationTest < ActionDispatch::IntegrationTest
     end
   end
 
+  # The session_token cookie of token and a session_data cookie (Better Auth's cookie cache) of a session of owner with
+  # token, made at made for max_age seconds, as a Cookie header.
+  def cache_cookies(token, owner, made, max_age)
+    value = Typle::CookieCache.encode(Typle::CookieCache::Payload.new(
+      session: Typle::CookieCache::SessionRow.new(id: "s1", token: token, user_id: owner, expires_at: made + 86_400, created_at: made, updated_at: made),
+      user: Typle::CookieCache::UserRow.new(id: owner, name: "Cached", email: "#{owner}@users.invalid", email_verified: true, created_at: made, updated_at: made),
+    ), SECRET, max_age, made)
+    "#{Typle::Sessions.cookie_name(false)}=#{Typle::Sessions.sign(token, SECRET)}; better-auth.session_data=#{value}"
+  end
+
+  # typle-r reads the session through auth.api.getSession with the cookie cache on: a session_data cookie of the same
+  # token answers until it ends without the session row (a session deleted meanwhile still opens the data), and no cookie
+  # is set by the answer (TestWorkspaceIsServedFromTheCookieCacheUntilItEnds).
+  test "the workspace is served from the cookie cache until it ends" do
+    made = Time.utc(2026, 11, 28, 1, 2, 3)
+    cached = cache_cookies("deleted-token", OWNER, made, 3)
+    with_fakes do
+      travel_to(made, with_usec: true) do
+        read("Cookie" => cached)
+        assert_equal 200, response.status, response.body
+        assert_nil response.headers["Set-Cookie"]
+        assert_empty @asked_at
+        # The records too (the body is refused, but after the login has passed).
+        post "/api/workspace/records", params: %({"accountId":"#{OWNER}","records":"x"}),
+                                       headers: { "Origin" => ORIGIN, "Content-Type" => "application/json", "Cookie" => cached }
+        expect_error 400, "invalidRecord"
+        assert_empty @asked_at
+      end
+      travel_to(made + 3, with_usec: true) { read("Cookie" => cached) }
+      assert_equal 200, response.status, "at its last moment"
+      travel_to(made + Rational(3001, 1000), with_usec: true) { read("Cookie" => cached) }
+      expect_error 401, "loginRequired"
+      assert_equal 1, @asked_at.size, "rows read after the cache ended"
+    end
+  end
+
+  # A cache of another session, or one that does not check out, is not used: the session row is read
+  # (TestCookieCacheOfAnotherTokenIsIgnored).
+  test "a cookie cache of another token is ignored" do
+    other = cache_cookies("other-token", OWNER, Time.now, 60)
+    with_token = ->(token) { other.sub(Typle::Sessions.sign("other-token", SECRET), Typle::Sessions.sign(token, SECRET)) }
+    with_fakes do
+      read("Cookie" => with_token.("deleted-token"))
+      expect_error 401, "loginRequired"
+      assert_equal 1, @asked_at.size
+      # The row of the token the session cookie names is what answers.
+      read("Cookie" => with_token.(token_of(OWNER)))
+      assert_equal 200, response.status, response.body
+      assert_equal 2, @asked_at.size
+      # A cache under another secret is not read either.
+      read("Cookie" => "#{cookie(OWNER)}; better-auth.session_data=e30")
+      assert_equal 200, response.status, response.body
+      assert_equal 3, @asked_at.size
+      # The session_data cookie alone is no login.
+      read("Cookie" => other[other.index("better-auth.session_data")..])
+      expect_error 401, "loginRequired"
+    end
+  end
+
+  # The demo account is refused without DEMO_LOGIN whether the cache or the row answers (TestCookieCacheOfTheDemoAccount).
+  test "the demo account's cookie cache works only while DEMO_LOGIN is 1" do
+    cached = cache_cookies("demo-token", "demo:shared", Time.now, 60)
+    with_fakes do
+      read("Cookie" => cached)
+      expect_error 401, "loginRequired"
+      with_env("DEMO_LOGIN" => "1") do
+        read("Cookie" => cached)
+        assert_equal 200, response.status, response.body
+      end
+    end
+  end
+
+  # Over HTTPS the cache is the __Secure- cookie; the plain one is not read (the row answers).
+  test "over HTTPS the cookie cache is the __Secure- one" do
+    with_env("AUTH_URL" => "https://typle.example") do
+      made = Time.now
+      value = cache_cookies("deleted-token", OWNER, made, 60)[/better-auth\.session_data=(.*)\z/, 1]
+      token = "#{Typle::Sessions.cookie_name(true)}=#{Typle::Sessions.sign("deleted-token", SECRET)}"
+      with_fakes do
+        read("Cookie" => "#{token}; __Secure-better-auth.session_data=#{value}")
+        assert_equal 200, response.status, response.body
+        assert_empty @asked_at
+        read("Cookie" => "#{token}; better-auth.session_data=#{value}")
+        expect_error 401, "loginRequired"
+        assert_equal 1, @asked_at.size
+      end
+    end
+  end
+
   test "the session is looked up at the time of the request" do
     before = Time.now
     with_fakes { read("Cookie" => cookie(OWNER)) }
