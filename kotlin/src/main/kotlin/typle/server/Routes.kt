@@ -1,5 +1,6 @@
 package typle.server
 
+import typle.auth.Limiter
 import typle.auth.pathAllowed
 import typle.lib.jsObject
 import java.time.Instant
@@ -16,6 +17,8 @@ class Backend(
     private val now: () -> Instant = Instant::now,
     /** Where a failure of /api/auth is told, with the operation that failed (such as "auth.get-session"). */
     private val report: (Request, Throwable, String) -> Unit = Report::failure,
+    /** Called once when the demo login makes the demo user; Task 6 wires it to the demo reset. */
+    private val demoCreated: (() -> Unit)? = null,
 ) {
     companion object {
         const val BACKEND_HEADER = "x-typle-backend"
@@ -36,6 +39,9 @@ class Backend(
         }
     }
 
+    /** Better Auth's rate limiter: one for the process, shared by every request (it is thread-safe). */
+    private val limiter = Limiter(now)
+
     /** The answer to request, with the headers every answer carries. */
     fun handle(request: Request): Response {
         val response = route(request)
@@ -48,12 +54,14 @@ class Backend(
         // Outside the comparison nothing is served, so a deployment without TYPLE_BACKEND_COMPARE=1 reads and writes nothing.
         if (!compare) return notFound()
         // An /api/auth path is answered only where pathAllowed says so (the authPaths plugin of src/server/authPaths.ts); the
-        // handlers of the allowed ones not yet added are 404 too. The rate limit of /api/auth (Task 5) goes here, before
-        // pathAllowed, as Better Auth's onRequest runs it before the plugins' own.
+        // handlers of the allowed ones not yet added are 404 too. The rate limit of /api/auth comes before pathAllowed, as
+        // Better Auth's onRequest runs it before the plugins' own, and counts a path that is then refused with 404 too.
         if (request.path.startsWith("/api/auth/")) {
             val login = settings()
+            // Without login settings (no http(s) AUTH_URL) Better Auth does not start, so nothing is counted.
+            if (login != null) rateLimit(limiter, request, login.nodeEnv)?.let { return it }
             if (!pathAllowed(request.method, request.path, login?.localLogin ?: false, login?.demoLogin ?: false)) return notFound()
-            return AuthRoutes(login, authStore(), now, report).answer(request) ?: notFound()
+            return AuthRoutes(login, authStore(), now, report, demoCreated).answer(request) ?: notFound()
         }
         return when (request.path) {
             "/api/health" -> when (request.method) {

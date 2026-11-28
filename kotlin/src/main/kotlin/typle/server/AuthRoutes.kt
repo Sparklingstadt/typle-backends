@@ -91,6 +91,8 @@ class AuthRoutes(
     internal val store: AuthStore?,
     internal val now: () -> Instant,
     internal val report: (Request, Throwable, String) -> Unit,
+    /** Called once, when the demo login makes the demo user (Config.DemoCreated of Go): the demo account gets its sample. */
+    internal val demoCreated: (() -> Unit)? = null,
 ) {
     companion object {
         /** How much of a body is read: far more than any login sends. A longer body is a body that cannot be read. */
@@ -113,6 +115,8 @@ class AuthRoutes(
         when ("${request.method} ${request.path}") {
             "GET /api/auth/get-session" -> getSession(request)
             "POST /api/auth/sign-out" -> signOut(request)
+            "POST /api/auth/sign-in/local" -> localLogin(request)
+            "POST /api/auth/sign-in/demo" -> demoLogin(request)
             else -> null
         }
     } catch (answered: Answered) {

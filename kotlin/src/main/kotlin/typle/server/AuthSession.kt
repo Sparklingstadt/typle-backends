@@ -125,10 +125,11 @@ private fun deleteSessionCookie(answer: AuthAnswer, header: String?, settings: L
 /**
  * setCookieCache's store.chunk(): the session_data cookie and its parts the request had are removed, in the request's
  * order, the new value taking the place of the whole cookie's removal when the request had it, and coming last when it
- * had only parts or none. (The value is written whole: typle-r's rows are far below the 4 KB a cookie holds.)
+ * had only parts or none; a browser that was not to remember (dontRemember) gets it without a Max-Age. (The value is
+ * written whole: typle-r's rows are far below the 4 KB a cookie holds.)
  */
-private fun setCookieCache(answer: AuthAnswer, header: String?, settings: LoginSettings, value: String) {
-    val data = AuthCookies.of(settings.secure, settings.cookieCacheSeconds).data
+internal fun setCookieCache(answer: AuthAnswer, header: String?, settings: LoginSettings, value: String, dontRemember: Boolean = false) {
+    val data = AuthCookies.of(settings.secure, settings.cookieCacheSeconds).data.let { if (dontRemember) it.copy(maxAge = null) else it }
     val cookie = setCookie(data, value)
     var placed = false
     for (name in chunkedCookieNames(header, data.name)) {

@@ -80,9 +80,13 @@ class AuthHarness(
     env: Map<String, String> = emptyMap(),
     settings: LoginSettings? = LoginSettings.read(mapOf("AUTH_URL" to base, "BETTER_AUTH_SECRET" to testSecret) + env),
     now: Instant = authNow,
+    /** The clock, when a test moves it (now is then ignored). */
+    clock: (() -> Instant)? = null,
+    /** What the demo login calls once, when it makes the demo user. */
+    demoCreated: (() -> Unit)? = null,
 ) {
     val reports = ArrayList<String>()
-    val backend = Backend(true, { null }, { settings }, { store }, { now }, { _, _, operation -> reports += operation })
+    val backend = Backend(true, { null }, { settings }, { store }, clock ?: { now }, { _, _, operation -> reports += operation }, demoCreated)
 
     /**
      * A request to /api/auth/<path> (its query after "?") with these cookies; a POST comes from base's origin. headers
