@@ -330,12 +330,15 @@ func validationAnswer(message string) string {
 }
 
 func TestSocialLoginFailures(t *testing.T) {
-	// The verification row cannot be made: 500 with generateState's message, and the state cookie set before it kept.
+	// The verification row cannot be made: generateState does not await generateGenericState, so the database's error
+	// is no APIError and better-call answers 500 without a body, its headers (the state cookie) dropped.
 	store := &verificationStore{createErr: errors.New("database down")}
 	h := authHarness(t, store, withGitHub)
 	response := h.socialLogin(`{"provider":"github","callbackURL":"/play"}`)
-	expectAuthError(t, response, http.StatusInternalServerError, `{"message":"Unable to create verification"}`)
-	if len(setCookies(response, stateCookie)) != 1 || len(h.reports) != 1 || h.reports[0] != "auth.sign-in.social" {
+	if response.Code != http.StatusInternalServerError || response.Body.Len() != 0 || response.Header().Get("Location") != "" {
+		t.Fatalf("database down = %d %q %v", response.Code, response.Body, response.Header())
+	}
+	if len(response.Header().Values("Set-Cookie")) != 0 || len(h.reports) != 1 || h.reports[0] != "auth.sign-in.social" {
 		t.Fatalf("cookies %q, reports %v", response.Header().Values("Set-Cookie"), h.reports)
 	}
 	// Without a database Better Auth does not start.

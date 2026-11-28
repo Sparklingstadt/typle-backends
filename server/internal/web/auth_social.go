@@ -159,7 +159,7 @@ func validateSocialBody(body authBody, relogin bool) (socialBody, validation) {
 //   - a provider that is not configured, or a Sparklingstadt ID whose discovery document cannot be read, is 404
 //     PROVIDER_NOT_FOUND;
 //   - the state is made (auth.NewState): the signed state cookie, then its verification row (a database that fails is
-//     500 "Unable to create verification", the cookie kept);
+//     500 without a body or any cookie, as better-call answers an error that is no APIError);
 //   - the answer is { url, redirect } with the provider's authorization URL, also in Location unless disableRedirect.
 func (s *server) signInSocial(w http.ResponseWriter, r *http.Request) {
 	if !s.authReady(w, r) {
@@ -232,8 +232,11 @@ func (s *server) signInSocial(w http.ResponseWriter, r *http.Request) {
 		err = s.config.Store.CreateVerification(r.Context(), auth.StateIdentifier(state), string(value), now.Add(auth.StateLifetime))
 	}
 	if err != nil {
+		// generateState returns generateGenericState's promise without awaiting it, so its try/catch never turns the
+		// database's error into the APIError "Unable to create verification": the error is no APIError, and better-call's
+		// router answers 500 without a body, dropping the headers (the state cookie with them).
 		s.report(r, err, "auth.sign-in.social")
-		answer.write(w, http.StatusInternalServerError, apiError("Unable to create verification", ""))
+		w.WriteHeader(http.StatusInternalServerError)
 		return
 	}
 
