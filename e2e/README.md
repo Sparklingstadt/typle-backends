@@ -8,7 +8,7 @@ typle-r 自身の E2E (`$TYPLE_R/tests/e2e`) を、`/api/*` だけ実装側に�
 ```
 
 - `proxy.cjs`: 上の振り分けをするだけの小さなリバースプロキシ（Host はそのまま、リダイレクトは追わない、`X-Forwarded-For` を足す）。`proxy.test.cjs` が試す。
-- `backends.cjs`: 実装ごとの起動コマンドとポート。今は `go` だけ。Kotlin・Rails・Laravel はそれぞれの計画で足す。
+- `backends.cjs`: 実装ごとの起動コマンドとポート。`go`（3110）と `rails`（3112、手元の Ruby で `bin/rails server` を production で立てる）。Kotlin・Laravel はそれぞれの計画で足す。
 - `playwright.config.cjs`: typle-r の `playwright.config.ts` と同じ workers・timeout・expect・retries・env。`@playwright/test` は `$TYPLE_R` のものを使う。
 - `run.sh`: 起動口。`.next-production/BUILD_ID` がなければ `npm run build` し、typle-r のチェックアウトを cwd にして Playwright を走らせる（spec が `package.json` を cwd から読むため）。
 
@@ -77,3 +77,13 @@ typle-r v2.68.2、Go はこの計画の前（`/api/auth/*` などが未実装）
   - signed in › the general settings show the account
 
 不安定: `word-editor.spec.ts` の「row menu and Alt+Arrow keys reorder and delete words」は全体を走らせると落ち、単独だと通る（並列の負荷による）。出発点の一覧からは外して考える。
+## Rails の結果
+
+2026-11-29、typle-r v2.68.2（`400c716a`）に対して、Rails（`/api/*` の全部の経路）で 364 件すべてが通った（macOS、`TYPLE_E2E_WORKERS=4`、`screenshots.spec.ts` を含む）。
+
+```sh
+DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:55450/typle_rails_e2e e2e/run.sh rails /path/to/typle-r
+```
+
+- Rails は手元の Ruby（`rails/.ruby-version`）で、`rails/vendor/bundle` の gem を使って立てる（先に `cd rails && bundle install`）。`RAILS_ENV=production`・`TYPLE_BACKEND_COMPARE=1` を付け、ポートは `TYPLE_E2E_RAILS_PORT`（既定 3112）。
+- 既定の 6 workers では、ほかの重い仕事と重なった Mac で 359〜361 件になった。落ちたのは毎回別のテスト（`screenshots`・`welcome`・`theme`）で、どれもページの表示を 15 秒待って切れたもの（`/api` の答えではない）。落ちた spec だけを走らせると全部通った。

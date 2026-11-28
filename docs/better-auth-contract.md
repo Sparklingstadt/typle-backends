@@ -1,6 +1,6 @@
 # Better Auth に合わせる細部（`/api/auth/*` などの覚え書き）
 
-typle-r（v2.68.2）の `/api/*` を別の言語で答えるときに、Better Auth（1.7.28）のソースを読まずに済むようにするための覚え書きです。Go（`server/`）で typle-r の E2E を全部通すまでに確かめたことを、経路ごとにまとめました。Kotlin・Rails・Laravel を Go と同じところまで広げる人に向けて書いています。
+typle-r（v2.68.2）の `/api/*` を別の言語で答えるときに、Better Auth（1.7.28）のソースを読まずに済むようにするための覚え書きです。Go（`server/`）で typle-r の E2E を全部通すまでに確かめたことを、経路ごとにまとめました。Kotlin・Rails・Laravel を Go と同じところまで広げる人に向けて書いています。Rails は Go を手本に広げ終えています（下の「Rails で引っかかったところ」）。
 
 - 「ソース」は、typle-r のチェックアウトの `src/...` と、その `node_modules` の `better-auth/dist/...`・`@better-auth/core/dist/...`・`better-call/dist/...` です。
 - Go の対応するファイルも添えます。Go のコメントにも、それぞれがどのソースに合わせたかが書いてあります。迷ったら Go のテスト（`server/internal/web/auth_*_test.go`・`server/internal/auth/*_test.go`・`server/internal/session/cache_test.go`）が答えの例になります。
@@ -285,3 +285,24 @@ typle-r 自身の経路（Vercel Cron が呼ぶ）。ソース: `src/app/api/dem
 - **discovery の失敗は覚えない**: 一度落ちても、次の要求でまた読みます（その間は 404 PROVIDER_NOT_FOUND）。
 - **E2E の DB を Go の DB テストと共有するとき**: `demo:shared` のユーザーがすでにあると、E2E のデモのログインはユーザーを作る道を通りません。Go の `TestDemoReset` は、デモのログインが作るのと同じ行を入れます（`e2e/README.md`）。
 - **E2E にかかる時間**: 全部が通れば、手元の Mac（6 workers）で1分ほどです。経路が足りないうちは、待ちの timeout（60秒）が重なって25分ほどかかりました。
+
+## Rails で引っかかったところ
+
+Rails（`rails/`）は Go を手本に移しました。そのとき Better Auth のソースと Go が違うと分かったところは、Rails では Better Auth に合わせています（Go は直していません）。
+
+- **Cookie のキャッシュから答える get-session の形**: Better Auth は zod のスキーマが読み直した形で答えます。session は `id`・`createdAt`・`updatedAt`・`userId`・`expiresAt`・`token`・`ipAddress`・`userAgent`、user は `id`・`createdAt`・`updatedAt`・`email`・`emailVerified`・`name`・`image` の順で、`email` は小文字、キャッシュにない `createdAt`・`updatedAt` は今。行から答えるときは adapter の順のままです。Go はキャッシュからも行の順で答えます。
+- **`session_data` の分け目の Cookie**: Cookie を消すとき（`sessionStore.clean()`）も書くとき（`sessionStore.chunk`）も、要求にある `session_data` と `session_data.0`・`.1` … を、要求の順に消します。Go は `session_data` だけを扱います。
+- **base64url の読み方**: `base64Url.decode` は余りのビットを捨てるので、正しい値の末尾に1文字足したものも通ります。Go は断ります。
+- **同時に来た最初のデモのログイン**: ユーザーの挿入で負けたほうは、`createUser` の一意キー違反をエンドポイントが受けないので、本文なしの 500 です。Go は相手の作ったユーザーを読み直して 200 で答えます。Rails では `insert_all`（`ON CONFLICT DO NOTHING`）でなく `insert_all!` で挿入すること。
+- **IPv4 を写した IPv6**: `extractIPv4FromMapped` は、7つに分かれて6つ目が `ffff` のアドレスを、前の部分によらず末尾の IPv4 にします（`1:2:3:4:5:ffff:1.2.3.4` は `1.2.3.4`）。Go は /64 に丸めます。
+- **state の行の `additionalData`**: `JSON.stringify(JSON.parse(...))` のバイト列で書きます（配列の添え字のキーが先、数は `Number#toString`、空白なし）。Go は本文に書かれたままの JSON を写します。
+- **空の `errorCallbackURL`・`newUserCallbackURL`**: `generateState` はそのまま入れるので、行にも `"errorURL":""` と書きます（戻りではないものとして読む）。Go は書きません。
+
+Rails そのものの注意:
+
+- Rails の経路は `request.path` の末尾や重なった `/` を落とすので、`/api/auth/get-session/` が get-session として答えてしまいます。開ける経路とレート制限は、受けたままの経路（`original_fullpath`）で確かめます。
+- `Typle::BackendGate` が `CONTENT_TYPE` を `application/octet-stream` に差し替えるので、`/api/auth/*` の本文の `Content-Type` は `env["typle.content_type"]` から読みます。
+- `ApplicationController` の `rescue_from`（503）を `/api/auth/*` に効かせないこと。Better Auth の APIError でない失敗は、本文も Cookie もない 500 です。
+- rack-test は Cookie がなくても空の `HTTP_COOKIE` を付け、Cookie を覚えるので、「Cookie がなければ Origin を確かめない」を試せません。`/api/auth/*` のテストは `Rack::MockRequest` で送ります（`rails/test/auth_helper.rb`）。
+- Ruby 3.4 には WEBrick がないので、偽の GitHub と Sparklingstadt ID は `TCPServer` の小さなサーバーです（`rails/test/fake_http.rb`）。
+- ES256 の署名（r‖s の 64 バイト）は、`OpenSSL::ASN1` で DER に直してから `verify` に渡します。

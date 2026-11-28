@@ -136,7 +136,7 @@ cd rails && TYPLE_TEST_DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:554
 ### Task 8: E2E を全部通し、CI と文書を足す
 
 - `e2e/backends.cjs` に `rails` の行（ポート 3110、`bin/rails server -b 127.0.0.1 -p 3110`、cwd `rails/`、`TYPLE_BACKEND_COMPARE=1`）。
-- [ ] **Step 1: E2E を全部走らせる** — `e2e/run.sh rails <typle-r>`。落ちたら、その経路のテストに落ちる例を足してから直す。
-- [ ] **Step 2: CI** — `.github/workflows/ci.yml` に `e2e-rails`（`e2e-go` と同じ形）。
-- [ ] **Step 3: 文書** — `rails/README.md`・ルートの `README.md`・`docs/better-auth-contract.md` に「Rails で引っかかったところ」。
-- [ ] **Step 4: 全部のテスト** → **Step 5: Commit** — `Rails で typle-r の E2E を全部通し、CI と文書を足す`
+- [x] **Step 1: E2E を全部走らせる** — `e2e/run.sh rails <typle-r>`。落ちたら、その経路のテストに落ちる例を足してから直す。
+- [x] **Step 2: CI** — `.github/workflows/ci.yml` に `e2e-rails`（`e2e-go` と同じ形）。
+- [x] **Step 3: 文書** — `rails/README.md`・ルートの `README.md`・`docs/better-auth-contract.md` に「Rails で引っかかったところ」。
+- [x] **Step 4: 全部のテスト** → **Step 5: Commit** — `Rails で typle-r の E2E を全部通し、CI と文書を足す`
