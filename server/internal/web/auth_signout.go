@@ -69,12 +69,17 @@ func (s *server) checkOrigin(w http.ResponseWriter, r *http.Request, force bool)
 }
 
 // signOut is POST /api/auth/sign-out (better-auth/dist/api/routes/sign-out.mjs and the sign-out hook of sidRelogin in
-// src/server/sidLogin.ts): the origin is checked, the row of the session_token cookie is deleted (a database that fails
+// src/server/sidLogin.ts): the body is read and checked (authPost, signOutBodySchema), the origin is checked, the row of the session_token cookie is deleted (a database that fails
 // is recorded and the sign-out goes on), and the login cookies are removed. typle-r's providers have no RP-initiated
 // logout (disableProviderLogout), so the answer is {"success":true}, and the relogin cookie is left so that the next
 // Sparklingstadt ID login asks for the password.
 func (s *server) signOut(w http.ResponseWriter, r *http.Request) {
-	if !s.authReady(w, r) || !s.validateOrigin(w, r) {
+	if !s.authReady(w, r) {
+		return
+	}
+	// The body, originCheckMiddleware (the origin, then body.callbackURL) and signOutBodySchema, in Better Auth's order.
+	body, ok := s.authPost(w, r)
+	if !ok || !validateSignOutBody(w, body) {
 		return
 	}
 	var answer authAnswer

@@ -124,3 +124,47 @@ func (s *Store) CreateUser(ctx context.Context, u session.UserRow) (session.User
 	}
 	return u, nil
 }
+
+// The verification rows (typle_auth_verifications) hold a login's OAuth state while the browser is at the provider
+// (generateGenericState of better-auth/dist/state.mjs), under the identifier auth.StateIdentifier.
+
+// CreateVerification is createVerificationValue of the internal adapter: a row with an id of 32 letters and digits
+// (generateId), made now.
+func (s *Store) CreateVerification(ctx context.Context, identifier, value string, expiresAt time.Time) error {
+	_, err := s.pool.Exec(ctx, `INSERT INTO typle_auth_verifications (id, identifier, value, expires_at, created_at, updated_at)
+		VALUES ($1, $2, $3, $4, $5, $5)`, GenerateID(32), identifier, value, expiresAt.UTC().Truncate(time.Millisecond), dateNow())
+	return err
+}
+
+// verificationCleanupInterval is VERIFICATION_CLEANUP_INTERVAL_MS: how often a read of a verification deletes every
+// row that has ended.
+const verificationCleanupInterval = time.Minute
+
+// TakeVerification is what the OAuth callback does with its state's row (parseGenericState): findVerificationValue,
+// the newest row of identifier whatever its end (the state's own expiresAt is judged by the caller), then
+// deleteVerificationByIdentifier, every row of identifier. Taking them in one statement keeps two callbacks of one
+// state from both reading it. As findVerificationValue does, at most once a minute it also deletes every ended row.
+// ok is false when there is no row.
+func (s *Store) TakeVerification(ctx context.Context, identifier string) (value string, ok bool, err error) {
+	now := time.Now()
+	s.cleanup.Lock()
+	clean := !now.Before(s.nextCleanup)
+	if clean {
+		s.nextCleanup = now.Add(verificationCleanupInterval)
+	}
+	s.cleanup.Unlock()
+	if clean {
+		if _, err := s.pool.Exec(ctx, `DELETE FROM typle_auth_verifications WHERE expires_at < $1 AND identifier <> $2`, now, identifier); err != nil {
+			return "", false, err
+		}
+	}
+	err = s.pool.QueryRow(ctx, `WITH taken AS (DELETE FROM typle_auth_verifications WHERE identifier = $1 RETURNING value, created_at)
+		SELECT value FROM taken ORDER BY created_at DESC LIMIT 1`, identifier).Scan(&value)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", false, nil
+	}
+	if err != nil {
+		return "", false, err
+	}
+	return value, true, nil
+}

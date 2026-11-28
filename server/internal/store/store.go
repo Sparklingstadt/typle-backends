@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"sync"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -18,7 +19,12 @@ import (
 // create is already there. The app reloads and asks again (409).
 var ErrConflict = errors.New("workspace revision is stale")
 
-type Store struct{ pool *pgxpool.Pool }
+type Store struct {
+	pool *pgxpool.Pool
+	// cleanup guards nextCleanup, when TakeVerification next deletes the ended verification rows.
+	cleanup     sync.Mutex
+	nextCleanup time.Time
+}
 
 // OpenApp makes the pool as createPool of src/server/database.ts makes node-postgres's, so the backends are compared
 // on the same terms: at most 5 connections, closed after 30 seconds idle, connecting given up after 5 seconds. Nothing

@@ -81,14 +81,19 @@ func (s *server) sessionAddress(r *http.Request) string {
 	return ""
 }
 
-// signIn is the endpoint of the logins that need no provider (localLogin and demoLogin of src/server): after
-// formCsrfMiddleware it finds the user or makes it (email_verified, its address made up by accountEmail; created is
+// signIn is the endpoint of the logins that need no provider (localLogin and demoLogin of src/server): after the body
+// and originCheckMiddleware (authPost), and formCsrfMiddleware, it finds the user or makes it (email_verified, its address made up by accountEmail; created is
 // called then, if not nil), starts a session of lifetime and sets the cookies as setSessionCookie does, and answers
 // { user: { id, name, image } }. A failure of the database or of created is recorded under operation and answered as
 // better-call answers an error that is no APIError: 500 without a body.
 func (s *server) signIn(w http.ResponseWriter, r *http.Request, user auth.User, lifetime time.Duration, operation string,
 	created func(context.Context) error) {
-	if !s.authReady(w, r) || !s.formCsrf(w, r) {
+	// The body and originCheckMiddleware come first (authPost), as Better Auth's router runs them before the endpoint's
+	// own middleware. The endpoints have no body schema: whatever JSON parses is taken.
+	if !s.authReady(w, r) {
+		return
+	}
+	if _, ok := s.authPost(w, r); !ok || !s.formCsrf(w, r) {
 		return
 	}
 	failed := func(err error) {

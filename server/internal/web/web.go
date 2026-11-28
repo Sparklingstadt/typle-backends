@@ -42,6 +42,10 @@ type AuthStore interface {
 	FindUser(ctx context.Context, id string) (session.UserRow, bool, error)
 	CreateUser(ctx context.Context, user session.UserRow) (session.UserRow, error)
 	CreateSession(ctx context.Context, userID string, expiresAt time.Time, ip, userAgent string) (session.SessionRow, error)
+	// A GitHub or Sparklingstadt ID login keeps its OAuth state in a verification row while the browser is at the
+	// provider, and its callback takes it back (store.Store.CreateVerification and TakeVerification).
+	CreateVerification(ctx context.Context, identifier, value string, expiresAt time.Time) error
+	TakeVerification(ctx context.Context, identifier string) (value string, ok bool, err error)
 }
 
 // SessionSource reads the user of a Better Auth session by its token (store.Store.SessionUser).
@@ -71,6 +75,9 @@ type Config struct {
 	CronSecret         string
 	CookieCacheSeconds int
 	GitHubEndpoints    auth.GitHubEndpoints
+	// HTTPClient makes the requests to the providers (Sparklingstadt ID's discovery document); http.DefaultClient when
+	// nil.
+	HTTPClient *http.Client
 	// NodeEnv is NODE_ENV; the rate limit of /api/auth is on only for "production", as Better Auth's default. In
 	// "development" and "test" a request without a forwarded address is of 127.0.0.1, as getIP says.
 	NodeEnv string
@@ -132,6 +139,8 @@ func New(c Config) http.Handler {
 				s.localLogin(w, r)
 			case "POST /api/auth/sign-in/demo":
 				s.demoLogin(w, r)
+			case "POST /api/auth/sign-in/social":
+				s.signInSocial(w, r)
 			default:
 				refuse(w, http.StatusNotFound, "notFound") // Filled by later tasks.
 			}

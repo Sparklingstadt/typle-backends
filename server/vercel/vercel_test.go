@@ -35,6 +35,10 @@ func (fakeStore) CreateSession(context.Context, string, time.Time, string, strin
 func (fakeStore) FindUser(context.Context, string) (session.UserRow, bool, error) {
 	return session.UserRow{}, false, nil
 }
+func (fakeStore) CreateVerification(context.Context, string, string, time.Time) error { return nil }
+func (fakeStore) TakeVerification(context.Context, string) (string, bool, error) {
+	return "", false, nil
+}
 func (fakeStore) CreateUser(context.Context, session.UserRow) (session.UserRow, error) {
 	return session.UserRow{}, nil
 }

@@ -56,6 +56,12 @@ func (f fakeStore) FindUser(context.Context, string) (session.UserRow, bool, err
 	return session.UserRow{}, false, f.err
 }
 
+func (f fakeStore) CreateVerification(context.Context, string, string, time.Time) error { return f.err }
+
+func (f fakeStore) TakeVerification(context.Context, string) (string, bool, error) {
+	return "", false, f.err
+}
+
 func (f fakeStore) CreateUser(context.Context, session.UserRow) (session.UserRow, error) {
 	return session.UserRow{}, f.err
 }

@@ -113,3 +113,38 @@ func TestGenerateID(t *testing.T) {
 		seen[id] = true
 	}
 }
+
+// A login's state is kept as a verification row and taken back once: the newest row of its identifier, whatever its
+// end, and every row of the identifier deleted with it.
+func TestVerificationRows(t *testing.T) {
+	ctx := context.Background()
+	connection, _ := database(t)
+	s := open(t, connection)
+	identifier := "auth-state:" + GenerateID(32)
+	t.Cleanup(func() {
+		_, _ = s.pool.Exec(context.Background(), `DELETE FROM typle_auth_verifications WHERE identifier = $1`, identifier)
+	})
+
+	ended := time.Now().Add(-time.Minute)
+	if err := s.CreateVerification(ctx, identifier, `{"old":true}`, ended); err != nil {
+		t.Fatal(err)
+	}
+	time.Sleep(5 * time.Millisecond)
+	if err := s.CreateVerification(ctx, identifier, `{"new":true}`, ended); err != nil {
+		t.Fatal(err)
+	}
+	var id string
+	var expiresAt time.Time
+	if err := s.pool.QueryRow(ctx, `SELECT id, expires_at FROM typle_auth_verifications WHERE identifier = $1 ORDER BY created_at DESC LIMIT 1`,
+		identifier).Scan(&id, &expiresAt); err != nil || !alphanumeric32.MatchString(id) || !expiresAt.Equal(ended.Truncate(time.Millisecond)) {
+		t.Fatalf("row = %q %v, %v", id, expiresAt, err)
+	}
+
+	value, ok, err := s.TakeVerification(ctx, identifier)
+	if err != nil || !ok || value != `{"new":true}` {
+		t.Fatalf("TakeVerification = %q, %v, %v", value, ok, err)
+	}
+	if value, ok, err := s.TakeVerification(ctx, identifier); err != nil || ok || value != "" {
+		t.Fatalf("TakeVerification again = %q, %v, %v", value, ok, err)
+	}
+}
