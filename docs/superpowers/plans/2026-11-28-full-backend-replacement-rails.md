@@ -106,8 +106,8 @@ cd rails && TYPLE_TEST_DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:554
 - デモのログインは、ユーザーを初めて作ったときにデモの見本を書く（Task 5 でつなぐ。ここでは呼ぶ口だけ）。
 - レート制限は `NODE_ENV=production` のときだけ。`Mutex` で守る。
 
-- [ ] **Step 1: テストを移す** — Go の `auth_login_test.go`・`auth_ratelimit_test.go`・`auth/ratelimit_test.go`・`auth/local_test.go`
-- [ ] **Step 2〜4** → **Step 5: Commit** — `Rails で開発用とデモのログインに答え、Better Auth と同じ規則でレート制限する`
+- [x] **Step 1: テストを移す** — Go の `auth_login_test.go`・`auth_ratelimit_test.go`・`auth/ratelimit_test.go`・`auth/local_test.go`
+- [x] **Step 2〜4** → **Step 5: Commit** — `Rails で開発用とデモのログインに答え、Better Auth と同じ規則でレート制限する`
 
 ### Task 5: すべての端末からのログアウトと、デモのリセット
 

@@ -24,9 +24,14 @@ Rails.application.routes.draw do
     # Better Auth's paths typle-r's authPaths allows (Auth::BaseController refuses them by any other method, HEAD too).
     get "auth/get-session", to: "auth/sessions#show", format: false
     post "auth/sign-out", to: "auth/sessions#destroy", format: false
+    post "auth/sign-in/local", to: "auth/logins#local", format: false
+    post "auth/sign-in/demo", to: "auth/logins#demo", format: false
 
     # Better Auth's paths: Auth::BaseController answers each one typle-r's authPaths does not allow with 404 notFound.
     match "auth/*path", to: "auth/base#not_found", via: :all, format: false
+    # /api/auth/ itself goes through Auth::BaseController too, so that the rate limit counts it (/api/auth, which Rails
+    # routes here as well, is not counted: it is no Better Auth path).
+    match "auth", to: "auth/base#not_found", via: :all, format: false
   end
 
   root to: "errors#not_found", via: :all, defaults: { format: :json }

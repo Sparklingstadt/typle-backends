@@ -20,7 +20,10 @@ class AuthRoutesTest < ActionDispatch::IntegrationTest
     with_env("TYPLE_BACKEND_COMPARE" => "1", "AUTH_URL" => "http://localhost:3000", "BETTER_AUTH_SECRET" => "s",
              "LOCAL_DEVELOPMENT_LOGIN" => nil, "DEMO_LOGIN" => nil) do
       [[:get, "/api/auth/list-sessions"], [:post, "/api/auth/sign-in/local"], [:post, "/api/auth/callback/github"],
-       [:post, "/api/auth/sign-in/demo"], [:get, "/api/auth/sign-in/social"], [:delete, "/api/auth/x.json"]].each do |method, path|
+       [:post, "/api/auth/sign-in/demo"], [:get, "/api/auth/sign-in/social"], [:delete, "/api/auth/x.json"],
+       # Better Auth matches the path as it was received: Rails's router would take these slashes off.
+       [:get, "/api/auth/get-session/"], [:get, "/api/auth//get-session"], [:post, "/api/auth/sign-out/"], [:get, "/api/auth/"],
+       [:get, "/api/auth"]].each do |method, path|
         process method, path
         assert_equal 404, response.status, "#{method} #{path}"
         assert_equal "{\"error\":\"notFound\"}\n", response.body, "#{method} #{path}"

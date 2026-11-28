@@ -45,12 +45,57 @@ module AuthHelper
     end
   end
 
+  # A database of users and the sessions made for them, as the logins' calls answer them (userStore of
+  # auth_login_test.go), besides the session rows of FakeRows.
+  class FakeUsers < FakeRows
+    attr_accessor :find_user_error, :create_user_error, :create_error, :racing
+    attr_reader :users, :made, :creates
+
+    def initialize
+      super({})
+      @users = {}
+      @made = []
+      @creates = 0
+    end
+
+    def find_user(id)
+      raise find_user_error if find_user_error
+
+      users[id]
+    end
+
+    def create_user(row)
+      @creates += 1
+      raise create_user_error if create_user_error
+
+      row = row.dup.tap { |made| made.created_at = made.updated_at = AUTH_NOW }
+      users[row.id] = row
+      # Another request's insert came first: this one breaks the user's unique key.
+      raise ActiveRecord::RecordNotUnique, "duplicate key value violates unique constraint" if racing
+
+      row
+    end
+
+    def create_session(user_id, expires_at, ip_address, user_agent)
+      raise create_error if create_error
+
+      row = Typle::CookieCache::SessionRow.new(
+        id: "id#{made.size}", token: "token#{made.size}", user_id: user_id, expires_at: expires_at, created_at: AUTH_NOW,
+        updated_at: AUTH_NOW, ip_address: ip_address, user_agent: user_agent,
+      )
+      made << row
+      sessions[row.token] = [row, users[user_id]]
+      row
+    end
+  end
+
   def self.included(base)
     base.setup do
       @saved_auth_env = ENV_KEYS.to_h { |key| [key, ENV[key]] }
       ENV_KEYS.each { |key| ENV.delete(key) }
       ENV.update("TYPLE_BACKEND_COMPARE" => "1", "AUTH_URL" => BASE, "BETTER_AUTH_SECRET" => SECRET)
       @reports = []
+      Typle::RateLimit::LIMITER.clear
     end
     base.teardown do
       @saved_auth_env.each { |key, value| value.nil? ? ENV.delete(key) : ENV[key] = value }
@@ -78,6 +123,17 @@ module AuthHelper
           AuthSession.stub(:delete_token, ->(token) { rows.delete(token) }) do
             Typle::Report.stub(:failure, ->(_, _, operation) { @reports << operation }, &block)
           end
+        end
+      end
+    end
+  end
+
+  # Runs the block as with_rows does, with users as the database of users and sessions too.
+  def with_users(users, now: AUTH_NOW, &block)
+    with_rows(users, now: now) do
+      AuthUser.stub(:find_row, ->(id) { users.find_user(id) }) do
+        AuthUser.stub(:create_row, ->(row) { users.create_user(row) }) do
+          AuthSession.stub(:create_for, ->(*args) { users.create_session(*args) }, &block)
         end
       end
     end

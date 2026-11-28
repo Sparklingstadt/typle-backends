@@ -1,6 +1,7 @@
-# What the /api/auth paths share (server/internal/web/web.go, New; auth_body.go; auth_getsession.go; auth_signout.go):
-# each request is checked against the paths typle-r's authPaths plugin allows (Typle::AuthPaths.allowed?, with the
-# request's path as it was received), and any other is a 404 notFound as refuse of src/server/response.ts answers it.
+# What the /api/auth paths share (server/internal/web/web.go, New; auth_body.go; auth_getsession.go; auth_signout.go;
+# auth_login.go): each request is counted by Better Auth's rate limit (in production), then checked against the paths
+# typle-r's authPaths plugin allows (Typle::AuthPaths.allowed?, with the request's path as it was received), and any
+# other is a 404 notFound as refuse of src/server/response.ts answers it.
 # Better Auth's own answers are not ApplicationController's reply: JSON.stringify's bytes without a newline, as
 # better-call writes them, with the Set-Cookie values the endpoint set, in their order.
 #
@@ -20,6 +21,8 @@ module Auth
     # What is read of a body: far more than any login sends. A longer body is answered as a body that cannot be read.
     BODY_LIMIT = 1 << 20
 
+    # The rate limit comes first, as onRequest runs it before the plugins' (authPaths') own.
+    before_action :rate_limit
     before_action :require_allowed_path
 
     rescue_from StandardError do |error|
@@ -40,12 +43,35 @@ module Auth
 
     private
 
+    TOO_MANY_REQUESTS = '{"message":"Too many requests. Please try again later."}'.freeze
+
+    # onRequestRateLimit of better-auth/dist/api/rate-limiter/index.mjs, which runs on every /api/auth/ request before
+    # anything else does (auth_login.go, rateLimit), refused paths and /api/auth/ itself too. It is on only when NODE_ENV
+    # is production (rateLimit.enabled's default). A request over its limit is answered 429 with Better Auth's body and
+    # X-Retry-After.
+    def rate_limit
+      path = received_path
+      return unless login_settings.node_env == "production" && path.start_with?("#{Typle::AuthPaths::BASE}/")
+
+      ip = Typle::RateLimit.client_ip(Typle::Js.header(request.headers["X-Forwarded-For"]))
+      allowed, retry_after = Typle::RateLimit::LIMITER.allow(Typle::RateLimit.normalize_path(path), ip)
+      return if allowed
+
+      response.headers["X-Retry-After"] = retry_after.to_s
+      answer_auth(429, TOO_MANY_REQUESTS)
+    end
+
     def require_allowed_path
       settings = login_settings
-      return if Typle::AuthPaths.allowed?(request.request_method, request.path, settings.local_login, settings.demo_login)
+      return if Typle::AuthPaths.allowed?(request.request_method, received_path, settings.local_login, settings.demo_login)
 
       not_found
     end
+
+    # The request's path as it was received: Rails's router takes trailing slashes and repeated slashes off
+    # request.path (so /api/auth/get-session/ would be routed as get-session), but Better Auth matches the path as the
+    # URL has it.
+    def received_path = request.original_fullpath.split("?", 2).first
 
     # Whether Better Auth could have started: it needs BETTER_AUTH_SECRET and AUTH_URL, or importing
     # src/server/betterAuth.ts throws (authReady). When not, the request is answered with a 500 without a body.
@@ -187,6 +213,74 @@ module Auth
 
       found = Typle::AuthOrigin.of(candidate)
       raise Typle::ApiError.new(403, "Invalid origin", "INVALID_ORIGIN") if found.nil? || found != login_settings.origin
+    end
+
+    # formCsrfMiddleware (validateFormCsrf of better-auth/dist/api/middlewares/origin-check.mjs), which guards the logins
+    # that need no session to ride on (auth_login.go, formCsrf):
+    #
+    # - with a Cookie header, the origin is checked as for any write (validate_origin!);
+    # - with Sec-Fetch-Site, -Mode or -Dest (one that is not blank), a cross-site navigation is refused with 403, and any
+    #   other request has its origin checked even without a cookie;
+    # - with only an Origin or a Referer, the origin is checked;
+    # - with none of them (a script that is no browser) it goes through.
+    #
+    # Raises the APIError of a refused request.
+    def form_csrf!
+      return validate_origin! if request.headers.key?("Cookie")
+
+      site, mode, dest = %w[Sec-Fetch-Site Sec-Fetch-Mode Sec-Fetch-Dest].map { |name| Typle::Js.header(request.headers[name]) }
+      if [site, mode, dest].any? { |value| value && !Typle::Js.trim(value).empty? }
+        if site == "cross-site" && mode == "navigate"
+          raise Typle::ApiError.new(403, "Cross-site navigation login blocked. This request appears to be a CSRF attack.",
+                                    "CROSS_SITE_NAVIGATION_LOGIN_BLOCKED")
+        end
+        return validate_origin!(force: true)
+      end
+      validate_origin!(force: true) if Typle::Js.header(request.headers["Origin"]).present? || Typle::Js.header(request.headers["Referer"]).present?
+    end
+
+    # The ipAddress a new session records (createSession of the internal adapter, with getIP): the client address
+    # X-Forwarded-For gives (Typle::RateLimit.client_ip), else 127.0.0.1 in development and test, else "" (auth_login.go,
+    # sessionAddress).
+    def session_address
+      ip = Typle::RateLimit.client_ip(Typle::Js.header(request.headers["X-Forwarded-For"]))
+      return ip if ip
+      return "127.0.0.1" if %w[dev development test].include?(login_settings.node_env)
+
+      ""
+    end
+
+    # The user agent a new session records: the header, or "" without one.
+    def session_user_agent = Typle::Js.header(request.headers["User-Agent"]).to_s
+
+    # setSessionCookie of better-auth/dist/cookies/index.mjs for a session that was just made and its user
+    # (auth_login.go, setSessionCookies): the signed token, lasting as a login does unless the browser was not to
+    # remember (a dont_remember cookie that checks out), when it ends with the browser and the dont_remember cookie is
+    # set again; then the cache of the session and its user (set_cookie_cache), which then has no Max-Age and lasts 60 s.
+    def set_session_cookies(session, user)
+      settings = login_settings
+      token_cookie, data_cookie, dont_cookie = login_cookies
+      dont_remember = !signed_cookie(dont_cookie.name).nil?
+      if dont_remember
+        token_cookie = token_cookie.dup.tap { |cookie| cookie.max_age = nil }
+        data_cookie = data_cookie.dup.tap { |cookie| cookie.max_age = nil }
+      end
+      set_auth_cookie(Typle::AuthCookies.set_cookie(token_cookie, Typle::Sessions.sign(session.token, settings.secret)))
+      set_auth_cookie(Typle::AuthCookies.set_cookie(dont_cookie, Typle::Sessions.sign("true", settings.secret))) if dont_remember
+      payload = Typle::CookieCache::Payload.new(session: session, user: user)
+      set_cookie_cache(data_cookie, Typle::CookieCache.encode(payload, settings.secret, data_cookie.max_age.to_i, Time.now))
+    end
+
+    # The session_data cookie set to value as setCookieCache sets it, through the session store (sessionStore.chunk of
+    # better-auth/dist/cookies/session-store.mjs): each cookie of the request that is the cache or one of its chunks is
+    # removed, in the order the request has them, and the cache itself is set in its place (last when the request had
+    # none). The value is never split: typle-r's rows are far below the 4 KB a chunk holds.
+    def set_cookie_cache(data_cookie, value)
+      cookies = request_cookie_chunks(data_cookie.name).to_h do |name|
+        [name, Typle::AuthCookies.expire(data_cookie.dup.tap { |chunk| chunk.name = name })]
+      end
+      cookies[data_cookie.name] = Typle::AuthCookies.set_cookie(data_cookie, value)
+      cookies.each_value { |cookie| set_auth_cookie(cookie) }
     end
 
     # The redirects originCheckMiddleware checks: the body's member, the label of its error and its code

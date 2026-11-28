@@ -35,6 +35,17 @@ class AuthGetSessionTest < ActiveSupport::TestCase
     end
   end
 
+  # The new cache is set through the session store, which removes the cache's chunks the request carries
+  # (sessionStore.chunk of session-store.mjs).
+  test "the cache's chunks the request carries are removed when the cache is set" do
+    with_rows(rows_of("token", 3600)) do
+      answer = auth_request("GET", "get-session", cookies: signed_token("token").merge("#{DATA_COOKIE}.0" => "x"))
+      assert_equal 200, answer.status
+      assert_equal ["#{DATA_COOKIE}.0=; Max-Age=0; Path=/; HttpOnly; SameSite=Lax"], answer.set_cookies("#{DATA_COOKIE}.0")
+      assert_equal ["#{DATA_COOKIE}.0", DATA_COOKIE], answer.set_cookies.map { |value| value.split("=").first }
+    end
+  end
+
   test "the row is read and the cache is set" do
     with_rows(rows_of("token", 3600)) do
       answer = auth_request("GET", "get-session", cookies: signed_token("token"))

@@ -13,7 +13,8 @@ module Auth
     # - no row, or one that ended before now: the login cookies are removed (delete_session_cookies) and null is
     #   answered; an ended row is deleted;
     # - a row: its rows are answered and a new session_data is set (not for a browser that was not to remember, which
-    #   has the dont_remember cookie, nor with disableRefresh in the query).
+    #   has the dont_remember cookie, nor with disableRefresh in the query), through the session store, which removes the
+    #   cache's chunks the request carries (set_cookie_cache).
     #
     # A failure of the database is the APIError FAILED_TO_GET_SESSION (500), with the cookies set before it. The demo
     # account is answered like anyone: only the routes of the account's data refuse it without DEMO_LOGIN.
@@ -81,7 +82,7 @@ module Auth
       payload = Typle::CookieCache::Payload.new(session: session, user: user)
       body = Typle::CookieCache.output(payload)
       if signed_cookie(dont_cookie.name).nil? && !query_flag?("disableRefresh")
-        set_auth_cookie(Typle::AuthCookies.set_cookie(data_cookie, Typle::CookieCache.encode(payload, settings.secret, settings.cookie_cache_seconds, now)))
+        set_cookie_cache(data_cookie, Typle::CookieCache.encode(payload, settings.secret, settings.cookie_cache_seconds, now))
       end
       body
     end
