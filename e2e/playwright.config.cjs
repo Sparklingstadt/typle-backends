@@ -1,5 +1,5 @@
 // Playwright config that runs typle-r's own E2E (TYPLE_R/tests/e2e) against one backend:
-//   browser -> proxy :3101 -> /api/* to the backend under test (:3110), everything else to `next start` (:3102).
+//   browser -> proxy :3101 -> /api/* to the backend under test (its port in backends.cjs), everything else to `next start` (:3102).
 // workers, timeout, expect and retries are the same as typle-r's playwright.config.ts.
 const path = require('node:path')
 const TYPLE_R = process.env.TYPLE_R
@@ -37,6 +37,7 @@ const appEnv = {
 }
 
 module.exports = defineConfig({
+  globalTeardown: require.resolve('./teardown.cjs'),
   testDir: path.join(TYPLE_R, 'tests/e2e'),
   fullyParallel: true,
   workers: e2eWorkers(process.env.TYPLE_E2E_WORKERS),
@@ -68,7 +69,7 @@ module.exports = defineConfig({
       cwd: backend.cwd,
       url: `http://127.0.0.1:${backend.port}/api/health`,
       reuseExistingServer: false,
-      timeout: 120000,
+      timeout: backend.startTimeout || 120000,
     },
     {
       env: { PORT: '3101', TYPLE_E2E_BACKEND_URL: `http://127.0.0.1:${backend.port}`, TYPLE_E2E_NEXT_URL: 'http://127.0.0.1:3102' },
