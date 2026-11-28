@@ -1,29 +1,41 @@
-# Rails のバックエンド（速度比較用）
+# Rails のバックエンド
 
 > typle-r から分けたリポジトリです。文中の `.env.local`・`db/`・`npm run verify`・`next.config.mjs` は [typle-r](https://github.com/Sparklingstadt/typle-r) のものです。`tests/fixtures` と `src/` は、このリポジトリにある写しを読みます（[README](../README.md) の「typle-r からの写し」）。
 
-`docs/superpowers/specs/2026-11-21-rails-backend-design.md` の速度比較のためだけの Rails（Ruby 3.4.13・Rails 8.1・Puma、
-YJIT オン）の API です。本番のバックエンドではありません。Next.js の Route Handler と同じ答えを返すように、次のエンドポイント
-だけを受けます（Kotlin 版 `kotlin/` と同じ範囲です）。
+typle-r（v2.68.2）の `/api/*` を全部（ログインを含む）答える Rails（Ruby 3.4.13・Rails 8.1・Puma、YJIT オン）の API です。
+始まりは `docs/superpowers/specs/2026-11-21-rails-backend-design.md` の速度比較で、`docs/superpowers/plans/2026-11-28-full-backend-replacement-rails.md`
+で Go（`server/`）と同じところまで広げました。本番のバックエンドではありません。ページは typle-r の `next start` のまま、`/api/*` だけを
+Rails に向けて、typle-r 自身の Playwright の E2E が通ることを確かめています（[e2e/README.md](../e2e/README.md)）。
 
-| パス | メソッド | ほかのメソッド |
+| パス | メソッド | 内容 |
 |---|---|---|
-| `/api/health` | GET、HEAD | `405`（`Allow: GET, HEAD`） |
-| `/api/workspace` | GET、HEAD、PUT | `405`（`Allow: GET, HEAD, PUT`） |
-| `/api/workspace/records` | POST、DELETE | `405`（`Allow: POST, DELETE`） |
+| `/api/health` | GET、HEAD（ほかは `405`、`Allow: GET, HEAD`） | DB につながるか |
+| `/api/workspace` | GET、HEAD、PUT（ほかは `405`） | ワークスペースの読み込みと保存 |
+| `/api/workspace/records` | POST、DELETE（ほかは `405`） | 練習の記録の追加と削除 |
+| `/api/auth/get-session` | GET | 今のセッション（Cookie のキャッシュ `session_data` を含む） |
+| `/api/auth/sign-out` | POST | ログアウト |
+| `/api/auth/sign-in/social` | POST | GitHub・Sparklingstadt ID のログインを始める |
+| `/api/auth/callback/github`・`/api/auth/callback/sid` | GET | ログインの戻り |
+| `/api/auth/sign-in/local`・`/api/auth/sign-in/demo` | POST | 開発用とデモのログイン（設定があるときだけ） |
+| `/api/account/signout-everywhere` | POST（ほかは `405`） | すべての端末からログアウト |
+| `/api/demo/reset` | GET（ほかは `405`） | デモアカウントを見本に戻す（cron 用） |
 
+- `/api/auth/*` は Better Auth 1.7.28 が typle-r の設定で答えるとおりに、状態コード・本文・Cookie（名前・属性・順）・DB の行まで
+  そろえています。それ以外の `/api/auth/*` は `404 {"error":"notFound"}`。細部は [docs/better-auth-contract.md](../docs/better-auth-contract.md) にあります。
 - 環境変数 `TYPLE_BACKEND_COMPARE` が `1` でなければ、すべてのリクエストに `404 {"error":"notFound"}` を返します。
-- どの答えにもヘッダー `x-typle-backend: rails` を付けます。`next.config.mjs` が付ける4つのセキュリティヘッダーと
-  `/api` の CSP も同じものを付けます。Rails が既定で付けるヘッダーと、`Vary: Accept` は付けません。
-- typle-r の v2.68.1 に合わせています。ログインは Better Auth のセッションです。Cookie `better-auth.session_token`
-  （`AUTH_URL` が `https` なら `__Secure-better-auth.session_token`）の署名を `BETTER_AUTH_SECRET` で確かめ（better-call の
-  `signCookieValue` と同じ HMAC-SHA256）、`typle_auth_sessions` と `typle_auth_users` を1文で読みます。
-  - 署名が合わない・Cookie がない・セッションの行がない・期限が切れている（`expires_at` が今より前）ときは `401 loginRequired`。
-    typle-r（`auth.api.getSession`）と同じく、断るときに Cookie は消しません。
-  - `BETTER_AUTH_SECRET` がない（空白だけも）ときは、ログインが要るリクエストは `503 databaseUnavailable`（typle-r では
-    Better Auth が立ち上がらないため）。
+- どの答えにもヘッダー `x-typle-backend: rails` を付けます。`next.config.mjs` が付けるセキュリティヘッダーと `/api` の CSP も同じものを
+  付けます。Rails が既定で付けるヘッダーと、`Vary: Accept` は付けません。
+- ログインの読み方は Go と同じです。Cookie `better-auth.session_token`（`AUTH_URL` が `https` なら `__Secure-` 付き）の署名を
+  `BETTER_AUTH_SECRET` で確かめ、同じ token の Cookie のキャッシュ（`better-auth.session_data`）が使えればそれを、なければ
+  `typle_auth_sessions` と `typle_auth_users` を読みます。`/api/account/signout-everywhere` だけはいつも行を読みます。
+  - 署名が合わない・Cookie がない・セッションの行がない・期限が切れているときは `401 loginRequired`。断るときに Cookie は消しません。
+  - `BETTER_AUTH_SECRET` がない（空白だけも）ときは、ログインが要るリクエストは `503 databaseUnavailable`、`/api/auth/*` は本文なしの `500`。
   - 共有のデモアカウント（`demo:shared`）のセッションは、`DEMO_LOGIN=1` のときだけ通ります。
   - アプリのトークン（`Authorization: Bearer`）は読みません。書き込みにはいつも同じ `Origin` が要ります。
+- 新しい gem は使いません。暗号（Cookie の署名、Cookie のキャッシュ、PKCE、ID トークンの ES256・RS256）は `openssl`、GitHub と
+  Sparklingstadt ID への HTTP は `net/http`（タイムアウトあり、リダイレクトは追わない、本文は 1 MiB まで）です。
+- レート制限は Better Auth と同じく `NODE_ENV=production` のときだけ、プロセスの中で数えます（Puma のスレッドの間は `Mutex` で守る）。
+  プロセスが複数あれば、それぞれで数えます。
 - 保存の計測（`typle_save_metrics`）は書きません。表の形は Next.js（リポジトリの `db/`）のもので、Rails のマイグレーションは
   ありません。
 
@@ -31,17 +43,20 @@ YJIT オン）の API です。本番のバックエンドではありません�
 
 ```
 rails/
-  config/routes.rb               3つのパスと、405・404 の行き先
+  config/routes.rb               経路と、405・404 の行き先（/api/auth/* は受けたままの経路で確かめる）
   config/database.yml            DB の URL と接続プール（Typle::DatabaseUrl が作る）
   config/puma.rb                 1 プロセス・5 スレッド、本文は 2 MiB まで
   app/middleware/typle/          比較モードのゲートと、すべての答えに付けるヘッダー（Rack のミドルウェア）
-  app/controllers/               health・workspaces（show・update）・records（create・destroy）と、共通の確認
-                                 （ログイン・書き込みの Origin と Content-Type・本文の読み取り）
-  app/models/                    Workspace（typle_workspaces）・PracticeRecord（typle_records）・AuthSession と AuthUser
-                                 （Better Auth の typle_auth_sessions・typle_auth_users）
+  app/controllers/               health・workspaces（show・update）・records（create・destroy）・accounts（すべての端末から
+                                 ログアウト）・demo（リセット）と、共通の確認（ログイン・書き込みの Origin と Content-Type・本文）
+  app/controllers/auth/          /api/auth/*: base（本文・Origin・CSRF・レート制限・Cookie・APIError の答え）、sessions
+                                 （get-session・sign-out）、logins（local・demo）、social（ログインの開始）、callbacks（戻り）
+  app/models/                    Workspace（typle_workspaces）・PracticeRecord（typle_records）・AuthSession・AuthUser・
+                                 AuthAccount・AuthVerification（Better Auth の typle_auth_*）
   app/lib/typle/                 src/lib と src/server の移植: JS と同じ文字・日付・数・JSON（js.rb・js_date.rb・
                                  json_value.rb）、単語リスト・パック・記録・公式カタログの検査と変換、ログインの Cookie、
-                                 保存（workspace_store.rb）
+                                 保存（workspace_store.rb）、Better Auth の移植（cookie_cache.rb・auth_*.rb・oauth_state.rb・
+                                 social.rb・oidc.rb・id_token.rb・github.rb・sid.rb・rate_limit.rb）、デモの見本（demo_*.rb）
   test/                          Minitest。共通 fixture（../tests/fixtures）をそのまま読む
   Dockerfile                     Cloud Run 用（リポジトリのルートをコンテキストにしてビルドする）。root ではないユーザー
                                  （`typle`、UID 10001）で動き、書けるのは `/app/tmp`・`/app/log`・`/tmp` だけ
@@ -58,7 +73,13 @@ rails/
 | `DATABASE_URL` | Neon などの `postgres://` の URL（なければ `POSTGRES_URL`） |
 | `BETTER_AUTH_SECRET` | typle-r と同じ値（前後の空白は除く）。Better Auth の Cookie の署名を確かめる。なければログインが要るリクエストは `503 databaseUnavailable` |
 | `AUTH_URL` | typle-r と同じ値。書き込みの `Origin` はこのオリジンと同じでなければならず、`https` なら Cookie の名前は `__Secure-better-auth.session_token`。http(s) の URL でなければ `503 authUnavailable` |
-| `DEMO_LOGIN` | `1` のときだけ、共有のデモアカウント（`demo:shared`）のセッションを通す |
+| `DEMO_LOGIN` | `1` のときだけ、共有のデモアカウント（`demo:shared`）のセッションを通し、`/api/auth/sign-in/demo` と `/api/demo/reset` を開ける |
+| `COOKIE_CACHE_SECONDS` | Cookie のキャッシュの長さ。1〜300 の整数、それ以外は 300 |
+| `AUTH_GITHUB_ID`・`AUTH_GITHUB_SECRET` | GitHub のログイン（両方あるときだけ） |
+| `AUTH_SID_ISSUER`・`AUTH_SID_ID`・`AUTH_SID_SECRET` | Sparklingstadt ID のログイン（3つともあるときだけ。discovery は最初のログインで読む） |
+| `LOCAL_DEVELOPMENT_LOGIN`・`LOCAL_DEVELOPMENT_LAN_HOST`・`VERCEL` | 手元の開発用ログイン（typle-r と同じ条件） |
+| `CRON_SECRET` | `/api/demo/reset` の `Authorization: Bearer` |
+| `NODE_ENV` | `production` のときだけレート制限が効く。`development`・`test` ではクライアントのアドレスを `127.0.0.1` とみなす |
 | `PORT` | 受けるポート。Cloud Run が付ける。イメージの既定は `8080` |
 | `PGSSLROOTCERT` | `sslmode=verify-full` で使うルート証明書のファイル。既定は `/etc/ssl/certs/ca-certificates.crt`（イメージの中の場所） |
 | `TYPLE_TEST_DATABASE_URL` | テストだけ。DB のテストの接続先 |
@@ -203,9 +224,9 @@ Vercel の Preview 環境の `TYPLE_RAILS_URL` も消してください。秘密
   ためです。上限の中のデータでは多くても数万回です。フォロー中のパック（`origin.followed` が `true`）が 1,000 個を超える
   ライブラリは、公式パックの単語を写す前に `400 followLimit` で断ります（カタログにないパックばかりでも断ります。Next.js なら
   そのパックを落として保存します）。
-- 設定（`AUTH_URL`・`BETTER_AUTH_SECRET`・`DEMO_LOGIN`）は、値の組ごとに1回だけ読みます。
-- typle-r は Cookie のキャッシュ（最大5分）でセッションの行を読まずに答えることがありますが、Rails は毎回行を読みます（Go と
-  同じ）。そのため「すべての端末からログアウト」のあとは、Rails のほうが早く断ります。文の数はキャッシュのない typle-r と同じです。
+- 設定（読む環境変数の全部）は、値の組ごとに1回だけ読みます。
+- Cookie のキャッシュが使えるときはセッションの行を読まないので、文の数は typle-r と同じく1文少なくなります。
+- Better Auth のソースと Go が違うところは Better Auth に合わせました（[docs/better-auth-contract.md](../docs/better-auth-contract.md) の「Rails で引っかかったところ」）。
 - セッションの行は `LIMIT 1` を付けて読みます（ActiveRecord の `pick`）。トークンは一意なので、答えは同じです。
 - ヘッダーは Node と同じく1バイトを1文字（Latin-1）として読みます。`Content-Type` は Rails には見せず（ゲートが
   `application/octet-stream` に置き換える）、ハンドラーが自分で確かめます。Rails が本文をフォームとして読んだり、MIME 型として

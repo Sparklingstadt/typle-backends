@@ -5,6 +5,8 @@ class ApplicationController < ActionController::API
   BOM = "\xEF\xBB\xBF".b.freeze
   # The shared demo account's ID (src/server/demoLogin.ts).
   DEMO_ACCOUNT_ID = "demo:shared"
+  # The login settings by the values of the variables they are read from (login_settings), shared by every controller.
+  SETTINGS = Concurrent::Map.new
 
   wrap_parameters false
 
@@ -27,18 +29,15 @@ class ApplicationController < ActionController::API
     reply(status, { "error" => key })
   end
 
-  # The login settings of AUTH_URL, BETTER_AUTH_SECRET and DEMO_LOGIN, read once for each set of values.
+  # The login settings (Typle::LoginSettings), read once for each set of values of the variables they read.
   def login_settings
-    @login_settings ||= begin
-      key = [ENV["AUTH_URL"], ENV["BETTER_AUTH_SECRET"], ENV["DEMO_LOGIN"]]
-      (self.class.settings_cache[key] ||= [Typle::LoginSettings.read]).first
+    @login_settings ||= SETTINGS.compute_if_absent(ENV.values_at(*Typle::LoginSettings::ENV_KEYS)) do
+      Typle::LoginSettings.read
     end
   end
 
-  def self.settings_cache = @settings_cache ||= Concurrent::Map.new
-
   def require_login_settings
-    refuse(503, "authUnavailable") if login_settings.nil?
+    refuse(503, "authUnavailable") unless login_settings.ready?
   end
 
   # A write comes from the app's own pages (its Origin) and declares a JSON body.
@@ -52,14 +51,17 @@ class ApplicationController < ActionController::API
     refuse(503, "databaseUnavailable") unless Typle::DatabaseUrl.configured?
   end
 
-  # signedIn of src/server/account.ts: the user of the Better Auth session the login cookie names. loginRequired without
-  # a session cookie, with one whose signature does not check out, or with one of no session or an expired one;
-  # databaseUnavailable when the session cannot be read (also without BETTER_AUTH_SECRET, as Better Auth then fails to
-  # start), as the data cannot be either. No cookie is removed: typle-r reads the session through auth.api.getSession,
-  # whose cookies do not reach the answer. The session row is always read (typle-r's cookie cache may answer for up to 5
-  # minutes without it), so a session deleted by signing out of every device is refused at once. The shared demo
-  # account's sessions count only while its login is on (DEMO_LOGIN, src/server/demoLogin.ts).
-  def require_owner
+  # signedIn of src/server/account.ts (server/internal/web/account.go): the user of the Better Auth session the login
+  # cookie names. loginRequired without a session cookie, with one whose signature does not check out, or with one of no
+  # session or an expired one; databaseUnavailable when the session cannot be read (also without BETTER_AUTH_SECRET, as
+  # Better Auth then fails to start), as the data cannot be either. No cookie is set or removed: typle-r reads the session
+  # through auth.api.getSession, whose cookies do not reach the answer. A session_data cookie (Better Auth's cookie
+  # cache) of the same token that checks out answers without the session row (cached_user), as getSession answers from it
+  # until it ends; so a session deleted by signing out of every device still opens the data for up to
+  # COOKIE_CACHE_SECONDS. The shared demo account's sessions count only while its login is on (DEMO_LOGIN,
+  # src/server/demoLogin.ts), whether the cache or the row answers. fresh reads the row whatever the cache says
+  # (signedIn with { fresh: true }: getSession with disableCookieCache).
+  def require_owner(fresh: false)
     settings = login_settings
     if settings.secret.empty?
       Typle::Report.failure(request, RuntimeError.new("BETTER_AUTH_SECRET is not set"), "session.check")
@@ -68,7 +70,7 @@ class ApplicationController < ActionController::API
     token = Typle::Sessions.cookie_value(request.headers["Cookie"], settings.cookie_name)&.then { |value| Typle::Sessions.token(value, settings.secret) }
     return refuse(401, "loginRequired") if token.nil?
 
-    user = begin
+    user = (cached_user(settings, token) unless fresh) || begin
       AuthSession.user_of(token, Time.now)
     rescue StandardError => e
       Typle::Report.failure(request, e, "session.check")
@@ -77,6 +79,19 @@ class ApplicationController < ActionController::API
     return refuse(401, "loginRequired") if user.nil? || (user.sub == DEMO_ACCOUNT_ID && !settings.demo_login)
 
     @owner = user.sub
+  end
+
+  # The user of the request's session_data cookie, as getSession reads it before the session row (cachedUser of
+  # server/internal/web/account.go): the cookie (the first of its name; a value split into .0, .1, ... is not read) must
+  # check out under the secret (Typle::CookieCache.decode), not have ended, and be of the session whose token the
+  # session_token cookie names. nil when the row is to be read.
+  def cached_user(settings, token)
+    _, data, = Typle::AuthCookies.cookies(settings.secure, settings.cookie_cache_seconds)
+    value = Typle::Sessions.cookie_value(request.headers["Cookie"], data.name) or return nil
+    cached = Typle::CookieCache.decode(value, settings.secret, Time.now)
+    return nil if cached.nil? || cached.session.token != token
+
+    Typle::Session.new(cached.user.id, cached.user.name, cached.user.image.to_s)
   end
 
   # readSaveRequest: the body as an object whose accountId is the owner's, or nil once a refusal is answered.
