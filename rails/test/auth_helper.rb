@@ -10,7 +10,7 @@ module AuthHelper
   TOKEN_COOKIE = "better-auth.session_token"
   DATA_COOKIE = "better-auth.session_data"
   DONT_COOKIE = "better-auth.dont_remember"
-  ENV_KEYS = %w[TYPLE_BACKEND_COMPARE AUTH_URL BETTER_AUTH_SECRET DEMO_LOGIN COOKIE_CACHE_SECONDS NODE_ENV LOCAL_DEVELOPMENT_LOGIN].freeze
+  ENV_KEYS = %w[TYPLE_BACKEND_COMPARE AUTH_URL BETTER_AUTH_SECRET DEMO_LOGIN COOKIE_CACHE_SECONDS NODE_ENV LOCAL_DEVELOPMENT_LOGIN CRON_SECRET].freeze
 
   # The answer of a request: its status, headers and body, with its Set-Cookie values in their order.
   Answer = Struct.new(:status, :headers, :body) do
@@ -128,12 +128,15 @@ module AuthHelper
     end
   end
 
-  # Runs the block as with_rows does, with users as the database of users and sessions too.
-  def with_users(users, now: AUTH_NOW, &block)
+  # Runs the block as with_rows does, with users as the database of users and sessions too, and created as what the
+  # demo login calls when it makes the demo user (Typle::DemoReset.created, which writes the sample to the database).
+  def with_users(users, now: AUTH_NOW, created: nil, &block)
     with_rows(users, now: now) do
       AuthUser.stub(:find_row, ->(id) { users.find_user(id) }) do
         AuthUser.stub(:create_row, ->(row) { users.create_user(row) }) do
-          AuthSession.stub(:create_for, ->(*args) { users.create_session(*args) }, &block)
+          AuthSession.stub(:create_for, ->(*args) { users.create_session(*args) }) do
+            Typle::DemoReset.stub(:created, created || -> {}, &block)
+          end
         end
       end
     end
@@ -141,7 +144,10 @@ module AuthHelper
 
   # A request to /api/auth/<path> with these cookies; a POST comes from the app's own origin unless headers say
   # otherwise. headers are named as HTTP names them; a nil value leaves the header out.
-  def auth_request(method, path, cookies: nil, headers: {}, body: nil, base: BASE)
+  def auth_request(method, path, **options) = api_request(method, "/api/auth/#{path}", **options)
+
+  # A request to path (/api/...), as auth_request sends it.
+  def api_request(method, path, cookies: nil, headers: {}, body: nil, base: BASE)
     env = {}
     env["HTTP_ORIGIN"] = base if method == "POST"
     env["HTTP_COOKIE"] = cookies.map { |name, value| "#{name}=#{value}" }.join("; ") if cookies
@@ -150,7 +156,7 @@ module AuthHelper
       value.nil? ? env.delete(key) : env[key] = value
     end
     env[:input] = body.is_a?(String) || body.nil? ? body.to_s.b : body
-    response = Rack::MockRequest.new(Rails.application).request(method, "#{base}/api/auth/#{path}", env)
+    response = Rack::MockRequest.new(Rails.application).request(method, "#{base}#{path}", env)
     Answer.new(response.status, response.headers, response.body)
   end
 

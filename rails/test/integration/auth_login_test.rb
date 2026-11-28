@@ -17,8 +17,8 @@ class AuthLoginTest < ActiveSupport::TestCase
     ENV.update("LOCAL_DEVELOPMENT_LOGIN" => "1", "DEMO_LOGIN" => "1")
   end
 
-  def login(path, users, **options)
-    with_users(users) { auth_request("POST", path, **options) }
+  def login(path, users, created: nil, **options)
+    with_users(users, created: created) { auth_request("POST", path, **options) }
   end
 
   # The value part of the one Set-Cookie of answer named name (up to its first ";").
@@ -131,29 +131,23 @@ class AuthLoginTest < ActiveSupport::TestCase
       created += 1
       assert users.users.key?("demo:shared"), "the demo's sample was written before the user was made"
     end
-    Typle::DemoReset.stub(:created, made) do
-      login("sign-in/demo", users)
-      assert_equal [1, 1], [created, users.creates]
-      user = users.users["demo:shared"]
-      assert_equal ["demo:shared@users.invalid", true, "デモアカウント"], [user.email, user.email_verified, user.name]
-      assert_equal AUTH_NOW + (48 * 3600), users.made.first.expires_at
-      login("sign-in/demo", users)
-      assert_equal [1, 1, 2], [created, users.creates, users.made.size]
-    end
+    login("sign-in/demo", users, created: made)
+    assert_equal [1, 1], [created, users.creates]
+    user = users.users["demo:shared"]
+    assert_equal ["demo:shared@users.invalid", true, "デモアカウント"], [user.email, user.email_verified, user.name]
+    assert_equal AUTH_NOW + (48 * 3600), users.made.first.expires_at
+    login("sign-in/demo", users, created: made)
+    assert_equal [1, 1, 2], [created, users.creates, users.made.size]
   end
 
   test "the demo login answers the user" do
     users = FakeUsers.new
-    Typle::DemoReset.stub(:created, nil) do
-      expect_logged_in(login("sign-in/demo", users), users, DEMO_ANSWER)
-    end
+    expect_logged_in(login("sign-in/demo", users), users, DEMO_ANSWER)
   end
 
   # The local login does not write the demo's sample.
   test "the local login has no created hook" do
-    Typle::DemoReset.stub(:created, -> { flunk "the local login wrote the demo's sample" }) do
-      assert_equal 200, login("sign-in/local", FakeUsers.new).status
-    end
+    assert_equal 200, login("sign-in/local", FakeUsers.new, created: -> { flunk "the local login wrote the demo's sample" }).status
   end
 
   # A browser that was not to remember (dont_remember) gets a cookie of its own session, and the cache with it, as
@@ -197,7 +191,7 @@ class AuthLoginTest < ActiveSupport::TestCase
       users = FakeUsers.new
       users.public_send(setter, boom)
       @reports = []
-      answer = Typle::DemoReset.stub(:created, nil) { login("sign-in/demo", users) }
+      answer = login("sign-in/demo", users)
       assert_equal [500, "", []], [answer.status, answer.body, answer.set_cookies], name
       assert_equal ["auth.sign-in.demo"], @reports, name
     end
@@ -213,7 +207,7 @@ class AuthLoginTest < ActiveSupport::TestCase
   # A reset that fails fails the login (Better Auth awaits created()), after the user is made.
   test "the demo login fails when the reset fails" do
     users = FakeUsers.new
-    answer = Typle::DemoReset.stub(:created, -> { raise "reset" }) { login("sign-in/demo", users) }
+    answer = login("sign-in/demo", users, created: -> { raise "reset" })
     assert_equal [500, [], ["auth.sign-in.demo"]], [answer.status, users.made, @reports]
     assert users.users.key?("demo:shared")
   end
@@ -224,7 +218,7 @@ class AuthLoginTest < ActiveSupport::TestCase
     users = FakeUsers.new
     created = 0
     users.racing = true
-    answer = Typle::DemoReset.stub(:created, -> { created += 1 }) { login("sign-in/demo", users) }
+    answer = login("sign-in/demo", users, created: -> { created += 1 })
     assert_equal [500, 0, 0], [answer.status, created, users.made.size]
     assert_equal ["auth.sign-in.demo"], @reports
   end

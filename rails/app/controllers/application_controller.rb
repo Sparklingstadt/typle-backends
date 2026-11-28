@@ -59,8 +59,9 @@ class ApplicationController < ActionController::API
   # cache) of the same token that checks out answers without the session row (cached_user), as getSession answers from it
   # until it ends; so a session deleted by signing out of every device still opens the data for up to
   # COOKIE_CACHE_SECONDS. The shared demo account's sessions count only while its login is on (DEMO_LOGIN,
-  # src/server/demoLogin.ts), whether the cache or the row answers.
-  def require_owner
+  # src/server/demoLogin.ts), whether the cache or the row answers. fresh reads the row whatever the cache says
+  # (signedIn with { fresh: true }: getSession with disableCookieCache).
+  def require_owner(fresh: false)
     settings = login_settings
     if settings.secret.empty?
       Typle::Report.failure(request, RuntimeError.new("BETTER_AUTH_SECRET is not set"), "session.check")
@@ -69,7 +70,7 @@ class ApplicationController < ActionController::API
     token = Typle::Sessions.cookie_value(request.headers["Cookie"], settings.cookie_name)&.then { |value| Typle::Sessions.token(value, settings.secret) }
     return refuse(401, "loginRequired") if token.nil?
 
-    user = cached_user(settings, token) || begin
+    user = (cached_user(settings, token) unless fresh) || begin
       AuthSession.user_of(token, Time.now)
     rescue StandardError => e
       Typle::Report.failure(request, e, "session.check")

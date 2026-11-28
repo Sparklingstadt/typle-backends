@@ -116,8 +116,8 @@ cd rails && TYPLE_TEST_DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:554
 - デモの見本の fixture は Go のもの: `server/internal/workspace/testdata/demo-workspace.json`（固定の `now` = `2026-11-25T03:00:00Z`）。
 - 公式パックをフォローする処理は、今の `Typle::FollowedPacks`・`WordPacks` を使う。保存は今の `Typle::WorkspaceStore` の revision の仕組みを使う。
 
-- [ ] **Step 1: テストを移す** — Go の `signout_everywhere_test.go`・`demo_reset_test.go`・`TestDemoWorkspaceMatchesTypleR`・`TestDemoWeekStart`
-- [ ] **Step 2〜4** → **Step 5: Commit** — `Rails ですべての端末からのログアウトと、デモアカウントのリセットに答える`
+- [x] **Step 1: テストを移す** — Go の `signout_everywhere_test.go`・`demo_reset_test.go`・`TestDemoWorkspaceMatchesTypleR`・`TestDemoWeekStart`
+- [x] **Step 2〜4** → **Step 5: Commit** — `Rails ですべての端末からのログアウトと、デモアカウントのリセットに答える`
 
 ### Task 6: ログインの開始（`sign-in/social`）
 
