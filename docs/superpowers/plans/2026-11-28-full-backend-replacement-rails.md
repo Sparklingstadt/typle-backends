@@ -89,8 +89,8 @@ cd rails && TYPLE_TEST_DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:554
 - 署名の検証は、受けた JSON の `session` オブジェクトの生のバイト列で行う。
 - `require_owner`（`/api/workspace`・`/api/workspace/records`）はキャッシュを読む。キャッシュが使えないときだけ行を読む（Go の `web/account.go`）。
 
-- [ ] **Step 1: テストを移す** — Go の `TestDecodeCacheReadsBetterAuthsValue`・`TestEncodeCacheRoundTrips`・`TestDecodeCacheRefuses`・`TestCookies`・`TestWorkspaceIsServedFromTheCookieCacheUntilItEnds`・`TestCookieCacheOfAnotherTokenIsIgnored`、`cache_test.go` の JS の書き方のテスト
-- [ ] **Step 2〜4** → **Step 5: Commit** — `Rails で Better Auth の Cookie のキャッシュ（session_data）を読み書きする`
+- [x] **Step 1: テストを移す** — Go の `TestDecodeCacheReadsBetterAuthsValue`・`TestEncodeCacheRoundTrips`・`TestDecodeCacheRefuses`・`TestCookies`・`TestWorkspaceIsServedFromTheCookieCacheUntilItEnds`・`TestCookieCacheOfAnotherTokenIsIgnored`、`cache_test.go` の JS の書き方のテスト
+- [x] **Step 2〜4** → **Step 5: Commit** — `Rails で Better Auth の Cookie のキャッシュ（session_data）を読み書きする`
 
 ### Task 3: 本文の読み方・Origin、`get-session` と `sign-out`
 
