@@ -1,21 +1,56 @@
-# Kotlin のバックエンド（速度比較用）
+# Kotlin のバックエンド
 
 > typle-r から分けたリポジトリです。文中の `.env.local`・`db/`・`npm run verify`・`next.config.mjs` は [typle-r](https://github.com/Sparklingstadt/typle-r) のものです。`tests/fixtures` と `src/` は、このリポジトリにある写しを読みます（[README](../README.md) の「typle-r からの写し」）。
 
-`docs/superpowers/specs/2026-11-19-backend-compare-design.md` の比較のためだけの Kotlin（Ktor、JDK 21、ふつうの JVM）の
-HTTP サーバーです。本番のバックエンドではありません。Next.js の Route Handler と同じ答えを返すように、次のエンドポイントだけを
-受けます。
+Kotlin（Ktor、JDK 21、ふつうの JVM）の HTTP サーバーです。typle-r v2.68.2 の `/api/*` の全部の経路（Better Auth のログインを含む）に、
+Go（`server/`）と同じように答えます。ページは Next.js のまま `/api/*` だけを Kotlin に向けて、typle-r 自身の Playwright の E2E が
+全部通ることを確かめています（下の「E2E」）。本番のバックエンドではありません。始まりは
+`docs/superpowers/specs/2026-11-19-backend-compare-design.md` の速さの比較で、全部の経路に広げた設計は
+`docs/superpowers/specs/2026-11-28-full-backend-replacement-design.md` です。
 
-| パス | メソッド | ほかのメソッド |
-|---|---|---|
-| `/api/health` | GET、HEAD | `405`（`Allow: GET, HEAD`） |
-| `/api/workspace` | GET、HEAD、PUT | `405`（`Allow: GET, HEAD, PUT`） |
-| `/api/workspace/records` | POST、DELETE | `405`（`Allow: POST, DELETE`） |
+## 経路
 
+| パス | メソッド | ほかのメソッド | 内容 |
+|---|---|---|---|
+| `/api/health` | GET、HEAD | `405`（`Allow: GET, HEAD`） | DB につながるか |
+| `/api/workspace` | GET、HEAD、PUT | `405`（`Allow: GET, HEAD, PUT`） | ワークスペースの読み込みと、`revision` による保存 |
+| `/api/workspace/records` | POST、DELETE | `405`（`Allow: POST, DELETE`） | 練習の記録を1件ずつ足す・消す |
+| `/api/auth/get-session` | GET | `404` | 今のセッション（Cookie のキャッシュ `session_data` を含む） |
+| `/api/auth/sign-out` | POST | `404` | ログアウト |
+| `/api/auth/sign-in/social` | POST | `404` | GitHub・Sparklingstadt ID のログインを始める |
+| `/api/auth/callback/github`・`/api/auth/callback/sid` | GET | `404` | ログインの戻り（ユーザーとセッションを作る） |
+| `/api/auth/sign-in/local` | POST | `404` | 手元の開発用のログイン（`LOCAL_DEVELOPMENT_LOGIN` の条件を満たすときだけ。でなければ `404`） |
+| `/api/auth/sign-in/demo` | POST | `404` | デモアカウントのログイン（`DEMO_LOGIN=1` のときだけ。でなければ `404`） |
+| `/api/account/signout-everywhere` | POST | `405`（`Allow: POST`） | すべての端末からログアウト |
+| `/api/demo/reset` | GET | `405`（`Allow: GET`） | デモアカウントを見本に戻す（cron 用） |
+
+- `/api/auth/*` は Better Auth 1.7.28 が typle-r の設定（`src/server/betterAuth.ts`・`authPaths.ts`）で答えるとおりに、状態コード・本文・
+  Cookie・DB の行までそろえています。ほかの `/api/auth/*` は typle-r と同じく `404 {"error":"notFound"}` です。細部は
+  [docs/better-auth-contract.md](../docs/better-auth-contract.md) にあり、Go と Kotlin で違うところもそこに書いてあります。
 - 環境変数 `TYPLE_BACKEND_COMPARE` が `1` でなければ、すべてのリクエストに `404 {"error":"notFound"}` を返します。
 - どの答えにもヘッダー `x-typle-backend: kotlin` を付けます。`next.config.mjs` が付ける4つのセキュリティヘッダーと
   `/api` の CSP も同じものを付けます。
 - 保存の計測（`typle_save_metrics`）は書きません。
+
+## 外部のライブラリー
+
+依存は Ktor（Netty）・HikariCP・PostgreSQL の JDBC・slf4j-simple だけで、ログインのために足したものはありません
+（`build.gradle.kts`）。OAuth・OpenID Connect・JWT・JOSE のライブラリーは使わず、JDK だけで書いています。
+
+- Cookie の署名と Cookie のキャッシュ: `javax.crypto.Mac`（HMAC-SHA256）と `MessageDigest.isEqual`。
+- ID トークン: `java.security.Signature` の `SHA256withECDSAinP1363Format`（ES256。JWS の署名は DER でなく r‖s の 64 バイト）と
+  `SHA256withRSA`（RS256、2048 ビット以上）。鍵は JWK から `ECPublicKeySpec`・`RSAPublicKeySpec` で作り、EC の点が P-256 の曲線の上にあるかも
+  確かめます。鍵の選び方と確かめる項目は Better Auth の `verify-id-token.mjs` と jose に合わせています（`typle/auth/IdToken.kt`）。
+- PKCE・state・ID: `SecureRandom` と `MessageDigest`（SHA-256）。
+- プロバイダーへの要求: `java.net.http.HttpClient`（HTTP/1.1）。
+- テストの偽の GitHub・Sparklingstadt ID: `com.sun.net.httpserver.HttpServer`。
+
+## レート制限
+
+`/api/auth/*` のレート制限は、Better Auth の既定どおり `NODE_ENV=production` のときだけ効きます（Go と同じ）。記憶はプロセスの中で、
+規則・窓・クライアントのアドレスの読み方（`X-Forwarded-For` がちょうど1つの有効なアドレスのときだけ）は Better Auth と typle-r の
+`customRules` のとおりです（`typle/auth/RateLimit.kt`。[docs/better-auth-contract.md](../docs/better-auth-contract.md) の「レート制限」）。
+404 になる経路への要求も数に入ります。`NODE_ENV` を付けない Cloud Run のデプロイでは制限しません。
 
 ## コードの構成
 
@@ -28,10 +63,15 @@ kotlin/
   src/main/kotlin/typle/
     Main.kt                 Ktor（Netty）。$PORT（既定 8080）で受ける
     lib/                    src/lib の移植: JSON（JSON.parse・JSON.stringify と同じ読み書き）、Date.parse、devices、
-                            interests、wordLists、records、wordPacks、followedPacks、packs/catalog、workspaceRequest
-    server/                 src/server の移植: settings・session（Better Auth の Cookie の署名）、account
-                            （typle_auth_sessions・typle_auth_users）、database（HikariCP）、records、workspace、ルート
-  src/test/kotlin/typle/    テスト。共通 fixture（../tests/fixtures）をそのまま読む
+                            interests、wordLists、records、wordPacks、followedPacks、packs/catalog、workspaceRequest、
+                            demoWorkspace（デモの見本）
+    auth/                   ログインの中身（HTTP を知らない部分。Go の server/internal/auth・session に当たる）: 通す経路、
+                            Cookie のキャッシュ、Origin と redirect の確かめ、レート制限、state、認可 URL、discovery、
+                            ID トークン、GitHub と Sparklingstadt ID の token・ユーザー、ログインの戻りの細部
+    server/                 経路（Go の server/internal/web に当たる）: Routes（振り分け）、AuthRoutes・AuthSession・AuthLogin・
+                            AuthSocial・AuthCallback（/api/auth）、AccountApi（signout-everywhere）、DemoReset、Workspace、
+                            Account（セッションの読み方）、AuthStore（Better Auth の行）、Database（HikariCP）、RecordStore
+  src/test/kotlin/typle/    テスト。共通 fixture（../tests/fixtures）と Go の testdata をそのまま読む
 ```
 
 公式パックのデータは手で写さず、Gradle の `copyAppData` が `../src/lib/packs`（`commands/manifest.json` の順）を
@@ -39,25 +79,30 @@ kotlin/
 
 ## 環境変数
 
+typle-r と同じ名前です。どれも起動時に1回だけ読みます（Next.js はリクエストごとに読む）。
+
 | 名前 | 内容 |
 |---|---|
 | `TYPLE_BACKEND_COMPARE` | `1` のときだけ答える。それ以外は全部 `404` |
 | `DATABASE_URL` | Neon などの `postgres://` の URL（なければ `POSTGRES_URL`）。JDBC の URL に直して使う。`sslmode` の扱いは下の「DB の接続」 |
-| `BETTER_AUTH_SECRET` | Next.js と同じ値（前後の空白は除く）。Better Auth の Cookie の署名を確かめる。なければログインのいるリクエストはすべて `503 databaseUnavailable` |
-| `AUTH_URL` | Next.js と同じ値。書き込みの `Origin` はこのオリジンと同じでなければならず、`https` なら Cookie の名前は `__Secure-better-auth.session_token`（`http` なら `better-auth.session_token`）。http(s) の URL でなければ `503 authUnavailable` |
-| `DEMO_LOGIN` | ちょうど `1` のときだけ、共有のデモアカウント（`demo:shared`）のセッションを通す |
+| `AUTH_URL` | 自分のオリジン（Origin の確かめ・既定の callbackURL・エラーページ）。`https` なら Cookie の名前に `__Secure-` が付く。http(s) の URL でなければ、データの経路は `503 authUnavailable`、`/api/auth/*` の通す経路は本文なしの `500`（typle-r では Better Auth が起きない） |
+| `BETTER_AUTH_SECRET` | Next.js と同じ値（前後の空白は除く）。Cookie・Cookie のキャッシュ・state の署名。なければログインのいるデータの経路は `503 databaseUnavailable`、`/api/auth/*` の通す経路は本文なしの `500` |
+| `COOKIE_CACHE_SECONDS` | Cookie のキャッシュの長さ。1〜300 の整数だけを受け、それ以外は 300 |
+| `AUTH_GITHUB_ID`・`AUTH_GITHUB_SECRET` | GitHub のログイン。両方あるときだけ |
+| `AUTH_SID_ISSUER`・`AUTH_SID_ID`・`AUTH_SID_SECRET` | Sparklingstadt ID（OpenID Connect）のログイン。3つともあるときだけ。discovery は最初に使うときに読み、読めたものはプロセスの間覚える |
+| `DEMO_LOGIN` | ちょうど `1` のときだけ、デモのログインと `/api/demo/reset` が働き、共有のデモアカウント（`demo:shared`）のセッションを通す |
+| `LOCAL_DEVELOPMENT_LOGIN`・`LOCAL_DEVELOPMENT_LAN_HOST`・`VERCEL` | 手元の開発用ログイン。`LOCAL_DEVELOPMENT_LOGIN=1` で、`VERCEL=1` でなく、`AUTH_URL` が `http` の loopback（か `LOCAL_DEVELOPMENT_LAN_HOST` と同じ私的な IPv4）のときだけ |
+| `CRON_SECRET` | `/api/demo/reset` の `Authorization: Bearer` |
+| `NODE_ENV` | `production` のときだけ `/api/auth` のレート制限が効く。`development`・`test` ではセッションの行の `ip_address` を `127.0.0.1` にする |
 | `PORT` | 受けるポート。Cloud Run が付ける。既定は `8080` |
 
-`AUTH_URL` は、計測に使う Cookie を発行したデプロイの値にします。計測スクリプトが本番（`https://typle.sparklingstadt.com`）で
-ログインした Cookie を使うなら、`AUTH_URL=https://typle.sparklingstadt.com` です。`BETTER_AUTH_SECRET` もその Cookie を
-発行したデプロイと同じ値でなければ、`401 loginRequired` になります。
-
-ログインは typle-r（v2.68.1）の `auth.api.getSession` と同じように読みます: Cookie の値を URL デコードし（できなければ
-そのまま）、最後の `.` の前をセッションのトークン、後ろを署名（`BETTER_AUTH_SECRET` によるトークンの HMAC-SHA256 の
-標準 base64）として確かめ、`typle_auth_sessions` の期限の切れていない行とその `typle_auth_users` の行を読みます。
-行は毎回読むので、すべての端末からログアウトして消えたセッションはすぐに `401 loginRequired` になります。断るときも
-Cookie は消しません。iPad・Mac アプリの Bearer トークンはなくなったので、`Authorization` ヘッダーは読まず、書き込みは
-いつも `Origin` が `AUTH_URL` と同じでなければなりません。
+セッションは typle-r の `auth.api.getSession` と同じように読みます: Cookie `better-auth.session_token` の値を URL デコードし（できなければ
+そのまま）、最後の `.` の前をトークン、後ろを署名（`BETTER_AUTH_SECRET` によるトークンの HMAC-SHA256 の標準 base64）として確かめます。
+同じトークンの Cookie のキャッシュ `better-auth.session_data`（compact）が使えればそれを、なければ `typle_auth_sessions` の期限の
+切れていない行とその `typle_auth_users` の行を読みます。そのため、すべての端末からログアウトしたあとも、ほかの端末はキャッシュが
+切れるまで（最大 `COOKIE_CACHE_SECONDS`）typle-r と同じく通ります（`/api/account/signout-everywhere` 自身は行を読みます）。
+iPad・Mac アプリの Bearer トークンはなくなったので、`Authorization` ヘッダーは読まず、書き込みはいつも `Origin` が `AUTH_URL` と
+同じでなければなりません。
 
 DB の接続プールは Next.js（`src/server/database.ts`）にそろえています: 最大 5 本、使わない接続は 30 秒で閉じる、接続と
 各クエリは 5 秒で諦める、TCP keep-alive。
@@ -75,27 +120,45 @@ DB の接続（`sslmode`）:
 
 ## テスト
 
-Java はいりません。Docker の中で動かします。`../tests/fixtures` と `../src` を読むので、リポジトリ全体をマウントします。
-リポジトリのルートで:
+Java はいりません。Docker の中で動かします。`../tests/fixtures`・`../src` と Go の testdata（`server/internal/session/testdata`・
+`server/internal/workspace/testdata`）を読むので、リポジトリ全体をマウントします。リポジトリのルートで:
 
 ```bash
 docker run --rm -v "$PWD":/w -v typle-kotlin-gradle:/home/gradle/.gradle -w /w/kotlin gradle:8.14-jdk21 ./gradlew test --no-daemon
 ```
 
-DB を使うテスト（`tests/fixtures/workspace-writes.json`・`record-writes.json` のシナリオ、保存の衝突、Better Auth のセッションの行など）は、
-`TYPLE_TEST_DATABASE_URL` があるときだけ動き、なければ skip されます。手元の Docker の PostgreSQL（`.env.local` の
-`DATABASE_URL`）を使うときは、コンテナーの中から見えるように `127.0.0.1` を `host.docker.internal` に変え、このマシンでは
-ないホストになるので `sslmode=disable` を足して渡します（上の「DB の接続」）。
-テストはランダムな owner で行（`typle_auth_users`・`typle_auth_sessions` も）を足し、終わったら消します。
+DB を使うテスト（`tests/fixtures/workspace-writes.json`・`record-writes.json` のシナリオ、保存の衝突、Better Auth の行、ログイン、
+デモのリセットなど）は、`TYPLE_TEST_DATABASE_URL` があるときだけ動き、なければ skip されます。DB は typle-r の表がある PostgreSQL です
+（新しい DB なら `scripts/migrate-test-db.sh <URL>`）。コンテナーの中から見えるように `127.0.0.1` を `host.docker.internal` に変え、このマシンでは
+ないホストになるので `sslmode=disable` を足して渡します（上の「DB の接続」）。テストはランダムな owner で行（`typle_auth_users`・`typle_auth_sessions` なども）を足し、終わったら消します。
 
 ```bash
-URL=$(grep '^DATABASE_URL=' .env.local | cut -d= -f2- | tr -d '"' | sed 's/127.0.0.1/host.docker.internal/;s/localhost/host.docker.internal/')
-case "$URL" in *\?*) URL="$URL&sslmode=disable" ;; *) URL="$URL?sslmode=disable" ;; esac
-docker run --rm -e TYPLE_TEST_DATABASE_URL="$URL" -v "$PWD":/w -v typle-kotlin-gradle:/home/gradle/.gradle -w /w/kotlin \
-  gradle:8.14-jdk21 ./gradlew test --rerun --no-daemon
+docker run --rm -e TYPLE_TEST_DATABASE_URL='postgresql://postgres:postgres@host.docker.internal:55450/typle_e2e?sslmode=disable' \
+  -v "$PWD":/w -v typle-kotlin-gradle:/home/gradle/.gradle -w /w/kotlin gradle:8.14-jdk21 ./gradlew test --rerun --no-daemon
+# 1つのクラスだけ: … ./gradlew test --no-daemon --tests 'typle.AuthCallbackTest'
 ```
 
-`npm run verify` にはこのテストを入れていません。比較の作業をしたときは、上のコマンドを手で動かしてください。
+Go のテスト（`server/internal/web/auth_*_test.go` など）が受け入れの一覧で、Kotlin のテストはその例を同じ形で写しています。
+ログインの戻りのテストは、`HttpServer` で立てた偽の GitHub と Sparklingstadt ID（discovery・token・鍵の集まり・ID トークン）に向けます。
+
+CI（`.github/workflows/ci.yml` の `kotlin`）は JDK 21 と PostgreSQL 17 で、DB を使うテストまで走らせます。
+
+## E2E
+
+typle-r の Playwright の E2E を、`/api/*` を Kotlin に向けて走らせます（仕組みは [e2e/README.md](../e2e/README.md)）。
+
+```bash
+DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:55450/typle_e2e e2e/run.sh kotlin <typle-r のチェックアウト>
+```
+
+- `e2e/kotlin.sh` が `kotlin/Dockerfile` でイメージを作り、コンテナー `typle-e2e-kotlin` を立てて `127.0.0.1:3111` で答えさせます。
+  ほかのプロセスが 3111 を使っていれば `TYPLE_E2E_KOTLIN_PORT=3121` のように変えられます。止めるとコンテナーは消えます。
+- コンテナーは、ホストの PostgreSQL と、ホストのループバック（`127.0.0.1:3197`）だけで受ける偽の Sparklingstadt ID に届かなければ
+  なりません。Linux の Docker（CI）では `--network host` でそのまま届きます。Docker Desktop（macOS）では `--network host` が VM の
+  ネットワークでホストのループバックに届かないので、DB の URL を `host.docker.internal` に変え、偽の ID にはコンテナーの中の転送役
+  `e2e/Forward.java`（`127.0.0.1:3197` で受けて `host.docker.internal:3197` へつなぐ小さな TCP の転送）で届かせます。アプリには E2E の
+  ためのコードを足していません。
+- 2026-11-29 に、typle-r v2.68.2 に対して 364 件すべてが通りました（macOS、6 workers）。CI では `e2e-kotlin` が走らせます。
 
 ## ビルドと手元での実行
 
@@ -165,6 +228,10 @@ gcloud run deploy typle-kotlin \
 - `--cpu-boost`: 起動時の CPU ブーストはオン。
 - JVM には `-XX:MaxRAMPercentage=75` だけを付けています（`Dockerfile`）。GraalVM のネイティブイメージや CRaC は使いません。
 
+上のコマンドは、速さの比較のときの形（Next.js が発行した Cookie を読むだけ）です。ログインまで Kotlin に答えさせるなら、
+`AUTH_GITHUB_ID`・`AUTH_GITHUB_SECRET`・`AUTH_SID_*`・`CRON_SECRET` などの「環境変数」の表のものも足し（秘密の値は Secret Manager に）、
+レート制限を効かせるなら `NODE_ENV=production` も足します。
+
 デプロイの最後に出る URL（`https://typle-kotlin-….run.app`）を、Vercel の Preview 環境の `TYPLE_KOTLIN_URL` に入れます。
 確かめるには:
 
@@ -220,5 +287,8 @@ Vercel の Preview 環境の `TYPLE_KOTLIN_URL` も消してください。
 - 本文は、ログインを確かめる前に最大 1 MiB + 1 バイトまで読みます（それより大きければ `413` と分かれば足りるため）。
   答えは同じです。
 - HEAD の答えには `Content-Length: 0` が付きます。
-- 設定（`BETTER_AUTH_SECRET`・`AUTH_URL`・`DEMO_LOGIN`）は起動時に1回だけ読みます（Next.js はリクエストごとに読む）。
+- 設定（「環境変数」の表のもの）は起動時に1回だけ読みます（Next.js はリクエストごとに読む）。
 - DB の URL の `channel_binding` は JDBC に渡しません。
+- `/api/auth/*` の細部で Better Auth（と Go）と違うところは [docs/better-auth-contract.md](../docs/better-auth-contract.md) の
+  「Kotlin で引っかかったところ」と「Go が Better Auth と違うところ」にあります。わざと違えたのは1つで、GitHub の `/user` が
+  リダイレクトを返したときに追わずにログインを失敗にすること（Better Auth と Go は追う）です。

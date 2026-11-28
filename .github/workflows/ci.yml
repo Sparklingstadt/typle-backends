@@ -1,6 +1,6 @@
 # Checks every implementation on each pull request and push to main. Go, Rails, Kotlin and Laravel run their database tests
-# against a PostgreSQL made from typle-r's migrations (db/migrations, scripts/migrate-test-db.sh). e2e-go runs typle-r's
-# own Playwright E2E with the Go backend answering every /api path (e2e/README.md).
+# against a PostgreSQL made from typle-r's migrations (db/migrations, scripts/migrate-test-db.sh). e2e-go and e2e-kotlin run
+# typle-r's own Playwright E2E with the Go or the Kotlin backend answering every /api path (e2e/README.md).
 name: CI
 
 on:
@@ -109,6 +109,62 @@ jobs:
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: e2e-go-test-results
+          path: typle-r/test-results/
+          if-no-files-found: ignore
+          retention-days: 7
+
+  e2e-kotlin:
+    # The same E2E as e2e-go, with the Kotlin backend answering every /api path. e2e/kotlin.sh builds kotlin/Dockerfile
+    # and runs it as a container answering on 127.0.0.1:3111. On the runner (Docker on Linux, not Docker Desktop) the
+    # container shares the host's network, so it reaches the service's PostgreSQL at localhost and the fake Sparklingstadt
+    # ID at 127.0.0.1:3197, which listens on the loopback only.
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: typle
+          POSTGRES_PASSWORD: typle
+          POSTGRES_DB: typle_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U typle -d typle_test"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      # typle-r's install (prisma generate) and build read DATABASE_URL, and the E2E's servers use it.
+      DATABASE_URL: postgresql://typle:typle@localhost:5432/typle_test
+      NEXT_TELEMETRY_DISABLED: "1"
+      TYPLE_E2E_WORKERS: "4"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # typle-r v2.68.2, as for e2e-go.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: Sparklingstadt/typle
+          ref: 400c716aca2e8e77f76f3cd8ed35b45c9896360e
+          path: typle-r
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      - name: Migrate the test database
+        run: scripts/migrate-test-db.sh "$DATABASE_URL"
+      - run: npm ci
+        working-directory: typle-r
+      - run: npx playwright install --with-deps chromium
+        working-directory: typle-r
+      - run: npm run build
+        working-directory: typle-r
+      # Built before the E2E so that the webServer's start (e2e/kotlin.sh builds it again, from the cache) is quick.
+      - name: Build the Kotlin backend's image
+        run: docker build -f kotlin/Dockerfile -t typle-kotlin-e2e .
+      - run: e2e/run.sh kotlin typle-r
+      - name: Keep the traces of failed end-to-end tests
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: e2e-kotlin-test-results
           path: typle-r/test-results/
           if-no-files-found: ignore
           retention-days: 7

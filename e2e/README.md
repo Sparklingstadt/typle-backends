@@ -7,8 +7,10 @@ typle-r 自身の E2E (`$TYPLE_R/tests/e2e`) を、`/api/*` だけ実装側に�
                           \--それ以外-------> next start :3102
 ```
 
-- `proxy.cjs`: 上の振り分けをするだけの小さなリバースプロキシ（Host はそのまま、リダイレクトは追わない、`X-Forwarded-For` を足す）。`proxy.test.cjs` が試す。
-- `backends.cjs`: 実装ごとの起動コマンドとポート。今は `go` だけ。Kotlin・Rails・Laravel はそれぞれの計画で足す。
+- `proxy.cjs`: 上の振り分けをするだけの小さなリバースプロキシ（Host はそのまま、リダイレクトは追わない、`X-Forwarded-For` を足す）。`proxy.test.cjs` が試す。Next.js と実装への接続は keep-alive で使い回す（`Connection`・`Keep-Alive` はプロキシ自身のものなので渡さない）。要求ごとに接続を作っていたころは、閉じた接続が TIME_WAIT としてプロキシの側に1回の実行で1万6千ほどたまり、速い Mac ではローカルのポートを使い切って `EADDRNOTAVAIL`・`net::ERR_ADDRESS_INVALID` で落ちる spec が出た（2026-11-29、Go でも Kotlin でも）。
+- `backends.cjs`: 実装ごとの起動コマンドとポート（プロキシの行き先はこのポートから決まる）。今は `go`（3110）と `kotlin`（3111）。Rails・Laravel はそれぞれの計画で足す。
+- `kotlin.sh`: Kotlin の起動口。手元に JDK がないので、`kotlin/Dockerfile` でイメージを作り、コンテナー `typle-e2e-kotlin` を立てて `127.0.0.1:3111` で答えさせる（下の「Kotlin の起動」）。
+- `teardown.cjs`: `backends.cjs` の行に `stop` があれば、それを流す（Kotlin のコンテナーを消す）。globalTeardown と `run.sh` の EXIT トラップが使う。
 - `playwright.config.cjs`: typle-r の `playwright.config.ts` と同じ workers・timeout・expect・retries・env。`@playwright/test` は `$TYPLE_R` のものを使う。
 - `run.sh`: 起動口。`.next-production/BUILD_ID` がなければ `npm run build` し、typle-r のチェックアウトを cwd にして Playwright を走らせる（spec が `package.json` を cwd から読むため）。
 
@@ -24,12 +26,34 @@ DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:55450/typle_e2e \
 - `TYPLE_E2E_BACKEND` は `run.sh` の第1引数が入れる。`TYPLE_E2E_WORKERS` は typle-r と同じく workers を変える。
 - Chromium を起こすので、macOS のサンドボックスの中では走らない（`mach_port_rendezvous ... Permission denied`）。
 
+## Kotlin の起動
+
+`e2e/run.sh kotlin <typle-r>` は `backends.cjs` の `kotlin` の行（`e2e/kotlin.sh`）を webServer として起こす。
+
+- `docker build -f kotlin/Dockerfile`（ビルドの文脈はリポジトリのルート。2回目からはキャッシュで速い）→ `docker rm -f typle-e2e-kotlin` → `docker run --rm --init --name typle-e2e-kotlin …`。ネットワークは Docker によって2通り（下）。
+- 環境変数は Go と同じもの（`playwright.config.cjs` の `appEnv` と `NODE_ENV=production`）に `TYPLE_BACKEND_COMPARE=1`（これがないと Kotlin は答えない）を足す。
+- バックエンドは、ホストの PostgreSQL と、ホストのループバック（`127.0.0.1:3197`）だけで受ける偽の Sparklingstadt ID に届かなければならない。
+  - Linux の Docker（GitHub Actions のランナー。`docker info` の OS が Docker Desktop でないとき）: `--network host -e PORT=<port>`。コンテナーはホストのネットワークをそのまま使うので、`DATABASE_URL` も `AUTH_SID_ISSUER` もそのまま届く。`--add-host=host.docker.internal:host-gateway` ではブリッジのアドレスに着くだけで、ループバックだけで受ける偽の ID には届かないので使わない。この道は手元では試せず、CI で初めて走る。
+  - Docker Desktop（macOS）: `-p 127.0.0.1:<port>:8080 --add-host=host.docker.internal:host-gateway`。`DATABASE_URL` の `@127.0.0.1` / `@localhost` は `@host.docker.internal` に書き換え、偽の ID には下の転送役で届かせる。
+- 止め方は三重: webServer の `gracefulShutdown`（SIGTERM。`exec docker run` が転送し、`--rm` でコンテナーが消える）、globalTeardown の `teardown.cjs`、`run.sh` の EXIT トラップ（起動に失敗して globalTeardown が走らないときや Ctrl-C も含む）。後ろ二つは `e2e/kotlin.sh stop`（`docker rm -f`）を流す。コンテナー名は `kotlin.sh` だけにある。走らせたあとの `docker ps` に残らないことを確かめてある。
+- 初回はイメージのビルドがあるので、Kotlin の行だけ webServer の timeout を 600 秒にしてある（`startTimeout`）。
+- ポート 3111 が別のプロセスで塞がっているときは `TYPLE_E2E_KOTLIN_PORT=3113` のように変えられる（プロキシの行き先とコンテナーの公開ポートが一緒に変わる）。
+- （Docker Desktop のとき）偽の Sparklingstadt ID（`AUTH_SID_ISSUER=http://127.0.0.1:3197`）はホストのループバックにいて、コンテナーの `127.0.0.1` からは見えない（Docker Desktop の `--network host` は VM のネットワークで、ホストのループバックには届かない。確かめてある）。そこで `kotlin.sh` は、`AUTH_SID_ISSUER` が `http://127.0.0.1:<port>`（か `localhost`）のとき、コンテナーの中で転送役 `e2e/Forward.java` を先に起こす: コンテナーの `127.0.0.1:<port>` で受けて `host.docker.internal:<port>` へつなぐ。これでバックエンドは、ID サーバーが discovery に書くのと同じ URL（`/authorize` 以外の token・jwks・userinfo も）に届く。アプリには E2E のためのコードを足さない。ブラウザーと Next.js が使う `AUTH_SID_ISSUER` も変えない。転送役は実行用のイメージに JDK がないので、ビルド用の `gradle:8.14-jdk21` の `javac` でボリューム `typle-e2e-forward` にコンパイルし、`--entrypoint sh -c 'java … Forward … & exec /app/bin/typle-kotlin'` で起こす（`--init` の下なので、止めるときはコンテナーごと消える）。
+
 ## Go の結果
 
 2026-11-28、typle-r v2.68.2（`400c716a`）に対して、Go（`/api/*` の全部の経路）で 364 件すべてが通った（macOS、6 workers、`screenshots.spec.ts` を含む）。下の出発点で落ちていた 40 件と走らなかった 8 件も含む。
 
 - CI（`.github/workflows/ci.yml` の `e2e-go`）は、同じ commit の typle-r を取ってきて Linux で走らせる。`screenshots.spec.ts` は Linux では自分で skip する。
 - 同じ DB を Go の DB テストと使い回すときの注意: `demo:shared` のユーザーがすでにあると、E2E のデモのログインはユーザーを作る道（と、そのときの見本の書き込み）を通らない。Go の `TestDemoReset` は、デモのログインが作るのと同じ行（名前「デモアカウント」、`demo:shared@users.invalid`）を入れる。作る道を確かめたいときは、走らせる前に `typle_auth_users`・`typle_workspaces`・`typle_records` の `demo:shared` の行を消す。
+
+## Kotlin の結果
+
+2026-11-29、typle-r v2.68.2（`400c716a`）に対して、Kotlin（`/api/*` の全部の経路）で 364 件すべてが通った（macOS、6 workers、`screenshots.spec.ts` を含む。`demo:shared` の行を消してから走らせ、デモのログインがユーザーを作る道を通る形で）。同じハーネスで Go も 364 件すべてが通った。
+
+- 手元でポート 3111 が別のプロセスに塞がれていたので、`TYPLE_E2E_KOTLIN_PORT=3121` で走らせた。
+- Kotlin の経路が typle-r と違うために落ちた spec はなかった。最初の2回の全体の実行で落ちたもの（`screenshots.spec.ts`・`welcome.spec.ts` などの 9〜16 件）は、どれも上のプロキシのポートの使い切り（`EADDRNOTAVAIL`・`net::ERR_ADDRESS_INVALID` と、その巻き添えの待ちの timeout）で、Go でも同じだけ落ちた。単独では通った。
+- CI（`e2e-kotlin`）は `e2e-go` と同じ形で、Linux で走らせる。
 
 ## Go の出発点
 
@@ -77,3 +101,49 @@ typle-r v2.68.2、Go はこの計画の前（`/api/auth/*` などが未実装）
   - signed in › the general settings show the account
 
 不安定: `word-editor.spec.ts` の「row menu and Alt+Arrow keys reorder and delete words」は全体を走らせると落ち、単独だと通る（並列の負荷による）。出発点の一覧からは外して考える。
+
+## Kotlin の出発点
+
+typle-r v2.68.2、Kotlin は `/api/health`、`/api/workspace`、`/api/workspace/records` だけ（`/api/auth/*` が未実装）。2026-11-28、364 件のうち 317 件が通り、39 件が落ち、8 件は走らなかった（serial の後続）。落ちた理由は Go の出発点と同じ（ログイン・セッション・デモが要る spec と、`get-session` に画面が依る spec、サインイン状態のスクリーンショット）。ハーネスが原因の落ち方はなかった。Go の一覧にあった「`word-editor.spec.ts` の不安定な1件」は今回は通った。
+
+- account-saves.spec.ts
+  - a signed-in user creates and renames a list, practises it and deletes the record, all saved to the account
+  - a save refused because another screen saved first says so, keeps the draft, and goes through when sent again
+  - an open screen shows itself signed out once the login was ended on another device
+- account.spec.ts
+  - user menu signs out and returns to home
+  - a failed sign-out keeps the user signed in and says so
+  - switching account refreshes the workspace without exposing the previous list
+  - a failed session check keeps the signed-in user and the cloud lists
+  - the first session check is tried again until it answers
+  - a session check that hangs gives way to the next one
+- aria-snapshots.spec.ts（signed in）
+  - the top bar says the data is saved to the account, and the menu names the user
+  - home tells a signed-in user where the data is kept
+  - the general settings add the sign-out of every device
+- demo-login.spec.ts: the demo button signs in to the shared account and shows its sample
+- github-login.spec.ts: github login works without an email
+- guest.spec.ts: guest can create, import, export, edit, practice, manage devices and delete without cloud persistence
+- interests.spec.ts: an account keeps its interests after a reload
+- packs-migration.spec.ts: account › an account row with copies of official packs loses the copies and their records, not its own pack
+- play-layout.spec.ts
+  - the list name and the device menu do not overlap in the play header with the built-in device
+  - the list name and the device menu do not overlap in the play header with a device with a long name
+- screenshots.spec.ts
+  - the sign-in page looks the same / in English / in dark mode / on a phone
+  - the top of the guide looks the same
+  - / looks the same (light)、/input looks the same (light)、/settings looks the same (light)
+  - on a phone the menu opens as a drawer
+  - result-shared looks the same、shared-ended looks the same
+  - signed in › the top bar shows the account menu and where the data is saved
+  - signed in › the general settings show the account
+- sessions.spec.ts
+  - signout everywhere ends the other browser's session
+  - signing out of every device from the settings page signs out the other browsers too
+  - a failed sign-out of every device keeps the user signed in and says so
+  - a browser with the cookie cache keeps its access until the cache window passes, then is signed out
+- sid-login.spec.ts: sid login of a new sub makes sid:<sub>
+- theme.spec.ts: OS defaults, manual choice, reload, navigation, focus and tab synchronization
+- welcome.spec.ts: a new account is toured too, and a failed interests save can be retried
+
+走らなかった 8 件は上のどれかの serial の後続。

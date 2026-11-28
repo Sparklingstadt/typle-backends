@@ -11,6 +11,10 @@ import typle.lib.JsObject
 import typle.lib.JsonParser
 import typle.lib.JsonWriter
 import typle.lib.AppError
+import typle.auth.CachePayload
+import typle.auth.CookieCache
+import typle.auth.SessionRow
+import typle.auth.UserRow
 import typle.server.Backend
 import typle.server.Conflict
 import typle.server.Database
@@ -129,8 +133,9 @@ class AccountTest {
     private fun request(cookie: String?, vararg headers: Pair<String, String>) =
         Request("GET", "/api/workspace", listOfNotNull(cookie?.let { "Cookie" to it }) + headers) { ByteArray(0) }
 
-    private fun signedIn(request: Request, settings: LoginSettings = this.settings, source: SessionSource? = sessions) =
-        Account.signedIn(request, source, settings)
+    private fun signedIn(request: Request, settings: LoginSettings = this.settings, source: SessionSource? = sessions,
+                         fresh: Boolean = false, now: Instant = Instant.now()) =
+        Account.signedIn(request, source, settings, fresh, now)
 
     private fun expectRefusal(result: Account.SignedIn, status: Int, key: String) {
         val refusal = result as? Account.Refusal ?: error("signed in as ${(result as Account.User).user}")
@@ -183,6 +188,97 @@ class AccountTest {
         expectRefusal(signedIn(request(cookie(Account.DEMO_ACCOUNT_ID))), 401, "loginRequired")
         val on = LoginSettings.read(mapOf("BETTER_AUTH_SECRET" to secret, "AUTH_URL" to origin, "DEMO_LOGIN" to "1"))!!
         expectUser(signedIn(request(cookie(Account.DEMO_ACCOUNT_ID)), on), Account.DEMO_ACCOUNT_ID)
+    }
+
+    /** The sessions known, counting the rows read: only tokenOf's, as sessions. */
+    private class CountedSessions(val inner: SessionSource) : SessionSource {
+        var reads = 0
+        override fun sessionUser(token: String, now: Instant): Session? {
+            reads++
+            return inner.sessionUser(token, now)
+        }
+    }
+
+    /** The Cookie header of a session_token of token and a session_data of owner with token, made at made for maxAge seconds. */
+    private fun cacheCookies(token: String, owner: String, made: Instant, maxAge: Int): String {
+        val value = CookieCache.encode(CachePayload(
+            session = SessionRow(id = "s1", token = token, userId = owner, expiresAt = made.plus(Duration.ofHours(24)), createdAt = made,
+                updatedAt = made, ipAddress = null, userAgent = null),
+            user = UserRow(id = owner, name = "Cached", email = "$owner@users.invalid", emailVerified = true, image = null,
+                createdAt = made, updatedAt = made),
+        ), secret, maxAge, made)
+        return "${Sessions.cookieName(false)}=${Sessions.sign(token, secret)}; better-auth.session_data=$value"
+    }
+
+    // server/internal/web/sessions_test.go: typle-r reads the session through auth.api.getSession with the cookie cache on.
+
+    @Test
+    fun `WorkspaceIsServedFromTheCookieCacheUntilItEnds`() {
+        val made = Instant.parse("2026-11-28T01:02:03Z")
+        val counted = CountedSessions(sessions)
+        val cached = request(cacheCookies("deleted-token", owner, made, 3))
+        val user = signedIn(cached, source = counted, now = made)
+        expectUser(user, owner)
+        assertEquals("Cached", (user as Account.User).user.name)
+        assertEquals(0, counted.reads)
+        expectUser(signedIn(cached, source = counted, now = made.plusSeconds(3)), owner)
+        assertEquals(0, counted.reads, "at its last moment")
+        expectRefusal(signedIn(cached, source = counted, now = made.plusSeconds(3).plusMillis(1)), 401, "loginRequired")
+        assertEquals(1, counted.reads, "rows read after the cache ended")
+        // fresh reads the row (getSession with disableCookieCache), for what a revoked session must not do.
+        expectRefusal(signedIn(cached, source = counted, fresh = true, now = made), 401, "loginRequired")
+        assertEquals(2, counted.reads)
+    }
+
+    @Test
+    fun `CookieCacheOfAnotherTokenIsIgnored`() {
+        val made = Instant.now()
+        val counted = CountedSessions(sessions)
+        val other = cacheCookies("other-token", owner, made, 60)
+        fun withToken(token: String) = request(other.replace(Sessions.sign("other-token", secret), Sessions.sign(token, secret)))
+        expectRefusal(signedIn(withToken("deleted-token"), source = counted), 401, "loginRequired")
+        assertEquals(1, counted.reads)
+        // The row of the token the session cookie names is what answers.
+        val own = signedIn(withToken(tokenOf(owner)), source = counted)
+        expectUser(own, owner)
+        assertEquals("N", (own as Account.User).user.name)
+        assertEquals(2, counted.reads)
+        // A cache that does not check out is not read either.
+        expectUser(signedIn(request("${cookie(owner)}; better-auth.session_data=e30"), source = counted), owner)
+        assertEquals(3, counted.reads)
+        // The session_data cookie alone is no login.
+        expectRefusal(signedIn(request(other.substring(other.indexOf("better-auth.session_data"))), source = counted), 401, "loginRequired")
+    }
+
+    @Test
+    fun `CookieCacheOfTheDemoAccount`() {
+        val cached = request(cacheCookies("demo-token", Account.DEMO_ACCOUNT_ID, Instant.now(), 60))
+        expectRefusal(signedIn(cached), 401, "loginRequired")
+        val on = LoginSettings.read(mapOf("BETTER_AUTH_SECRET" to secret, "AUTH_URL" to origin, "DEMO_LOGIN" to "1"))!!
+        expectUser(signedIn(cached, on), Account.DEMO_ACCOUNT_ID)
+    }
+
+    @Test
+    fun `a session_data that is not base64 fails the session's reading, as getSession throws on it`() {
+        // decodeCookieCache's base64Url.decode throws; getSession answers it as a failure, and typle-r's signedIn with 503.
+        val counted = CountedSessions(sessions)
+        expectRefusal(signedIn(request("${cookie(owner)}; better-auth.session_data=!!!"), source = counted), 503, "databaseUnavailable")
+        assertEquals(0, counted.reads)
+        // Not with fresh, which does not decode the cache; nor without a signed session_token, which reads nothing.
+        expectUser(signedIn(request("${cookie(owner)}; better-auth.session_data=!!!"), fresh = true), owner)
+        expectRefusal(signedIn(request("better-auth.session_data=!!!")), 401, "loginRequired")
+    }
+
+    @Test
+    fun `a session_data split into chunks is read, as getChunkedCookie joins them`() {
+        val made = Instant.now()
+        val whole = cacheCookies("deleted-token", owner, made, 60)
+        val value = whole.substringAfter("better-auth.session_data=")
+        val split = whole.substringBefore("; better-auth.session_data=") +
+            "; better-auth.session_data.1=${value.substring(100)}; better-auth.session_data.0=${value.substring(0, 100)}"
+        val counted = CountedSessions(sessions)
+        expectUser(signedIn(request(split), source = counted), owner)
+        assertEquals(0, counted.reads)
     }
 
     @Test
@@ -422,6 +518,31 @@ class DatabaseTest {
         val response = Workspace.answerWorkspace(request("GET", "/api/workspace", owner, ""), { db }, { settings })
         expectError(response, 401, "loginRequired")
         assertNull(response.header("Set-Cookie"))
+    }
+
+    @Test
+    fun `the workspace and its records are served from the cookie cache of a deleted session until it ends`() {
+        val db = database()
+        val owner = newOwner()
+        fun cached(made: Instant, maxAge: Int): Map<String, String> {
+            val value = CookieCache.encode(CachePayload(
+                session = SessionRow(id = "s1", token = "deleted-token", userId = owner, expiresAt = made.plus(Duration.ofHours(24)),
+                    createdAt = made, updatedAt = made, ipAddress = null, userAgent = null),
+                user = UserRow(id = owner, name = "Cached", email = "$owner@users.invalid", emailVerified = true, image = null,
+                    createdAt = made, updatedAt = made),
+            ), secret, maxAge, made)
+            return mapOf("Cookie" to "${Sessions.cookieName(false)}=${Sessions.sign("deleted-token", secret)}; better-auth.session_data=$value")
+        }
+        val live = cached(Instant.now(), 300)
+        val read = Workspace.answerWorkspace(request("GET", "/api/workspace", null, "", live), { db }, { settings })
+        assertEquals(200, read.status, read.text())
+        assertNull(read.header("Set-Cookie"))
+        // The records too (the body is refused, but after the login has passed).
+        expectError(Workspace.answerRecords(request("POST", "/api/workspace/records", null, """{"accountId":"$owner","records":"x"}""", live),
+            { db }, { settings }), 400, "invalidRecord")
+        // Once it has ended, the row is read: there is none.
+        expectError(Workspace.answerWorkspace(request("GET", "/api/workspace", null, "", cached(Instant.now().minusSeconds(10), 3)),
+            { db }, { settings }), 401, "loginRequired")
     }
 
     @Test
