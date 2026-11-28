@@ -70,6 +70,8 @@ module.exports = defineConfig({
       url: `http://127.0.0.1:${backend.port}/api/health`,
       reuseExistingServer: false,
       timeout: backend.startTimeout || 120000,
+      // SIGTERM first (the Kotlin container is run by `exec docker run`, which forwards it), SIGKILL after 10 s.
+      gracefulShutdown: { signal: 'SIGTERM', timeout: 10000 },
     },
     {
       env: { PORT: '3101', TYPLE_E2E_BACKEND_URL: `http://127.0.0.1:${backend.port}`, TYPLE_E2E_NEXT_URL: 'http://127.0.0.1:3102' },

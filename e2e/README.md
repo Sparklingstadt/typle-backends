@@ -10,7 +10,7 @@ typle-r 自身の E2E (`$TYPLE_R/tests/e2e`) を、`/api/*` だけ実装側に�
 - `proxy.cjs`: 上の振り分けをするだけの小さなリバースプロキシ（Host はそのまま、リダイレクトは追わない、`X-Forwarded-For` を足す）。`proxy.test.cjs` が試す。
 - `backends.cjs`: 実装ごとの起動コマンドとポート（プロキシの行き先はこのポートから決まる）。今は `go`（3110）と `kotlin`（3111）。Rails・Laravel はそれぞれの計画で足す。
 - `kotlin.sh`: Kotlin の起動口。手元に JDK がないので、`kotlin/Dockerfile` でイメージを作り、コンテナー `typle-e2e-kotlin` を `127.0.0.1:3111` に立てる（下の「Kotlin の起動」）。
-- `teardown.cjs`: Playwright の globalTeardown。`backends.cjs` の行に `stop` があれば、それを流す（Kotlin のコンテナーを消す）。
+- `teardown.cjs`: `backends.cjs` の行に `stop` があれば、それを流す（Kotlin のコンテナーを消す）。globalTeardown と `run.sh` の EXIT トラップが使う。
 - `playwright.config.cjs`: typle-r の `playwright.config.ts` と同じ workers・timeout・expect・retries・env。`@playwright/test` は `$TYPLE_R` のものを使う。
 - `run.sh`: 起動口。`.next-production/BUILD_ID` がなければ `npm run build` し、typle-r のチェックアウトを cwd にして Playwright を走らせる（spec が `package.json` を cwd から読むため）。
 
@@ -32,7 +32,7 @@ DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:55450/typle_e2e \
 
 - `docker build -f kotlin/Dockerfile`（ビルドの文脈はリポジトリのルート。2回目からはキャッシュで速い）→ `docker rm -f typle-e2e-kotlin` → `docker run --rm --init --name typle-e2e-kotlin -p 127.0.0.1:3111:8080`。
 - 環境変数は Go と同じもの（`playwright.config.cjs` の `appEnv` と `NODE_ENV=production`）に `TYPLE_BACKEND_COMPARE=1`（これがないと Kotlin は答えない）を足す。`DATABASE_URL` の `@127.0.0.1` / `@localhost` は `@host.docker.internal` に書き換える。
-- 止めるのは `teardown.cjs`: Playwright は webServer のコマンドを SIGKILL で終えるので、`docker run` は後始末できない。代わりに globalTeardown が `docker rm -f typle-e2e-kotlin` を流す。走らせたあとの `docker ps` に残らないことを確かめてある。
+- 止め方は三重: webServer の `gracefulShutdown`（SIGTERM。`exec docker run` が転送し、`--rm` でコンテナーが消える）、globalTeardown の `teardown.cjs`、`run.sh` の EXIT トラップ（起動に失敗して globalTeardown が走らないときや Ctrl-C も含む）。後ろ二つは `e2e/kotlin.sh stop`（`docker rm -f`）を流す。コンテナー名は `kotlin.sh` だけにある。走らせたあとの `docker ps` に残らないことを確かめてある。
 - 初回はイメージのビルドがあるので、Kotlin の行だけ webServer の timeout を 600 秒にしてある（`startTimeout`）。
 - ポート 3111 が別のプロセスで塞がっているときは `TYPLE_E2E_KOTLIN_PORT=3113` のように変えられる（プロキシの行き先とコンテナーの公開ポートが一緒に変わる）。
 - 偽の Sparklingstadt ID（`AUTH_SID_ISSUER=http://127.0.0.1:3197`）は、コンテナーの中の `127.0.0.1` からは見えない。今の Kotlin には SID のログインがないので困らないが、SID のログインを足す作業（`--add-host` やホストのネットワーク、または発行元の URL をコンテナー用に変える）で解く必要がある。ブラウザーと Next.js が使う `AUTH_SID_ISSUER` は変えない。

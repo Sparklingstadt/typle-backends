@@ -1,10 +1,13 @@
 #!/bin/sh
 # Starts the Kotlin backend in Docker for the E2E (there is no JDK on the host): builds kotlin/Dockerfile, then runs it
 # in the foreground as typle-e2e-kotlin on 127.0.0.1:$TYPLE_E2E_KOTLIN_PORT (default 3111). The env is what playwright.config.cjs gives the backend.
-# Playwright stops this process at the end; exec lets docker run forward SIGTERM, --rm removes the container.
+# Playwright ends the webServer command with SIGTERM (gracefulShutdown in playwright.config.cjs); exec lets docker run
+# forward it and --rm remove the container. `e2e/kotlin.sh stop` removes the container for whoever cannot rely on that
+# (globalTeardown, the EXIT trap of run.sh).
 set -eu
-root=$(cd "$(dirname "$0")/.." && pwd)
 name=typle-e2e-kotlin
+if [ "${1:-}" = stop ]; then docker rm -f "$name" >/dev/null 2>&1 || true; exit 0; fi
+root=$(cd "$(dirname "$0")/.." && pwd)
 cd "$root"
 docker build -q -f kotlin/Dockerfile -t typle-kotlin-e2e . >/dev/null
 docker rm -f "$name" >/dev/null 2>&1 || true
