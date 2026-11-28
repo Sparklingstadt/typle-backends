@@ -22,6 +22,12 @@ module Typle
     # The Set-Cookie value the sign-out hook of sidRelogin sets: typle-sid-relogin=1 for 30 days.
     def relogin_set_cookie(secure) = set_cookie(relogin(secure), "1")
 
+    # The Set-Cookie value that removes it (Max-Age=0), as the Sparklingstadt ID callback hook of sidRelogin sets it.
+    def relogin_expire(secure) = set_cookie(relogin(secure, 0), "")
+
+    # Whether a Cookie header carries the relogin cookie, whatever its value (hasReloginCookie of src/server/sidLogin.ts).
+    def relogin?(header) = Js.header(header.to_s).split(";").any? { |part| Js.trim(part).start_with?("#{RELOGIN}=") }
+
     # Better Auth's session_token cookie (30 days), its session_data cookie (the cookie cache, cache_seconds:
     # session.cookieCache.maxAge, COOKIE_CACHE_SECONDS) and its dont_remember cookie (no Max-Age).
     def cookies(secure, cache_seconds)

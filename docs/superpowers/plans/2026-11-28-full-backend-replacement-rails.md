@@ -123,8 +123,8 @@ cd rails && TYPLE_TEST_DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:554
 
 **手本:** Go の `auth_social.go`・`auth/state.go`・`social.go`・`oidc.go` のディスカバリー。
 
-- [ ] **Step 1: テストを移す** — Go の `auth_social_test.go`・`auth/state_test.go`・`auth/social_test.go`・`relogin_test.go`・`oidc_test.go` のディスカバリーの分
-- [ ] **Step 2〜4** → **Step 5: Commit** — `Rails で GitHub と Sparklingstadt ID のログインを始める`
+- [x] **Step 1: テストを移す** — Go の `auth_social_test.go`・`auth/state_test.go`・`auth/social_test.go`・`relogin_test.go`・`oidc_test.go` のディスカバリーの分
+- [x] **Step 2〜4** → **Step 5: Commit** — `Rails で GitHub と Sparklingstadt ID のログインを始める`
 
 ### Task 7: ログインの戻り（`callback/github`・`callback/sid`）
 

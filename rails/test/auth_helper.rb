@@ -10,7 +10,10 @@ module AuthHelper
   TOKEN_COOKIE = "better-auth.session_token"
   DATA_COOKIE = "better-auth.session_data"
   DONT_COOKIE = "better-auth.dont_remember"
-  ENV_KEYS = %w[TYPLE_BACKEND_COMPARE AUTH_URL BETTER_AUTH_SECRET DEMO_LOGIN COOKIE_CACHE_SECONDS NODE_ENV LOCAL_DEVELOPMENT_LOGIN CRON_SECRET].freeze
+  ENV_KEYS = %w[
+    TYPLE_BACKEND_COMPARE AUTH_URL BETTER_AUTH_SECRET DEMO_LOGIN COOKIE_CACHE_SECONDS NODE_ENV LOCAL_DEVELOPMENT_LOGIN CRON_SECRET
+    AUTH_GITHUB_ID AUTH_GITHUB_SECRET AUTH_SID_ISSUER AUTH_SID_ID AUTH_SID_SECRET
+  ].freeze
 
   # The answer of a request: its status, headers and body, with its Set-Cookie values in their order.
   Answer = Struct.new(:status, :headers, :body) do
@@ -96,6 +99,7 @@ module AuthHelper
       ENV.update("TYPLE_BACKEND_COMPARE" => "1", "AUTH_URL" => BASE, "BETTER_AUTH_SECRET" => SECRET)
       @reports = []
       Typle::RateLimit::LIMITER.clear
+      Typle::Oidc.clear_discoveries
     end
     base.teardown do
       @saved_auth_env.each { |key, value| value.nil? ? ENV.delete(key) : ENV[key] = value }
