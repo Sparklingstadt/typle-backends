@@ -14,7 +14,8 @@ function isApi(url) {
 function startProxy({ port, backendUrl, nextUrl }) {
   const backend = new URL(backendUrl)
   const next = new URL(nextUrl)
-  const agent = new http.Agent({ keepAlive: true })
+  // Free sockets time out below Next.js's 5 s keep-alive, so one the server is about to close is not reused.
+  const agent = new http.Agent({ keepAlive: true, timeout: 4000 })
   const server = http.createServer((req, res) => {
     const target = isApi(req.url) ? backend : next
     const headers = { ...req.headers }

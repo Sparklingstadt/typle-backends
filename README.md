@@ -30,7 +30,7 @@
 | `/api/account/signout-everywhere` | POST | すべての端末からログアウト | Go・Kotlin |
 | `/api/demo/reset` | GET | デモアカウントを見本に戻す（cron 用） | Go・Kotlin |
 
-- Go・Kotlin: 上の全部です。`/api/auth/*` は Better Auth 1.7.28 が typle-r の設定（`src/server/betterAuth.ts`・`authPaths.ts`）で答えるとおりに、状態コード・本文・Cookie・DB の行までそろえています。それ以外の `/api/auth/*` は typle-r と同じく 404 です。細部は [docs/better-auth-contract.md](docs/better-auth-contract.md) にあります。Go と Kotlin で答えが違うのは、Better Auth のソースと Go が違うところ（Kotlin はソースに合わせた。同じ文書の「Go が Better Auth と違うところ」）と、GitHub の `/user` のリダイレクトを Kotlin が追わないことだけです。
+- Go・Kotlin: 上の全部です。`/api/auth/*` は Better Auth 1.7.28 が typle-r の設定（`src/server/betterAuth.ts`・`authPaths.ts`）で答えるとおりに、状態コード・本文・Cookie・DB の行までそろえています。それ以外の `/api/auth/*` は typle-r と同じく 404 です。細部は [docs/better-auth-contract.md](docs/better-auth-contract.md) にあります。Go と Kotlin で答えが違うのは主に、Better Auth のソースと Go が違うところ（Kotlin はソースに合わせた。同じ文書の「Go が Better Auth と違うところ」）と、GitHub の `/user` のリダイレクトを Kotlin が追わないことです（ほかに、Kotlin は ASCII でないホストを断り、discovery のリダイレクトを 5 回までしか追いません。同じ文書の「Kotlin で引っかかったところ」）。
 - Rails・Laravel: `/api/health`・`/api/workspace`・`/api/workspace/records` だけです。ログインは Next.js が発行した Cookie を読むだけで、ログインの処理そのものはありません。
 
 ## 同じ動きにそろえる方法
