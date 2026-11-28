@@ -11,7 +11,7 @@ import (
 // The /api/auth paths answer as Better Auth 1.7.28 does in typle-r (src/server/betterAuth.ts), whose JSON is
 // JSON.stringify's without a newline, as better-call writes it, and whose cookies are the ones session.Cookies names.
 
-// authAnswer is what an /api/auth endpoint answers: a status and JSON, with the Set-Cookie values the endpoint set, in
+// authAnswer is what an /api/auth endpoint sets besides its status and body: the Set-Cookie values, in
 // the order it set them. Better Auth keeps the cookies of an endpoint that throws an APIError too.
 type authAnswer struct {
 	cookies []string

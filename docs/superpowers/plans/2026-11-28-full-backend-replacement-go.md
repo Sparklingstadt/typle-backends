@@ -27,7 +27,7 @@
 
 1. **改ざんされた `session_data` Cookie**: 署名が合わない・形が違う・token が `session_token` と違うキャッシュは使わず、DB の行を読む（`get-session` では Cookie を消す）。Task 3 にテストを置く。
 2. **よそへ戻そうとする `callbackURL`・`errorCallbackURL`**: AUTH_URL のオリジンの外の絶対 URL は 403 で断る。`/` で始まる相対パスは通し、`//evil.example` は断る。Task 7 にテストを置く。
-3. **使い回し・期限切れ・別のブラウザーの `state`**: verification の行がない、`state` Cookie と違う、10 分を過ぎた、のどれも `/signin?error=state_mismatch` に戻す。行はそのたびに消す。Task 8 にテストを置く。
+3. **使い回し・期限切れ・別のブラウザーの `state`**: Better Auth の `parseGenericState` の順（docs/better-auth-contract.md、台帳 Ruling 6）に合わせる。verification を読み、署名付きの `state` Cookie を確かめ、Cookie が通ったあとで行を消す。行がない・Cookie がない／違う・10 分を過ぎた、のどれも `state_mismatch` に戻す。戻り先は state に入っている errorURL があればそこ、なければ `/signin`。Cookie がない／違うときは行を消さない（偽の要求で本物のブラウザーの state を燃やさないため）。Task 8 にテストを置く。
 4. **ID トークンの検証漏れ**: 署名・`iss`・`aud`・`exp`・`nonce` のどれかが合わなければ、ユーザーもセッションも作らずに `/signin?error=…` に戻す。Task 8 にテストを置く。
 5. **DB が止まっているとき**: `get-session` は 500、`signout-everywhere` は 503 `databaseUnavailable`。どちらも Cookie を消さない。`/api/demo/reset` も 503。Task 4・6 にテストを置く。
 
@@ -599,7 +599,7 @@ git commit -m "Go で GitHub と Sparklingstadt ID のログインを始める"
 
 戻りの流れ（`callback.mjs`、`state.mjs` の `parseGenericState`、`link-account.mjs` の `handleOAuthUserInfo`）:
 1. `state` がない → `/signin?error=state_not_found`。
-2. verification を読んで消す。次のどれかなら `<errorURL か /signin>?error=state_mismatch` に戻す。
+2. verification を読み、`state` Cookie を確かめたあとで消す（Cookie が違うときは消さない）。次のどれかなら `<errorURL か /signin>?error=state_mismatch` に戻す。
    - 行がない。
    - 署名付きの `state` Cookie と違う。
    - `expiresAt` が過ぎている。
@@ -632,7 +632,7 @@ func TestGithubCallbackUpdatesTheNameButNotTheAddress(t *testing.T) // 2回目�
 func TestCallbackStateChecks(t *testing.T) {
 	// state なし → /signin?error=state_not_found
 	// 知らない state → /signin?error=state_mismatch
-	// state Cookie なし・違う → state_mismatch、verification の行は消える
+	// state Cookie なし・違う → state の errorURL（なければ /signin）へ state_mismatch、verification の行は消えない（docs/better-auth-contract.md）
 	// 11分後 → state_mismatch
 	// 同じ state を2回 → 2回目は state_mismatch
 }

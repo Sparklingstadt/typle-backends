@@ -86,7 +86,7 @@ DATABASE_URL=postgresql://... e2e/run.sh go <typle-r のチェックアウト>
 
 4つに共通の動き（v2.68.1 の `src/server/account.ts`・`workspace.ts` に合わせたもの。v2.68.2 でここは変わっていません）:
 
-- 設定は `AUTH_URL`・`BETTER_AUTH_SECRET`・`DATABASE_URL`（または `POSTGRES_URL`）・`DEMO_LOGIN` です。Go はログインのために、typle-r と同じ `AUTH_GITHUB_ID`・`AUTH_GITHUB_SECRET`・`AUTH_SID_ISSUER`・`AUTH_SID_ID`・`AUTH_SID_SECRET`・`COOKIE_CACHE_SECONDS`・`CRON_SECRET`・`LOCAL_DEVELOPMENT_LOGIN`・`NODE_ENV` も読みます。`BETTER_AUTH_SECRET` がないと、ログインが要るリクエストは typle-r と同じく `503 databaseUnavailable` です。
+- 設定は `AUTH_URL`・`BETTER_AUTH_SECRET`・`DATABASE_URL`（または `POSTGRES_URL`）・`DEMO_LOGIN` です。Go はログインのために、typle-r と同じ `AUTH_GITHUB_ID`・`AUTH_GITHUB_SECRET`・`AUTH_SID_ISSUER`・`AUTH_SID_ID`・`AUTH_SID_SECRET`・`COOKIE_CACHE_SECONDS`・`CRON_SECRET`・`LOCAL_DEVELOPMENT_LOGIN`・`NODE_ENV` も読みます。`BETTER_AUTH_SECRET` がないと、ログインが要るリクエストは typle-r と同じく `503 databaseUnavailable` です。Go の `/api/auth` のレート制限は、Better Auth の既定どおり `NODE_ENV=production` のときだけ効きます。`NODE_ENV` を持たない Vercel の Go 関数では制限しません。Go は OAuth・JWT のライブラリを使わず、標準ライブラリだけで書いています（ID トークンの検証は Better Auth の jose による確かめ方に合わせたもので、`server/internal/auth/oidc.go` を見てください）。
 - セッションの行がない・期限が切れている・署名が合わない Cookie は `401 loginRequired` です。typle-r と同じく、断るときに Cookie は消しません。
 - 共有のデモアカウント（`demo:shared`）のセッションは、`DEMO_LOGIN=1` のときだけ通ります。
 - typle-r は Cookie のキャッシュ（`session_data`、最大5分）でセッションの行を読まずに答えることがあります。Go は同じキャッシュを読むので、「すべての端末からログアウト」のあともキャッシュが切れるまでは typle-r と同じく通します。Kotlin・Rails・Laravel は毎回行を読むので、こちらのほうが早く断ります。

@@ -21,8 +21,9 @@ import (
 // with the value "go", so that the benchmark can tell which backend answered.
 const BackendHeader = "x-typle-backend"
 
-// Backend is the Go backend of the comparison, built lazily from the environment: the login settings (BETTER_AUTH_SECRET,
-// AUTH_URL and DEMO_LOGIN) and the database (DATABASE_URL, or else POSTGRES_URL). Once both are there the handler is kept and found
+// Backend is the Go backend of the comparison, built lazily from the environment: the login settings (web.LoginFromEnv: AUTH_URL,
+// BETTER_AUTH_SECRET, DEMO_LOGIN, AUTH_GITHUB_ID, AUTH_GITHUB_SECRET, AUTH_SID_ISSUER, AUTH_SID_ID, AUTH_SID_SECRET,
+// COOKIE_CACHE_SECONDS, CRON_SECRET, LOCAL_DEVELOPMENT_LOGIN, LOCAL_DEVELOPMENT_LAN_HOST, NODE_ENV and VERCEL) and the database (DATABASE_URL, or else POSTGRES_URL). Once both are there the handler is kept and found
 // with one atomic load; until then each request builds one from what is there, so a request answers 503
 // authUnavailable or databaseUnavailable where the Next.js routes do, and a later one looks at the environment again.
 type Backend struct {
