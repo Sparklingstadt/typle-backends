@@ -62,6 +62,14 @@ open class RowStore : AuthStore {
     override fun findUser(id: String): UserRow? = fail("not used")
     override fun createUser(user: UserRow): UserRow = fail("not used")
     override fun createVerification(identifier: String, value: String, expiresAt: Instant): Unit = fail("not used")
+    override fun findVerification(identifier: String): String? = fail("not used")
+    override fun deleteVerification(identifier: String): Unit = fail("not used")
+    override fun findAccount(providerId: String, accountId: String): String? = fail("not used")
+    override fun createAccount(userId: String, providerId: String, accountId: String, scope: String): Unit = fail("not used")
+    override fun createOAuthUser(user: UserRow, providerId: String, accountId: String, scope: String): UserRow = fail("not used")
+    override fun updateAccountOnSignIn(providerId: String, accountId: String): Unit = fail("not used")
+    override fun findUserByEmail(email: String): Boolean = fail("not used")
+    override fun updateUserProfile(userId: String, name: String, image: String?): Unit = fail("not used")
 }
 
 /** A store with one session of a user named Alice, which ends after expires (from authNow). */

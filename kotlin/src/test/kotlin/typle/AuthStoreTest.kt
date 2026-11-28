@@ -128,6 +128,90 @@ class AuthStoreTest {
         }
     }
 
+    // TestVerificationRows (reading and deleting): the newest row is read, reading leaves it (a callback whose state
+    // cookie does not check out must not burn the state), and an ended row is read once and then deleted.
+    @Test
+    fun `TestVerificationRows (reading and deleting)`() {
+        val db = database()
+        val s = DatabaseAuthStore(db)
+        val identifier = "auth-state:" + generateId(32)
+        try {
+            val later = Instant.now().plus(Duration.ofMinutes(1))
+            s.createVerification(identifier, """{"old":true}""", later)
+            Thread.sleep(5)
+            s.createVerification(identifier, """{"new":true}""", later)
+            repeat(2) { assertEquals("""{"new":true}""", s.findVerification(identifier), "read $it") }
+            s.deleteVerification(identifier)
+            assertNull(s.findVerification(identifier))
+            s.deleteVerification(identifier) // deleting again is nothing
+
+            // An ended row is still read (the state's own expiresAt is judged by the caller), and then deleted.
+            s.createVerification(identifier, """{"ended":true}""", Instant.now().minus(Duration.ofMinutes(1)))
+            assertEquals("""{"ended":true}""", s.findVerification(identifier))
+            assertNull(s.findVerification(identifier), "the ended row was kept")
+        } finally {
+            db.withConnection { it.execute("DELETE FROM typle_auth_verifications WHERE identifier = ?", identifier) }
+        }
+    }
+
+    // An OAuth login's account row says which provider account belongs to which user, and keeps none of the provider's
+    // tokens (NO_TOKENS of typle-r's databaseHooks); its user is made with it, in one transaction.
+    @Test
+    fun `TestAccountRows`() {
+        val db = database()
+        val s = DatabaseAuthStore(db)
+        val id = newId()
+        val sub = id.removePrefix("kotlin-test:")
+        val provider = "kotlin-test"
+        fun tokensAndScope() = db.withConnection { c ->
+            c.query("""SELECT id, scope, num_nonnulls(access_token, refresh_token, id_token, access_token_expires_at, refresh_token_expires_at, password)
+                FROM typle_auth_accounts WHERE provider_id = ? AND account_id = ?""", provider, sub) { r ->
+                r.next()
+                Triple(r.getString(1), r.getString(2), r.getInt(3))
+            }
+        }
+
+        assertNull(s.findAccount(provider, sub))
+        assertEquals(false, s.findUserByEmail("$id@users.invalid"))
+        val image = "https://example.test/a.png"
+        val user = s.createOAuthUser(UserRow(id, "Ann", "$id@users.invalid", true, image, Instant.EPOCH, Instant.EPOCH), provider, sub, "")
+        assertTrue(user.id == id && user.name == "Ann" && user.createdAt != Instant.EPOCH, "$user")
+        assertEquals(id, s.findAccount(provider, sub))
+        assertEquals(true, s.findUserByEmail(id.uppercase() + "@USERS.INVALID"))
+        val (accountId, scope, tokens) = tokensAndScope()
+        assertTrue(alphanumeric32.matches(accountId) && scope == "" && tokens == 0, "$accountId $scope $tokens")
+
+        // A second account of the same provider account is refused; one of another provider for the same user is not.
+        assertTrue(runCatching { s.createAccount(id, provider, sub, "") }.isFailure, "a second row of one provider account was made")
+        s.createAccount(id, "$provider-2", sub, "openid,email")
+        // A user whose account cannot be made is not made either.
+        val other = id + "x"
+        users += other
+        assertTrue(runCatching { s.createOAuthUser(UserRow(other, "B", "$other@users.invalid", true, null, Instant.EPOCH, Instant.EPOCH), provider, sub, "") }.isFailure)
+        assertNull(s.findUser(other), "the user of a refused account was kept")
+
+        // A sign-in updates the account row, still without tokens.
+        db.withConnection {
+            it.execute("UPDATE typle_auth_accounts SET access_token = 'x', updated_at = now() - interval '1 hour' WHERE provider_id = ? AND account_id = ?", provider, sub)
+        }
+        s.updateAccountOnSignIn(provider, sub)
+        val fresh = db.withConnection { c ->
+            c.query("""SELECT access_token IS NULL AND updated_at > now() - interval '1 minute' FROM typle_auth_accounts
+                WHERE provider_id = ? AND account_id = ?""", provider, sub) { r -> r.next() && r.getBoolean(1) }
+        }
+        assertTrue(fresh, "account after sign-in")
+
+        // The profile follows the provider: a new name and image; a blank name and no image leave them; the address never
+        // changes.
+        Thread.sleep(2)
+        s.updateUserProfile(id, "Bob", null)
+        var got = assertNotNull(s.findUser(id))
+        assertTrue(got.name == "Bob" && got.image == image && got.email == "$id@users.invalid" && got.updatedAt.isAfter(user.updatedAt), "$got")
+        s.updateUserProfile(id, "  ", "https://example.test/b.png")
+        got = assertNotNull(s.findUser(id))
+        assertTrue(got.name == "Bob" && got.image == "https://example.test/b.png", "$got")
+    }
+
     @Test
     fun `TestGenerateID`() {
         val seen = HashSet<String>()

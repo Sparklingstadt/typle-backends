@@ -1,6 +1,9 @@
 package typle.server
 
 import typle.auth.Cookie
+import typle.auth.PROVIDER_GITHUB
+import typle.auth.PROVIDER_SID
+import typle.auth.ProviderFetch
 import typle.auth.SidDiscovery
 import typle.auth.expireCookie
 import typle.auth.queryValues
@@ -97,6 +100,8 @@ class AuthRoutes(
     internal val demoCreated: (() -> Unit)? = null,
     /** The client the logins fetch from their providers with (Sparklingstadt ID's discovery); the tests' fakes are local. */
     internal val http: HttpClient = SidDiscovery.defaultClient,
+    /** The client the callbacks fetch tokens, profiles and key sets with: it follows no redirect. */
+    internal val providerHttp: HttpClient = ProviderFetch.defaultClient,
 ) {
     companion object {
         /** How much of a body is read: far more than any login sends. A longer body is a body that cannot be read. */
@@ -122,6 +127,8 @@ class AuthRoutes(
             "POST /api/auth/sign-in/local" -> localLogin(request)
             "POST /api/auth/sign-in/demo" -> demoLogin(request)
             "POST /api/auth/sign-in/social" -> signInSocial(request)
+            "GET /api/auth/callback/github" -> oauthCallback(request, PROVIDER_GITHUB)
+            "GET /api/auth/callback/sid" -> oauthCallback(request, PROVIDER_SID)
             else -> null
         }
     } catch (answered: Answered) {

@@ -25,3 +25,15 @@ val LOCAL_SESSION: Duration = Duration.ofDays(30)
  * outlive one daily reset, short enough that the shared account's sessions do not pile up.
  */
 val DEMO_SESSION: Duration = Duration.ofDays(2)
+
+/** ACCOUNT_ID of src/server/authUser.ts: the forms of an account ID. */
+private val ACCOUNT_ID = Regex("^(github:\\d+|sid:[a-z0-9]{1,64}|demo:shared)$")
+
+/**
+ * accountIdFromEmail of src/server/authUser.ts: the account ID an address made by accountEmail stands for, or null for
+ * any other address. typle-r's user-create hook takes the new user's id from it, and refuses (throws) when there is none.
+ */
+fun accountIdFromEmail(email: String): String? {
+    if (!email.endsWith("@users.invalid")) return null
+    return email.removeSuffix("@users.invalid").takeIf { ACCOUNT_ID.matches(it) }
+}

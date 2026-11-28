@@ -71,7 +71,7 @@ fun rateLimit(limiter: Limiter, request: Request, nodeEnv: String): Response? {
  * The ipAddress a new session records: getIP of the request's headers, "" when none can be trusted (createSession of the
  * internal adapter), and 127.0.0.1 in development and test.
  */
-private fun sessionAddress(request: Request, settings: LoginSettings): String {
+internal fun sessionAddress(request: Request, settings: LoginSettings): String {
     val ip = clientIp(request.header("X-Forwarded-For"))
     if (ip.isNotEmpty()) return ip
     return if (settings.nodeEnv in setOf("dev", "development", "test")) "127.0.0.1" else ""
@@ -136,7 +136,7 @@ private fun AuthRoutes.signIn(request: Request, user: LoginUser, lifetime: Durat
  * dont_remember cookie is set again and the cache has no Max-Age (60 s); then the cache of the session and its user (which
  * also removes the parts of an older session_data that the request had, as the session store's chunk() does).
  */
-private fun setSessionCookies(request: Request, answer: AuthAnswer, settings: LoginSettings, payload: CachePayload, now: Instant) {
+internal fun setSessionCookies(request: Request, answer: AuthAnswer, settings: LoginSettings, payload: CachePayload, now: Instant) {
     val header = request.header("Cookie")
     val names = AuthCookies.of(settings.secure, settings.cookieCacheSeconds)
     val dontRemember = Account.parseCookies(header ?: "")[names.dontRemember.name]?.let { Sessions.token(it, settings.secret) } != null

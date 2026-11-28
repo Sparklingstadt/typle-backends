@@ -46,7 +46,7 @@ internal class SocialBody(
 /**
  * hasReloginCookie of src/server/sidLogin.ts: whether the Cookie header has typle-sid-relogin, whatever its value.
  */
-private fun hasReloginCookie(request: Request): Boolean =
+internal fun hasReloginCookie(request: Request): Boolean =
     (request.header("Cookie") ?: "").split(';').any { it.trim().startsWith("$SID_RELOGIN_COOKIE=") }
 
 /**
