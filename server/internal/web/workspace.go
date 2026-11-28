@@ -47,7 +47,7 @@ func (s *server) workspace(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *server) readWorkspace(w http.ResponseWriter, r *http.Request) {
-	user, ok := s.signedIn(w, r)
+	user, ok := s.signedIn(w, r, false)
 	if !ok {
 		return
 	}

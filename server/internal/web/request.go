@@ -105,7 +105,7 @@ func (s *server) writeAllowed(w http.ResponseWriter, r *http.Request, write bool
 // account is the handler's to check. A body that cannot be read is reported as reported. Otherwise it answers the
 // request.
 func (s *server) saveRequest(w http.ResponseWriter, r *http.Request, reported, invalid string) (session.Session, map[string]json.RawMessage, bool) {
-	user, ok := s.signedIn(w, r)
+	user, ok := s.signedIn(w, r, false)
 	if !ok {
 		return session.Session{}, nil, false
 	}

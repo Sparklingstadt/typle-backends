@@ -1,7 +1,7 @@
 // Package session reads the login cookie that Better Auth sets in typle-r (src/server/betterAuth.ts): the session
 // token, signed with BETTER_AUTH_SECRET as better-call's signCookieValue signs it. The cookie only names a session; who
-// is signed in, and until when, is the session's row in typle_auth_sessions (store.Store.SessionUser). Only reading is
-// served here: typle-r signs the users in, and Sign is kept for the tests.
+// is signed in, and until when, is the session's row in typle_auth_sessions (store.Store.SessionUser), or for a few
+// minutes the session_data cookie that caches it (cache.go). cookies.go has the cookies' names and attributes.
 package session
 
 import (
