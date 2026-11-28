@@ -51,8 +51,9 @@ class SessionsTest < ActiveSupport::TestCase
   test "the settings need an http(s) URL; the secret is trimmed and DEMO_LOGIN must be exactly 1" do
     assert_equal "http://127.0.0.1:3101", settings("http://127.0.0.1:3101/x").origin
     assert_equal "https://typle.example", settings("HTTPS://Typle.example:443/").origin
-    assert_nil settings("ftp://typle.example")
-    assert_nil settings("")
+    # Without one the settings are still read (as Go's Login is, its BaseURL nil), but not ready: authUnavailable.
+    assert_nil settings("ftp://typle.example").origin
+    assert_not settings("").ready?
     assert_equal "", settings(secret: nil).secret
     assert_equal "", settings(secret: " \n").secret
     assert_equal "a b", settings(secret: " a b\t").secret

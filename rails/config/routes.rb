@@ -12,6 +12,17 @@ Rails.application.routes.draw do
     post "workspace/records", to: "records#create"
     delete "workspace/records", to: "records#destroy"
     match "workspace/records", to: "errors#method_not_allowed", via: :all, defaults: { allow: "POST, DELETE" }
+
+    # Signing out of every device and the demo account's reset (answered 404 until they are written). Only the methods
+    # their route files export are served; HEAD of a GET-only path is a 405 too (Next.js does not answer it with GET).
+    post "account/signout-everywhere", to: "errors#not_found"
+    match "account/signout-everywhere", to: "errors#method_not_allowed", via: :all, defaults: { allow: "POST" }
+    match "demo/reset", to: "errors#method_not_allowed", via: :head, defaults: { allow: "GET" }
+    get "demo/reset", to: "errors#not_found"
+    match "demo/reset", to: "errors#method_not_allowed", via: :all, defaults: { allow: "GET" }
+
+    # Better Auth's paths: Auth::BaseController answers each one typle-r's authPaths does not allow with 404 notFound.
+    match "auth/*path", to: "auth/base#not_found", via: :all, format: false
   end
 
   root to: "errors#not_found", via: :all, defaults: { format: :json }

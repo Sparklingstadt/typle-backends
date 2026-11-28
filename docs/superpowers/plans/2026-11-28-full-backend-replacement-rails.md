@@ -78,8 +78,8 @@ cd rails && TYPLE_TEST_DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:554
 - `LoginSettings` に Go の `Login` と同じ項目を足す（`local_login`・`github`・`sid`・`cron_secret`・`cookie_cache_seconds`・`node_env`）。
 - `config/routes.rb` で `/api/auth/*` を受け、`PathAllowed` で振り分ける。外れたら `404 {"error":"notFound"}`。開けた経路と `/api/account/signout-everywhere`（POST）・`/api/demo/reset`（GET）は、この段階では 404 でよい。405 と `Allow` は Go と同じく効かせる。
 
-- [ ] **Step 1: テストを移す** — Go の `TestPathAllowed`・`TestCookieCacheSeconds`・`TestLocalLoginAllowed`・`TestUnknownAuthPathIsNotFound`・`TestLoginFromEnvProviders`（`config_test.go`・`paths_test.go`・`local_test.go`）
-- [ ] **Step 2: 落ちることを確かめる** → **Step 3: 実装** → **Step 4: 全部のテスト** → **Step 5: Commit** — `Rails の設定に typle-r のログインの環境変数を足し、/api/auth の開ける経路を決める`
+- [x] **Step 1: テストを移す** — Go の `TestPathAllowed`・`TestCookieCacheSeconds`・`TestLocalLoginAllowed`・`TestUnknownAuthPathIsNotFound`・`TestLoginFromEnvProviders`（`config_test.go`・`paths_test.go`・`local_test.go`）
+- [x] **Step 2: 落ちることを確かめる** → **Step 3: 実装** → **Step 4: 全部のテスト** → **Step 5: Commit** — `Rails の設定に typle-r のログインの環境変数を足し、/api/auth の開ける経路を決める`
 
 ### Task 2: `session_data`（Cookie のキャッシュ）と Cookie の書式
 

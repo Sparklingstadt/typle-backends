@@ -5,6 +5,8 @@ class ApplicationController < ActionController::API
   BOM = "\xEF\xBB\xBF".b.freeze
   # The shared demo account's ID (src/server/demoLogin.ts).
   DEMO_ACCOUNT_ID = "demo:shared"
+  # The login settings by the values of the variables they are read from (login_settings), shared by every controller.
+  SETTINGS = Concurrent::Map.new
 
   wrap_parameters false
 
@@ -27,18 +29,15 @@ class ApplicationController < ActionController::API
     reply(status, { "error" => key })
   end
 
-  # The login settings of AUTH_URL, BETTER_AUTH_SECRET and DEMO_LOGIN, read once for each set of values.
+  # The login settings (Typle::LoginSettings), read once for each set of values of the variables they read.
   def login_settings
-    @login_settings ||= begin
-      key = [ENV["AUTH_URL"], ENV["BETTER_AUTH_SECRET"], ENV["DEMO_LOGIN"]]
-      (self.class.settings_cache[key] ||= [Typle::LoginSettings.read]).first
+    @login_settings ||= SETTINGS.compute_if_absent(ENV.values_at(*Typle::LoginSettings::ENV_KEYS)) do
+      Typle::LoginSettings.read
     end
   end
 
-  def self.settings_cache = @settings_cache ||= Concurrent::Map.new
-
   def require_login_settings
-    refuse(503, "authUnavailable") if login_settings.nil?
+    refuse(503, "authUnavailable") unless login_settings.ready?
   end
 
   # A write comes from the app's own pages (its Origin) and declares a JSON body.
