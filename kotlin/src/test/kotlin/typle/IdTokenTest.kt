@@ -97,6 +97,13 @@ class IdTokenTest {
     private fun verify(token: String, keys: Jwks, algs: List<String> = emptyList()) =
         IdTokens.verify(token, keys, "https://id.example", "client", "n", now, algs)
 
+    // An ES256 token whose signature is DER (SHA256withECDSA), not the raw r||s of JWS (P1363).
+    private fun derSigned(header: Map<String, Any?>): String {
+        val input = Jwt.b64(JsonWriter.stringify(header).toByteArray()) + "." + Jwt.b64(JsonWriter.stringify(claims()).toByteArray())
+        val signature = Signature.getInstance("SHA256withECDSA").run { initSign(ec.private); update(input.toByteArray()); sign() }
+        return input + "." + Jwt.b64(signature)
+    }
+
     private fun es(header: Map<String, Any?>, claims: Map<String, Any?>) = Jwt.sign(ec, header, claims)
 
     @Test
@@ -141,6 +148,7 @@ class IdTokenTest {
             "no iat" to Triple(es(kid, claims(mapOf("iat" to null))), keys, emptyList()),
             "no exp" to Triple(es(kid, claims(mapOf("exp" to null))), keys, emptyList()),
             "iat not a number" to Triple(es(kid, claims(mapOf("iat" to "now"))), keys, emptyList()),
+            "DER-encoded ES256 signature" to Triple(derSigned(kid), keys, emptyList()),
             "not a JWT" to Triple("a.b", keys, emptyList()),
             "payload no JSON object" to Triple(signed.substringBefore('.') + "." + Jwt.b64("[1]".toByteArray()) + ".x", keys, emptyList()),
             // Beyond Go's cases: key_ops without verify, a key field of the wrong type, an RSA key under 2048 bits.

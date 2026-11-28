@@ -234,14 +234,14 @@ object RemoteKeys {
      * jose's fetchJwks: a GET of the key set (Accept: application/json, application/jwk-set+json) that must be answered
      * 200, without following a redirect, within 5 s, with a key set (IOException otherwise).
      */
-    fun fetch(client: HttpClient, at: String): Jwks {
+    fun fetch(client: HttpClient, at: String, timeout: Duration = TIMEOUT): Jwks {
         val request = try {
-            HttpRequest.newBuilder(URI(at)).timeout(TIMEOUT).GET()
+            HttpRequest.newBuilder(URI(at)).timeout(timeout).GET()
                 .header("Accept", "application/json, application/jwk-set+json").header("User-Agent", "jose/v6.2.18").build()
         } catch (error: Exception) {
             throw ProviderUnreachable("auth: $at is no URL", error)
         }
-        val (status, _, text) = ProviderFetch.send(client, request, TIMEOUT, refuseRedirects = false)
+        val (status, _, text) = ProviderFetch.send(client, request, timeout, refuseRedirects = false)
         if (status != 200) throw IOException("auth: expected 200 OK from the JSON Web Key Set HTTP response")
         return IdTokens.parseJwks(text)
     }
