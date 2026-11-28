@@ -1,5 +1,9 @@
 package typle.server
 
+import typle.auth.GitHubEndpoints
+import typle.auth.OAuthClient
+import typle.auth.SIDConfig
+import typle.auth.cookieCacheSeconds
 import java.io.ByteArrayOutputStream
 import java.net.URI
 import java.security.MessageDigest
@@ -13,10 +17,30 @@ import javax.crypto.spec.SecretKeySpec
 // (Account.databaseSessions). Only reading is served here: typle-r signs the users in, and sign is kept for the tests.
 
 /**
- * The login settings these endpoints need: the app's origin (AUTH_URL) and whether it is https, BETTER_AUTH_SECRET
- * (empty when it is not set) and whether the shared demo account's login is on (DEMO_LOGIN is exactly 1).
+ * The login settings (Login of server/internal/web/config.go): the app's origin (AUTH_URL) and whether it is https,
+ * BETTER_AUTH_SECRET (empty when it is not set), whether the shared demo account's login is on (DEMO_LOGIN is exactly 1),
+ * and the rest of what the /api/auth logins read from the environment.
  */
-class LoginSettings(val origin: String, val secret: String, val demoLogin: Boolean, val secure: Boolean) {
+class LoginSettings(
+    val origin: String,
+    val secret: String,
+    val demoLogin: Boolean,
+    val secure: Boolean,
+    /** Whether the made-up login for development on this machine is on (localLoginAllowed). */
+    val localLogin: Boolean = false,
+    /** The GitHub login's client: null unless AUTH_GITHUB_ID and AUTH_GITHUB_SECRET are both set. */
+    val github: OAuthClient? = null,
+    /** The Sparklingstadt ID login: null unless AUTH_SID_ISSUER, AUTH_SID_ID and AUTH_SID_SECRET are all set. */
+    val sid: SIDConfig? = null,
+    /** CRON_SECRET, with which Vercel Cron calls /api/demo/reset. */
+    val cronSecret: String = "",
+    /** COOKIE_CACHE_SECONDS read by cookieCacheSeconds. */
+    val cookieCacheSeconds: Int = 300,
+    /** NODE_ENV: Better Auth limits the rate of /api/auth requests only when it is "production". */
+    val nodeEnv: String = "",
+    /** The URLs of the GitHub login, replaced by the tests. */
+    val githubEndpoints: GitHubEndpoints = GitHubEndpoints.DEFAULT,
+) {
     companion object {
         /**
          * readLoginSettings: null when AUTH_URL is not an http(s) URL with a host, which the routes answer with 503
@@ -25,7 +49,46 @@ class LoginSettings(val origin: String, val secret: String, val demoLogin: Boole
          */
         fun read(env: Map<String, String>): LoginSettings? {
             val base = WhatwgUrl.origin(env["AUTH_URL"] ?: "") ?: return null
-            return LoginSettings(base.first, (env["BETTER_AUTH_SECRET"] ?: "").trim(), env["DEMO_LOGIN"] == "1", base.second)
+            fun get(name: String) = env[name] ?: ""
+            val github = if (get("AUTH_GITHUB_ID") != "" && get("AUTH_GITHUB_SECRET") != "") OAuthClient(get("AUTH_GITHUB_ID"), get("AUTH_GITHUB_SECRET")) else null
+            val sid = if (get("AUTH_SID_ISSUER") != "" && get("AUTH_SID_ID") != "" && get("AUTH_SID_SECRET") != "") {
+                SIDConfig(get("AUTH_SID_ISSUER"), get("AUTH_SID_ID"), get("AUTH_SID_SECRET"))
+            } else null
+            return LoginSettings(
+                origin = base.first,
+                secret = get("BETTER_AUTH_SECRET").trim(),
+                demoLogin = env["DEMO_LOGIN"] == "1",
+                secure = base.second,
+                localLogin = localLoginAllowed(env, base.first),
+                github = github,
+                sid = sid,
+                cronSecret = get("CRON_SECRET"),
+                cookieCacheSeconds = cookieCacheSeconds(get("COOKIE_CACHE_SECONDS")),
+                nodeEnv = get("NODE_ENV"),
+            )
+        }
+
+        /**
+         * Whether the local login may be on, as localLoginAllowed of src/server/settings.ts with readLoginSettings's
+         * VERCEL check: LOCAL_DEVELOPMENT_LOGIN is 1, this is not Vercel, and origin is plain http to this machine
+         * (localhost, 127.0.0.1 or [::1]) or to a private IPv4 address that LOCAL_DEVELOPMENT_LAN_HOST names exactly.
+         */
+        fun localLoginAllowed(env: Map<String, String>, origin: String?): Boolean {
+            if (origin == null || env["VERCEL"] == "1" || env["LOCAL_DEVELOPMENT_LOGIN"] != "1") return false
+            val uri = try { URI(origin) } catch (_: Exception) { return false }
+            if (uri.scheme != "http") return false
+            val host = (uri.host ?: return false).lowercase().removePrefix("[").removeSuffix("]")
+            if (host == "localhost" || host == "127.0.0.1" || host == "::1") return true
+            val octets = host.split('.')
+            if (octets.size != 4) return false
+            val n = IntArray(4)
+            for ((i, octet) in octets.withIndex()) {
+                if (octet.isEmpty() || octet.length > 3 || (octet.length > 1 && octet[0] == '0') || octet.any { it !in '0'..'9' }) return false
+                n[i] = octet.toInt()
+                if (n[i] > 255) return false
+            }
+            val private = n[0] == 10 || (n[0] == 172 && n[1] in 16..31) || (n[0] == 192 && n[1] == 168)
+            return private && env["LOCAL_DEVELOPMENT_LAN_HOST"] == host
         }
     }
 
