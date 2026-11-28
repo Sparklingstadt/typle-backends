@@ -23,3 +23,11 @@ fun reloginSetCookie(secure: Boolean): String = setCookie(reloginCookie(secure, 
 
 /** The Set-Cookie value that removes it (Max-Age=0), as the Sparklingstadt ID callback hook sets it. */
 fun reloginExpire(secure: Boolean): String = setCookie(reloginCookie(secure, 0), "")
+
+/**
+ * The relogin cookie withSidRelogin (src/server/sidLogin.ts) appends to the answer of POST /api/account/signout-everywhere
+ * once it went through: the attributes in that function's own order (Path, HttpOnly, SameSite, Secure, Max-Age), not the
+ * order of the cookie the sign-out hook of Better Auth sets (reloginSetCookie).
+ */
+fun reloginAfterSignOutEverywhere(secure: Boolean): String =
+    "$SID_RELOGIN_COOKIE=1; Path=/; HttpOnly; SameSite=Lax${if (secure) "; Secure" else ""}; Max-Age=$RELOGIN_MAX_AGE"

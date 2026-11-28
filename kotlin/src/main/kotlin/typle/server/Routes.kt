@@ -17,8 +17,13 @@ class Backend(
     private val now: () -> Instant = Instant::now,
     /** Where a failure of /api/auth is told, with the operation that failed (such as "auth.get-session"). */
     private val report: (Request, Throwable, String) -> Unit = Report::failure,
-    /** Called once when the demo login makes the demo user; Task 6 wires it to the demo reset. */
+    /** Called once when the demo login makes the demo user: the demo account gets its sample (fromEnv wires the demo reset). */
     private val demoCreated: (() -> Unit)? = null,
+    /** The workspaces the demo reset writes: the database's, replaced by the tests. */
+    private val workspaces: () -> WorkspaceStore? = { open()?.let(::DatabaseWorkspaceStore) },
+    /** CRON_SECRET and DEMO_LOGIN, which /api/demo/reset reads from the environment, whether or not AUTH_URL is valid. */
+    private val cronSecret: () -> String = { settings()?.cronSecret ?: "" },
+    private val demoLogin: () -> Boolean = { settings()?.demoLogin ?: false },
 ) {
     companion object {
         const val BACKEND_HEADER = "x-typle-backend"
@@ -35,7 +40,12 @@ class Backend(
         fun fromEnv(env: Map<String, String>): Backend {
             val database by lazy { Database.fromEnv(env) }
             val login = LoginSettings.read(env)
-            return Backend(env["TYPLE_BACKEND_COMPARE"] == "1", { database }, { login })
+            return Backend(
+                env["TYPLE_BACKEND_COMPARE"] == "1", { database }, { login },
+                // The demo login puts the sample in the account it makes (resetDemoWorkspace of src/server/demoReset.ts).
+                demoCreated = { database?.let { DemoReset.reset(DatabaseAuthStore(it), DatabaseWorkspaceStore(it), Instant.now()) } },
+                cronSecret = { env["CRON_SECRET"] ?: "" }, demoLogin = { env["DEMO_LOGIN"] == "1" },
+            )
         }
     }
 
@@ -78,13 +88,12 @@ class Backend(
                 "POST", "DELETE" -> Workspace.answerRecords(request, open, settings)
                 else -> Answers.methodNotAllowed(listOf("POST", "DELETE"))
             }
-            // The routes of typle-r's account and demo pages: their handlers are added later, their methods answer now.
             "/api/account/signout-everywhere" -> when (request.method) {
-                "POST" -> notFound()
+                "POST" -> AccountApi.signOutEverywhere(request, settings(), authStore(), now(), report)
                 else -> Answers.methodNotAllowed(listOf("POST"))
             }
             "/api/demo/reset" -> when (request.method) {
-                "GET" -> notFound()
+                "GET" -> DemoReset.answer(request, cronSecret(), demoLogin(), authStore, workspaces, now(), report)
                 else -> Answers.methodNotAllowed(listOf("GET"))
             }
             else -> notFound()

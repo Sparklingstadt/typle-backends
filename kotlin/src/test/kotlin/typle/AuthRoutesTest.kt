@@ -56,8 +56,8 @@ open class RowStore : AuthStore {
         sessions.remove(token)
     }
 
-    override fun deleteUserSessions(userId: String) = fail("not used")
-    override fun deleteEndedSessions(userId: String, now: Instant) = fail("not used")
+    override fun deleteUserSessions(userId: String): Unit = fail("not used")
+    override fun deleteEndedSessions(userId: String, now: Instant): Unit = fail("not used")
     override fun createSession(userId: String, expiresAt: Instant, ip: String, userAgent: String): SessionRow = fail("not used")
     override fun findUser(id: String): UserRow? = fail("not used")
     override fun createUser(user: UserRow): UserRow = fail("not used")
