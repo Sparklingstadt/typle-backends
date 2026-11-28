@@ -34,6 +34,10 @@ type Store interface {
 type AuthStore interface {
 	FindSession(ctx context.Context, token string) (session.SessionRow, session.UserRow, bool, error)
 	DeleteSession(ctx context.Context, token string) error
+	// DeleteUserSessions signs a user out of every device; DeleteEndedSessions clears a user's ended sessions
+	// (store.Store.DeleteUserSessions and DeleteEndedSessions).
+	DeleteUserSessions(ctx context.Context, userID string) error
+	DeleteEndedSessions(ctx context.Context, userID string, now time.Time) error
 	// The logins make the user the first time, and a session each time (store.Store.FindUser, CreateUser, CreateSession).
 	FindUser(ctx context.Context, id string) (session.UserRow, bool, error)
 	CreateUser(ctx context.Context, user session.UserRow) (session.UserRow, error)
@@ -146,9 +150,10 @@ func New(c Config) http.Handler {
 			s.health(w, r)
 		case "/api/workspace":
 			s.workspace(w, r)
-		case "/api/account/signout-everywhere", "/api/demo/reset":
-			// Filled by later tasks.
-			refuse(w, http.StatusNotFound, "notFound")
+		case "/api/account/signout-everywhere":
+			s.signOutEverywhere(w, r)
+		case "/api/demo/reset":
+			s.demoReset(w, r)
 		default:
 			s.records(w, r)
 		}

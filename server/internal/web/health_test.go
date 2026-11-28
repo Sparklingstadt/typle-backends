@@ -44,6 +44,10 @@ func (f fakeStore) FindSession(context.Context, string) (session.SessionRow, ses
 
 func (f fakeStore) DeleteSession(context.Context, string) error { return f.err }
 
+func (f fakeStore) DeleteUserSessions(context.Context, string) error { return f.err }
+
+func (f fakeStore) DeleteEndedSessions(context.Context, string, time.Time) error { return f.err }
+
 func (f fakeStore) CreateSession(context.Context, string, time.Time, string, string) (session.SessionRow, error) {
 	return session.SessionRow{}, f.err
 }

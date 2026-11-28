@@ -11,6 +11,7 @@ import (
 	"strings"
 	"sync"
 	"sync/atomic"
+	"time"
 
 	"github.com/sparklingstadt/typle-backends/server/internal/store"
 	"github.com/sparklingstadt/typle-backends/server/internal/web"
@@ -115,7 +116,7 @@ func (b *Backend) handler() http.Handler {
 	source := b.database()
 	handler := web.New(web.Config{Store: source, Secret: login.Secret, BaseURL: login.BaseURL, DemoLogin: login.DemoLogin,
 		LocalLogin: login.LocalLogin, GitHub: login.GitHub, SID: login.SID, CronSecret: login.CronSecret, CookieCacheSeconds: login.CookieCacheSeconds,
-		NodeEnv: login.NodeEnv})
+		NodeEnv: login.NodeEnv, DemoCreated: demoCreated(source)})
 	if login.BaseURL != nil && login.Secret != "" && source != nil {
 		b.ready.CompareAndSwap(nil, &handler)
 		return *b.ready.Load()
@@ -145,4 +146,16 @@ func (b *Backend) database() web.Store {
 	}
 	b.source = source
 	return source
+}
+
+// demoCreated is what the demo login does when it makes the demo user, as betterAuth.ts passes resetDemoWorkspace to
+// demoLogin: the demo account gets its sample without waiting for the day's reset. nil without a database.
+func demoCreated(source web.Store) func(context.Context) error {
+	if source == nil {
+		return nil
+	}
+	return func(ctx context.Context) error {
+		_, err := web.ResetDemo(ctx, source, time.Now())
+		return err
+	}
 }

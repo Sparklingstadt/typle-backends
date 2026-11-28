@@ -75,6 +75,13 @@ func (s *Store) DeleteUserSessions(ctx context.Context, userID string) error {
 	return err
 }
 
+// DeleteEndedSessions deletes the sessions of userID that ended before now (resetDemoWorkspace in src/server/demoReset.ts:
+// Better Auth deletes an ended session only when it is read again).
+func (s *Store) DeleteEndedSessions(ctx context.Context, userID string, now time.Time) error {
+	_, err := s.pool.Exec(ctx, `DELETE FROM typle_auth_sessions WHERE user_id = $1 AND expires_at < $2`, userID, now)
+	return err
+}
+
 // CreateSession is createSession of the internal adapter: a row for userID ending at expiresAt, with an id and a token
 // of 32 letters and digits each (generateId), made now, and the caller's address and user agent as they are (Better
 // Auth writes "" for those it does not know).

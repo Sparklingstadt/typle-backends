@@ -76,6 +76,25 @@ func TestUserAndSessionRows(t *testing.T) {
 		t.Fatalf("deleting a session twice = %v", err)
 	}
 
+	// Ended sessions of a user go, and only those: the live one and other users' stay.
+	live, err := s.CreateSession(ctx, id, time.Now().Add(time.Hour), "", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	ended, err := s.CreateSession(ctx, id, time.Now().Add(-time.Hour), "", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := s.DeleteEndedSessions(ctx, id, time.Now()); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, ok, _ := s.FindSession(ctx, ended.Token); ok {
+		t.Fatal("an ended session is still found")
+	}
+	if _, _, ok, _ := s.FindSession(ctx, live.Token); !ok {
+		t.Fatal("a live session was deleted")
+	}
+
 	if err := s.DeleteUserSessions(ctx, id); err != nil {
 		t.Fatal(err)
 	}

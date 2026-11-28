@@ -26,7 +26,9 @@ func (fakeStore) SessionUser(context.Context, string, time.Time) (session.Sessio
 func (fakeStore) FindSession(context.Context, string) (session.SessionRow, session.UserRow, bool, error) {
 	return session.SessionRow{}, session.UserRow{}, false, nil
 }
-func (fakeStore) DeleteSession(context.Context, string) error { return nil }
+func (fakeStore) DeleteSession(context.Context, string) error                  { return nil }
+func (fakeStore) DeleteUserSessions(context.Context, string) error             { return nil }
+func (fakeStore) DeleteEndedSessions(context.Context, string, time.Time) error { return nil }
 func (fakeStore) CreateSession(context.Context, string, time.Time, string, string) (session.SessionRow, error) {
 	return session.SessionRow{}, nil
 }

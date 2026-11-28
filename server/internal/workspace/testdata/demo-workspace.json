@@ -1,0 +1,416 @@
+{
+  "now": "2026-11-25T03:00:00Z",
+  "lists": [
+    {
+      "id": "demo-git",
+      "name": "よく使う Git コマンド",
+      "createdAt": "2026-11-15T15:00:00.000Z",
+      "words": [
+        {
+          "input": "git status",
+          "display": "git status",
+          "annotation": "作業ツリーの状態を見る"
+        },
+        {
+          "input": "git add -p",
+          "display": "git add -p",
+          "annotation": "変更を少しずつステージする"
+        },
+        {
+          "input": "git commit --amend",
+          "display": "git commit --amend",
+          "annotation": "直前のコミットを直す"
+        },
+        {
+          "input": "git switch -c",
+          "display": "git switch -c",
+          "annotation": "新しいブランチを作って移る"
+        },
+        {
+          "input": "git log --oneline",
+          "display": "git log --oneline",
+          "annotation": "履歴を1行ずつ見る"
+        },
+        {
+          "input": "git rebase -i",
+          "display": "git rebase -i",
+          "annotation": "コミットを並べ替える・まとめる"
+        },
+        {
+          "input": "git stash",
+          "display": "git stash",
+          "annotation": "変更を一時的に退避する"
+        }
+      ],
+      "records": [
+        {
+          "id": "demo-git-1",
+          "time": 42.8,
+          "accuracy": 91.4,
+          "mistakes": 2,
+          "wordCount": 7,
+          "date": "2026-11-20T12:00:00.000Z",
+          "device": {
+            "id": "demo-device",
+            "name": "MacBook",
+            "layout": "US"
+          },
+          "missed": [
+            {
+              "word": "git rebase -i",
+              "count": 1
+            },
+            {
+              "word": "git commit --amend",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "id": "demo-git-2",
+          "time": 38.1,
+          "accuracy": 94.2,
+          "mistakes": 1,
+          "wordCount": 7,
+          "date": "2026-11-22T12:00:00.000Z",
+          "device": {
+            "id": "demo-device",
+            "name": "MacBook",
+            "layout": "US"
+          },
+          "missed": [
+            {
+              "word": "git rebase -i",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "id": "demo-git-3",
+          "time": 33.5,
+          "accuracy": 97.1,
+          "mistakes": 1,
+          "wordCount": 7,
+          "date": "2026-11-22T21:40:00.000Z",
+          "device": {
+            "id": "demo-device",
+            "name": "MacBook",
+            "layout": "US"
+          },
+          "missed": [
+            {
+              "word": "git add -p",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "id": "demo-git-4",
+          "time": 31.9,
+          "accuracy": 97.6,
+          "mistakes": 1,
+          "wordCount": 7,
+          "date": "2026-11-23T11:00:00.000Z",
+          "device": {
+            "id": "demo-device",
+            "name": "MacBook",
+            "layout": "US"
+          },
+          "missed": [
+            {
+              "word": "git rebase -i",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "id": "demo-git-5",
+          "time": 29.4,
+          "accuracy": 100,
+          "mistakes": 0,
+          "wordCount": 7,
+          "date": "2026-11-24T00:20:00.000Z",
+          "device": {
+            "id": "demo-device",
+            "name": "MacBook",
+            "layout": "US"
+          }
+        },
+        {
+          "id": "demo-git-6",
+          "time": 27.6,
+          "accuracy": 100,
+          "mistakes": 0,
+          "wordCount": 7,
+          "date": "2026-11-24T13:40:00.000Z",
+          "device": {
+            "id": "demo-device",
+            "name": "MacBook",
+            "layout": "US"
+          }
+        }
+      ],
+      "packId": "pack-demo-git"
+    },
+    {
+      "id": "demo-words",
+      "name": "ITの英単語",
+      "createdAt": "2026-11-15T15:00:00.000Z",
+      "words": [
+        {
+          "input": "deploy",
+          "display": "deploy",
+          "annotation": "配置する・公開する"
+        },
+        {
+          "input": "deprecate",
+          "display": "deprecate",
+          "annotation": "非推奨にする"
+        },
+        {
+          "input": "idempotent",
+          "display": "idempotent",
+          "annotation": "何度実行しても同じ結果になる"
+        },
+        {
+          "input": "latency",
+          "display": "latency",
+          "annotation": "遅延"
+        },
+        {
+          "input": "throughput",
+          "display": "throughput",
+          "annotation": "処理量"
+        },
+        {
+          "input": "fallback",
+          "display": "fallback",
+          "annotation": "代わりの手段"
+        }
+      ],
+      "records": [
+        {
+          "id": "demo-words-1",
+          "time": 35.2,
+          "accuracy": 88.9,
+          "mistakes": 2,
+          "wordCount": 6,
+          "date": "2026-11-21T12:00:00.000Z",
+          "device": {
+            "id": "demo-device",
+            "name": "MacBook",
+            "layout": "US"
+          },
+          "missed": [
+            {
+              "word": "idempotent",
+              "count": 1
+            },
+            {
+              "word": "throughput",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "id": "demo-words-2",
+          "time": 30.7,
+          "accuracy": 93.8,
+          "mistakes": 1,
+          "wordCount": 6,
+          "date": "2026-11-23T04:20:00.000Z",
+          "device": {
+            "id": "demo-device",
+            "name": "MacBook",
+            "layout": "US"
+          },
+          "missed": [
+            {
+              "word": "idempotent",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "id": "demo-words-3",
+          "time": 28.3,
+          "accuracy": 95.5,
+          "mistakes": 1,
+          "wordCount": 6,
+          "date": "2026-11-23T17:40:00.000Z",
+          "device": {
+            "id": "demo-device",
+            "name": "MacBook",
+            "layout": "US"
+          },
+          "missed": [
+            {
+              "word": "deprecate",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "id": "demo-words-4",
+          "time": 26.1,
+          "accuracy": 97,
+          "mistakes": 1,
+          "wordCount": 6,
+          "date": "2026-11-24T07:00:00.000Z",
+          "device": {
+            "id": "demo-device",
+            "name": "MacBook",
+            "layout": "US"
+          },
+          "missed": [
+            {
+              "word": "idempotent",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "id": "demo-words-5",
+          "time": 24.8,
+          "accuracy": 100,
+          "mistakes": 0,
+          "wordCount": 6,
+          "date": "2026-11-24T20:20:00.000Z",
+          "device": {
+            "id": "demo-device",
+            "name": "MacBook",
+            "layout": "US"
+          }
+        }
+      ],
+      "packId": "pack-demo-words"
+    },
+    {
+      "id": "demo-pack-0b27f311-38aa-40aa-9c29-ea17e374e1fe-1",
+      "name": "Linuxコマンド：基本",
+      "packId": "demo-pack-0b27f311-38aa-40aa-9c29-ea17e374e1fe",
+      "words": [],
+      "records": [],
+      "createdAt": "2026-11-25T03:00:00.000Z",
+      "origin": {
+        "listId": "0b27f311-38aa-40aa-9c29-ea17e374e1fe"
+      }
+    },
+    {
+      "id": "demo-pack-english-basic-words-1",
+      "name": "英語（基礎単語）",
+      "packId": "demo-pack-english-basic-words",
+      "words": [],
+      "records": [],
+      "createdAt": "2026-11-25T03:00:00.000Z",
+      "origin": {
+        "listId": "english-basic-words"
+      },
+      "levels": [
+        "基礎単語"
+      ]
+    },
+    {
+      "id": "demo-pack-english-basic-words-2",
+      "name": "英語（基礎構文）",
+      "packId": "demo-pack-english-basic-words",
+      "words": [],
+      "records": [],
+      "createdAt": "2026-11-25T03:00:00.000Z",
+      "origin": {
+        "listId": "english-basic-syntax"
+      },
+      "levels": [
+        "基礎構文"
+      ]
+    },
+    {
+      "id": "demo-pack-english-basic-words-3",
+      "name": "英語（中級単語）",
+      "packId": "demo-pack-english-basic-words",
+      "words": [],
+      "records": [],
+      "createdAt": "2026-11-25T03:00:00.000Z",
+      "origin": {
+        "listId": "english-intermediate-words"
+      },
+      "levels": [
+        "中級単語"
+      ]
+    },
+    {
+      "id": "demo-pack-english-basic-words-4",
+      "name": "英語（中級構文）",
+      "packId": "demo-pack-english-basic-words",
+      "words": [],
+      "records": [],
+      "createdAt": "2026-11-25T03:00:00.000Z",
+      "origin": {
+        "listId": "english-intermediate-syntax"
+      },
+      "levels": [
+        "中級構文"
+      ]
+    }
+  ],
+  "packs": [
+    {
+      "id": "pack-demo-git",
+      "name": "Git",
+      "category": "プログラミング",
+      "tags": [
+        "Git"
+      ],
+      "createdAt": "2026-11-15T15:00:00.000Z"
+    },
+    {
+      "id": "pack-demo-words",
+      "name": "英単語",
+      "category": "語学",
+      "tags": [
+        "英語"
+      ],
+      "createdAt": "2026-11-15T15:00:00.000Z"
+    },
+    {
+      "id": "demo-pack-0b27f311-38aa-40aa-9c29-ea17e374e1fe",
+      "name": "Linuxコマンド：基本",
+      "origin": {
+        "catalogId": "pack-0b27f311-38aa-40aa-9c29-ea17e374e1fe",
+        "version": 1,
+        "followed": true
+      },
+      "createdAt": "2026-11-25T03:00:00.000Z",
+      "category": "プログラミング",
+      "tags": [
+        "Linux",
+        "シェル"
+      ]
+    },
+    {
+      "id": "demo-pack-english-basic-words",
+      "name": "英語：基礎・中級",
+      "origin": {
+        "catalogId": "pack-english-basic-words",
+        "version": 1,
+        "followed": true
+      },
+      "createdAt": "2026-11-25T03:00:00.000Z",
+      "category": "語学",
+      "tags": [
+        "英語"
+      ]
+    }
+  ],
+  "devices": [
+    {
+      "id": "demo-device",
+      "name": "MacBook",
+      "layout": "US"
+    }
+  ],
+  "interests": [
+    "programming/linux",
+    "language/en"
+  ]
+}
