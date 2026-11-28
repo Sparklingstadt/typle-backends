@@ -56,7 +56,7 @@ func TestLoginFromEnvReadsNodeEnv(t *testing.T) {
 
 func TestUnknownAuthPathIsNotFound(t *testing.T) {
 	h := New(Config{BaseURL: &url.URL{Scheme: "http", Host: "localhost:3000"}})
-	for _, c := range [][2]string{{"GET", "/api/auth/list-sessions"}, {"POST", "/api/auth/sign-in/local"}, {"GET", "/api/auth/callback/github"}} {
+	for _, c := range [][2]string{{"GET", "/api/auth/list-sessions"}, {"POST", "/api/auth/sign-in/local"}, {"POST", "/api/auth/callback/github"}} {
 		w := httptest.NewRecorder()
 		h.ServeHTTP(w, httptest.NewRequest(c[0], c[1], nil))
 		if w.Code != http.StatusNotFound || w.Body.String() != "{\"error\":\"notFound\"}\n" {

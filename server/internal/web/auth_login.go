@@ -136,25 +136,11 @@ func (s *server) signIn(w http.ResponseWriter, r *http.Request, user auth.User, 
 		return
 	}
 
-	// setSessionCookie: the token cookie lasts as the login does, unless the browser was not to remember (dont_remember),
-	// when it ends with the browser, the dont_remember cookie is set again and the cache has no Max-Age (60 s).
-	tokenCookie, dataCookie, dontCookie := session.Cookies(s.secure(), s.config.CookieCacheSeconds)
-	_, dontRemember := s.signedCookie(r, dontCookie.Name)
-	cacheAge := time.Duration(s.config.CookieCacheSeconds) * time.Second
-	if dontRemember {
-		tokenCookie.MaxAge, dataCookie.MaxAge, cacheAge = nil, nil, 0
-	}
 	var answer authAnswer
-	answer.set(session.SetCookie(tokenCookie, session.Sign(started.Token, s.config.Secret)))
-	if dontRemember {
-		answer.set(session.SetCookie(dontCookie, session.Sign("true", s.config.Secret)))
-	}
-	cache, err := session.EncodeCache(session.CachePayload{Session: started, User: row}, s.config.Secret, cacheAge, now)
-	if err != nil {
+	if err := s.setSessionCookies(r, &answer, started, row, now); err != nil {
 		failed(err)
 		return
 	}
-	answer.set(session.SetCookie(dataCookie, cache))
 
 	image := ""
 	if row.Image != nil {
@@ -169,4 +155,27 @@ func (s *server) signIn(w http.ResponseWriter, r *http.Request, user auth.User, 
 		Image string `json:"image"`
 	}{row.ID, row.Name, image}})
 	answer.write(w, http.StatusOK, strings.TrimSuffix(body.String(), "\n"))
+}
+
+// setSessionCookies sets the cookies of a session that was just made, as setSessionCookie (better-auth/dist/cookies)
+// does: the signed token, lasting as the login does unless the browser was not to remember (dont_remember), when it
+// ends with the browser, the dont_remember cookie is set again and the cache has no Max-Age (60 s); then the cache of
+// the session and its user.
+func (s *server) setSessionCookies(r *http.Request, answer *authAnswer, started session.SessionRow, user session.UserRow, now time.Time) error {
+	tokenCookie, dataCookie, dontCookie := session.Cookies(s.secure(), s.config.CookieCacheSeconds)
+	_, dontRemember := s.signedCookie(r, dontCookie.Name)
+	cacheAge := time.Duration(s.config.CookieCacheSeconds) * time.Second
+	if dontRemember {
+		tokenCookie.MaxAge, dataCookie.MaxAge, cacheAge = nil, nil, 0
+	}
+	answer.set(session.SetCookie(tokenCookie, session.Sign(started.Token, s.config.Secret)))
+	if dontRemember {
+		answer.set(session.SetCookie(dontCookie, session.Sign("true", s.config.Secret)))
+	}
+	cache, err := session.EncodeCache(session.CachePayload{Session: started, User: user}, s.config.Secret, cacheAge, now)
+	if err != nil {
+		return err
+	}
+	answer.set(session.SetCookie(dataCookie, cache))
+	return nil
 }

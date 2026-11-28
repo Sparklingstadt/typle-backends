@@ -30,7 +30,7 @@ type Store interface {
 }
 
 // AuthStore is the rows of Better Auth's internal adapter that /api/auth reads, writes and deletes (store.Store's
-// FindSession, DeleteSession, FindUser, CreateUser and CreateSession).
+// sessions, users, verifications and accounts).
 type AuthStore interface {
 	FindSession(ctx context.Context, token string) (session.SessionRow, session.UserRow, bool, error)
 	DeleteSession(ctx context.Context, token string) error
@@ -43,9 +43,18 @@ type AuthStore interface {
 	CreateUser(ctx context.Context, user session.UserRow) (session.UserRow, error)
 	CreateSession(ctx context.Context, userID string, expiresAt time.Time, ip, userAgent string) (session.SessionRow, error)
 	// A GitHub or Sparklingstadt ID login keeps its OAuth state in a verification row while the browser is at the
-	// provider, and its callback takes it back (store.Store.CreateVerification and TakeVerification).
+	// provider, and its callback reads it back and deletes it (store.Store.CreateVerification, FindVerification and
+	// DeleteVerification).
 	CreateVerification(ctx context.Context, identifier, value string, expiresAt time.Time) error
-	TakeVerification(ctx context.Context, identifier string) (value string, ok bool, err error)
+	FindVerification(ctx context.Context, identifier string) (value string, ok bool, err error)
+	DeleteVerification(ctx context.Context, identifier string) error
+	// The callback finds the user of the provider account, or makes both, and copies the provider's name and image onto
+	// the user (store.Store.FindAccount, FindUserByEmail, CreateOAuthUser, UpdateAccountOnSignIn, UpdateUserProfile).
+	FindAccount(ctx context.Context, providerID, accountID string) (userID string, ok bool, err error)
+	FindUserByEmail(ctx context.Context, email string) (bool, error)
+	CreateOAuthUser(ctx context.Context, user session.UserRow, providerID, accountID, scope string) (session.UserRow, error)
+	UpdateAccountOnSignIn(ctx context.Context, providerID, accountID string) error
+	UpdateUserProfile(ctx context.Context, userID, name string, image *string) error
 }
 
 // SessionSource reads the user of a Better Auth session by its token (store.Store.SessionUser).
@@ -75,8 +84,8 @@ type Config struct {
 	CronSecret         string
 	CookieCacheSeconds int
 	GitHubEndpoints    auth.GitHubEndpoints
-	// HTTPClient makes the requests to the providers (Sparklingstadt ID's discovery document); http.DefaultClient when
-	// nil.
+	// HTTPClient makes the requests to the providers (Sparklingstadt ID's discovery document, key set and token
+	// endpoint; GitHub's token endpoint and profile); http.DefaultClient when nil.
 	HTTPClient *http.Client
 	// NodeEnv is NODE_ENV; the rate limit of /api/auth is on only for "production", as Better Auth's default. In
 	// "development" and "test" a request without a forwarded address is of 127.0.0.1, as getIP says.
@@ -141,6 +150,10 @@ func New(c Config) http.Handler {
 				s.demoLogin(w, r)
 			case "POST /api/auth/sign-in/social":
 				s.signInSocial(w, r)
+			case "GET /api/auth/callback/github":
+				s.oauthCallback(w, r, auth.ProviderGitHub)
+			case "GET /api/auth/callback/sid":
+				s.oauthCallback(w, r, auth.ProviderSID)
 			default:
 				refuse(w, http.StatusNotFound, "notFound") // Filled by later tasks.
 			}

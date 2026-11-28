@@ -58,9 +58,25 @@ func (f fakeStore) FindUser(context.Context, string) (session.UserRow, bool, err
 
 func (f fakeStore) CreateVerification(context.Context, string, string, time.Time) error { return f.err }
 
-func (f fakeStore) TakeVerification(context.Context, string) (string, bool, error) {
+func (f fakeStore) FindVerification(context.Context, string) (string, bool, error) {
 	return "", false, f.err
 }
+
+func (f fakeStore) DeleteVerification(context.Context, string) error { return f.err }
+
+func (f fakeStore) FindAccount(context.Context, string, string) (string, bool, error) {
+	return "", false, f.err
+}
+
+func (f fakeStore) FindUserByEmail(context.Context, string) (bool, error) { return false, f.err }
+
+func (f fakeStore) CreateOAuthUser(context.Context, session.UserRow, string, string, string) (session.UserRow, error) {
+	return session.UserRow{}, f.err
+}
+
+func (f fakeStore) UpdateAccountOnSignIn(context.Context, string, string) error { return f.err }
+
+func (f fakeStore) UpdateUserProfile(context.Context, string, string, *string) error { return f.err }
 
 func (f fakeStore) CreateUser(context.Context, session.UserRow) (session.UserRow, error) {
 	return session.UserRow{}, f.err

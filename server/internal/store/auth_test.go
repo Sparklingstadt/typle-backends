@@ -3,6 +3,7 @@ package store
 import (
 	"context"
 	"regexp"
+	"strings"
 	"testing"
 	"time"
 
@@ -114,8 +115,8 @@ func TestGenerateID(t *testing.T) {
 	}
 }
 
-// A login's state is kept as a verification row and taken back once: the newest row of its identifier, whatever its
-// end, and every row of the identifier deleted with it.
+// A login's state is kept as a verification row, read back by its callback and deleted once the state cookie checks
+// out (parseGenericState): the newest row of its identifier, whatever its end; deleting takes every row of the identifier.
 func TestVerificationRows(t *testing.T) {
 	ctx := context.Background()
 	connection, _ := database(t)
@@ -125,26 +126,134 @@ func TestVerificationRows(t *testing.T) {
 		_, _ = s.pool.Exec(context.Background(), `DELETE FROM typle_auth_verifications WHERE identifier = $1`, identifier)
 	})
 
-	ended := time.Now().Add(-time.Minute)
-	if err := s.CreateVerification(ctx, identifier, `{"old":true}`, ended); err != nil {
+	later := time.Now().Add(time.Minute)
+	if err := s.CreateVerification(ctx, identifier, `{"old":true}`, later); err != nil {
 		t.Fatal(err)
 	}
 	time.Sleep(5 * time.Millisecond)
-	if err := s.CreateVerification(ctx, identifier, `{"new":true}`, ended); err != nil {
+	if err := s.CreateVerification(ctx, identifier, `{"new":true}`, later); err != nil {
 		t.Fatal(err)
 	}
 	var id string
 	var expiresAt time.Time
 	if err := s.pool.QueryRow(ctx, `SELECT id, expires_at FROM typle_auth_verifications WHERE identifier = $1 ORDER BY created_at DESC LIMIT 1`,
-		identifier).Scan(&id, &expiresAt); err != nil || !alphanumeric32.MatchString(id) || !expiresAt.Equal(ended.Truncate(time.Millisecond)) {
+		identifier).Scan(&id, &expiresAt); err != nil || !alphanumeric32.MatchString(id) || !expiresAt.Equal(later.Truncate(time.Millisecond)) {
 		t.Fatalf("row = %q %v, %v", id, expiresAt, err)
 	}
 
-	value, ok, err := s.TakeVerification(ctx, identifier)
-	if err != nil || !ok || value != `{"new":true}` {
-		t.Fatalf("TakeVerification = %q, %v, %v", value, ok, err)
+	// Reading leaves the rows: a callback whose state cookie does not check out must not burn the state.
+	for i := 0; i < 2; i++ {
+		value, ok, err := s.FindVerification(ctx, identifier)
+		if err != nil || !ok || value != `{"new":true}` {
+			t.Fatalf("FindVerification %d = %q, %v, %v", i, value, ok, err)
+		}
 	}
-	if value, ok, err := s.TakeVerification(ctx, identifier); err != nil || ok || value != "" {
-		t.Fatalf("TakeVerification again = %q, %v, %v", value, ok, err)
+	if err := s.DeleteVerification(ctx, identifier); err != nil {
+		t.Fatal(err)
+	}
+	if value, ok, err := s.FindVerification(ctx, identifier); err != nil || ok || value != "" {
+		t.Fatalf("FindVerification after the delete = %q, %v, %v", value, ok, err)
+	}
+	if err := s.DeleteVerification(ctx, identifier); err != nil {
+		t.Fatalf("deleting again = %v", err)
+	}
+
+	// An ended row is still read (the state's own expiresAt is judged by the caller), and then deleted.
+	if err := s.CreateVerification(ctx, identifier, `{"ended":true}`, time.Now().Add(-time.Minute)); err != nil {
+		t.Fatal(err)
+	}
+	if value, ok, err := s.FindVerification(ctx, identifier); err != nil || !ok || value != `{"ended":true}` {
+		t.Fatalf("FindVerification of an ended row = %q, %v, %v", value, ok, err)
+	}
+	if _, ok, err := s.FindVerification(ctx, identifier); err != nil || ok {
+		t.Fatalf("the ended row was kept: %v, %v", ok, err)
+	}
+}
+
+// An OAuth login's account row says which provider account belongs to which user, and keeps none of the provider's
+// tokens (NO_TOKENS of typle-r's databaseHooks); its user is made with it, in one transaction.
+func TestAccountRows(t *testing.T) {
+	ctx := context.Background()
+	connection, conn := database(t)
+	s := open(t, connection)
+	id := owner(t, conn)
+	sub := strings.TrimPrefix(id, "go-test:")
+	t.Cleanup(func() {
+		_, _ = conn.Exec(context.Background(), `DELETE FROM typle_auth_users WHERE id = $1`, id)
+	})
+
+	if _, ok, err := s.FindAccount(ctx, "go-test", sub); err != nil || ok {
+		t.Fatalf("FindAccount of no account = %v, %v", ok, err)
+	}
+	if found, err := s.FindUserByEmail(ctx, id+"@users.invalid"); err != nil || found {
+		t.Fatalf("FindUserByEmail of no user = %v, %v", found, err)
+	}
+	image := "https://example.test/a.png"
+	user, err := s.CreateOAuthUser(ctx, session.UserRow{ID: id, Name: "Ann", Email: id + "@users.invalid", EmailVerified: true, Image: &image},
+		"go-test", sub, "")
+	if err != nil || user.ID != id || user.Name != "Ann" || user.CreatedAt.IsZero() {
+		t.Fatalf("CreateOAuthUser = %+v, %v", user, err)
+	}
+	userID, ok, err := s.FindAccount(ctx, "go-test", sub)
+	if err != nil || !ok || userID != id {
+		t.Fatalf("FindAccount = %q, %v, %v", userID, ok, err)
+	}
+	if found, err := s.FindUserByEmail(ctx, strings.ToUpper(id)+"@USERS.INVALID"); err != nil || !found {
+		t.Fatalf("FindUserByEmail = %v, %v", found, err)
+	}
+	var accountID, scope string
+	var tokens int
+	if err := conn.QueryRow(ctx, `SELECT id, scope, num_nonnulls(access_token, refresh_token, id_token, access_token_expires_at,
+		refresh_token_expires_at, password) FROM typle_auth_accounts WHERE provider_id = 'go-test' AND account_id = $1`, sub).
+		Scan(&accountID, &scope, &tokens); err != nil || !alphanumeric32.MatchString(accountID) || scope != "" || tokens != 0 {
+		t.Fatalf("account row = %q %q %d, %v", accountID, scope, tokens, err)
+	}
+
+	// A second account of the same provider account is refused; one of another provider for the same user is not.
+	if err := s.CreateAccount(ctx, id, "go-test", sub, ""); err == nil {
+		t.Fatal("a second row of one provider account was made")
+	}
+	if err := s.CreateAccount(ctx, id, "go-test-2", sub, "openid,email"); err != nil {
+		t.Fatal(err)
+	}
+	// A user whose account cannot be made is not made either.
+	other := id + "x"
+	if _, err := s.CreateOAuthUser(ctx, session.UserRow{ID: other, Name: "B", Email: other + "@users.invalid", EmailVerified: true},
+		"go-test", sub, ""); err == nil {
+		t.Fatal("a user was made with an account row that exists")
+	}
+	if _, ok, _ := s.FindUser(ctx, other); ok {
+		t.Fatal("the user of a refused account was kept")
+	}
+
+	// A sign-in updates the account row, still without tokens.
+	if _, err := conn.Exec(ctx, `UPDATE typle_auth_accounts SET access_token = 'x', updated_at = now() - interval '1 hour'
+		WHERE provider_id = 'go-test' AND account_id = $1`, sub); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.UpdateAccountOnSignIn(ctx, "go-test", sub); err != nil {
+		t.Fatal(err)
+	}
+	var fresh bool
+	if err := conn.QueryRow(ctx, `SELECT access_token IS NULL AND updated_at > now() - interval '1 minute' FROM typle_auth_accounts
+		WHERE provider_id = 'go-test' AND account_id = $1`, sub).Scan(&fresh); err != nil || !fresh {
+		t.Fatalf("account after sign-in: fresh %v, %v", fresh, err)
+	}
+
+	// The profile follows the provider: a new name and image; a blank name and no image leave them; the address never
+	// changes.
+	if err := s.UpdateUserProfile(ctx, id, "Bob", nil); err != nil {
+		t.Fatal(err)
+	}
+	if got, _, _ := s.FindUser(ctx, id); got.Name != "Bob" || got.Image == nil || *got.Image != image || got.Email != id+"@users.invalid" ||
+		!got.UpdatedAt.After(user.UpdatedAt) {
+		t.Fatalf("after a new name: %+v", got)
+	}
+	other = "https://example.test/b.png"
+	if err := s.UpdateUserProfile(ctx, id, "  ", &other); err != nil {
+		t.Fatal(err)
+	}
+	if got, _, _ := s.FindUser(ctx, id); got.Name != "Bob" || got.Image == nil || *got.Image != other {
+		t.Fatalf("after a blank name: %+v", got)
 	}
 }

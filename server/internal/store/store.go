@@ -21,7 +21,7 @@ var ErrConflict = errors.New("workspace revision is stale")
 
 type Store struct {
 	pool *pgxpool.Pool
-	// cleanup guards nextCleanup, when TakeVerification next deletes the ended verification rows.
+	// cleanup guards nextCleanup, when FindVerification next deletes the ended verification rows.
 	cleanup     sync.Mutex
 	nextCleanup time.Time
 }
