@@ -1,5 +1,6 @@
 package typle.server
 
+import typle.auth.pathAllowed
 import typle.lib.jsObject
 
 // The routes of src/app/api/{health,workspace,workspace/records}/route.ts, behind the comparison's gate, with the headers
@@ -40,6 +41,14 @@ class Backend(
     private fun route(request: Request): Response {
         // Outside the comparison nothing is served, so a deployment without TYPLE_BACKEND_COMPARE=1 reads and writes nothing.
         if (!compare) return notFound()
+        // An /api/auth path is answered only where pathAllowed says so (the authPaths plugin of src/server/authPaths.ts); the
+        // handlers of the allowed ones come with the tasks that add them, so those are 404 too for now. The rate limit of
+        // /api/auth (Task 5) goes here, before pathAllowed, as Better Auth's onRequest runs it before the plugins' own.
+        if (request.path.startsWith("/api/auth/")) {
+            val login = settings()
+            if (!pathAllowed(request.method, request.path, login?.localLogin ?: false, login?.demoLogin ?: false)) return notFound()
+            return notFound() // allowed, but not served yet
+        }
         return when (request.path) {
             "/api/health" -> when (request.method) {
                 "GET" -> checkHealth(request)
@@ -54,6 +63,15 @@ class Backend(
             "/api/workspace/records" -> when (request.method) {
                 "POST", "DELETE" -> Workspace.answerRecords(request, open, settings)
                 else -> Answers.methodNotAllowed(listOf("POST", "DELETE"))
+            }
+            // The routes of typle-r's account and demo pages: their handlers are added later, their methods answer now.
+            "/api/account/signout-everywhere" -> when (request.method) {
+                "POST" -> notFound()
+                else -> Answers.methodNotAllowed(listOf("POST"))
+            }
+            "/api/demo/reset" -> when (request.method) {
+                "GET" -> notFound()
+                else -> Answers.methodNotAllowed(listOf("GET"))
             }
             else -> notFound()
         }
