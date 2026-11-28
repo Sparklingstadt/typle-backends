@@ -38,13 +38,15 @@ class OriginsTest {
             "http://0x7f.0.0.1:3101" to "http://127.0.0.1:3101",
             "http://2130706433/" to "http://127.0.0.1",
             "http://[::1]:3000" to "http://[::1]:3000",
-            "http://bücher.example" to "http://xn--bcher-kva.example",
         )) {
             assertEquals(origin, urlOrigin(raw), raw)
         }
         for (raw in listOf("", "/signin", "//localhost:3000", "localhost:3000", "javascript:alert(1)", "ftp://localhost", "http://",
             "http://localhost@", "http://local host", "http://localhost:3000:3000", "http://localhost:65536", "http://localhost:x",
-            "http://a<b", "http://a%25b", "http://1.2.3.256", "http://1.2.3.4.5", "http://[::1", "http://[::1]x", "1http://a", "null")) {
+            "http://a<b", "http://a%25b", "http://1.2.3.256", "http://1.2.3.4.5", "http://[::1", "http://[::1]x", "1http://a", "null",
+            // Not ASCII: refused, as the JDK's IDNA2003 reads these otherwise than Node (UTS 46) does.
+            "http://bücher.example", "http://local\u200Dhost:3000", "http://local\u200Chost:3000", "http://local\u1806host:3000",
+            "http://stra\u00DFe.example", "http://\u03C2.example", "http://local%E1%A0%86host:3000")) {
             assertEquals(null, urlOrigin(raw), raw)
         }
     }

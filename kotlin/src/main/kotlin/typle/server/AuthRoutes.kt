@@ -196,6 +196,8 @@ class AuthRoutes(
      * https when a proxy says so (X-Forwarded-Proto), as Next.js builds request.url.
      */
     private fun requestOrigin(request: Request): String? {
+        // Better Auth takes getOrigin(request.url); the request's URL is not known here, so it is rebuilt from Host and
+        // X-Forwarded-Proto, as Go's checkOrigin does.
         val host = request.header("Host")?.ifEmpty { null } ?: return null
         val scheme = if (request.header("X-Forwarded-Proto") == "https") "https" else "http"
         return urlOrigin("$scheme://$host")

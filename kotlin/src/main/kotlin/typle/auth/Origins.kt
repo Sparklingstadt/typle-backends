@@ -1,7 +1,6 @@
 package typle.auth
 
 import java.io.ByteArrayOutputStream
-import java.net.IDN
 
 // The URLs originCheckMiddleware looks at (better-auth/dist/api/middlewares/origin-check.mjs and
 // better-auth/dist/auth/trusted-origins.mjs), with typle-r's one trusted origin (AUTH_URL's, trustedOrigins in
@@ -36,9 +35,9 @@ fun trustedUrl(url: String, trustedOrigin: String, allowRelativePaths: Boolean):
 /**
  * new URL(raw).origin for an http or https URL, as the URL standard's basic parser reads it without a base: the leading
  * and trailing C0 controls and spaces and every tab and newline dropped, any slashes or backslashes after the scheme taken
- * as the two before the host, the userinfo up to the last @ dropped, the host percent-decoded, made ASCII (IDNA) and lower
- * case, an IPv4 address in any of its forms written as four decimals, and the default port left out. null for a text that
- * is no such URL. An IPv6 host is checked but kept as written (lower case), so one written otherwise than the standard
+ * as the two before the host, the userinfo up to the last @ dropped, the host percent-decoded (refused when it is not
+ * ASCII) and lower case, an IPv4 address in any of its forms written as four decimals, and the default port left out.
+ * null for a text that is no such URL. An IPv6 host is checked but kept as written (lower case), so one written otherwise than the standard
  * writes it is never the same origin as its usual form: it can only be refused where Node would accept, never the reverse.
  */
 fun urlOrigin(raw: String): String? {
@@ -96,11 +95,11 @@ private fun parseHost(text: String): String? {
         return "[$inner]"
     }
     val decoded = String(percentDecode(text), Charsets.UTF_8)
-    val ascii = try {
-        IDN.toASCII(decoded, IDN.ALLOW_UNASSIGNED)
-    } catch (_: IllegalArgumentException) {
-        return null
-    }.lowercase()
+    // A host that is not ASCII is refused: the JDK's IDN is IDNA2003 (nameprep maps U+200C, U+200D and U+1806 to nothing,
+    // ß to ss, ς to σ), not the URL standard's UTS 46, so it could read a host Node refuses or reads otherwise as the
+    // trusted one. typle-r's trusted origin is ASCII, so this only refuses what Node might accept, never the reverse.
+    if (decoded.any { it.code > 127 }) return null
+    val ascii = decoded.lowercase()
     if (ascii.isEmpty() || ascii.any { it <= ' ' || it == '\u007f' || it in FORBIDDEN_DOMAIN }) return null
     return if (endsInANumber(ascii)) ipv4(ascii) else ascii
 }

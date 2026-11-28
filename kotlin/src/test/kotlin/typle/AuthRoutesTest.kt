@@ -532,6 +532,9 @@ class AuthBodyTest {
             ("""{"callbackURL":"/a\tb"}""" to "") to (403 to untrusted),
             ("""{"callbackURL":"javascript:alert(1)"}""" to "") to (403 to untrusted),
             ("""{"callbackURL":"http:evil.example"}""" to "") to (403 to untrusted),
+            // U+1806 or a joiner in the trusted host: IDNA2003 would drop them, Node does not; refused.
+            ("""{"callbackURL":"http://local\u1806host:3000/x"}""" to "") to (403 to untrusted),
+            ("""{"callbackURL":"http://local\u200dhost:3000/x"}""" to "") to (403 to untrusted),
             ("""{}""" to "?callbackURL=https%3A%2F%2Fevil.example") to (403 to untrusted),
             ("""{"errorCallbackURL":"https://evil.example"}""" to "") to (403 to """{"message":"Invalid errorCallbackURL","code":"INVALID_ERROR_CALLBACK_URL"}"""),
             ("""{"newUserCallbackURL":"https://evil.example"}""" to "") to (403 to """{"message":"Invalid newUserCallbackURL","code":"INVALID_NEW_USER_CALLBACK_URL"}"""),
