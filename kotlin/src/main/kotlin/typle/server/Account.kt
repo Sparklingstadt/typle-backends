@@ -26,8 +26,10 @@ object Account {
      * wins, names and values are trimmed, and a value that starts with a double quote loses its first and last
      * character. The values are not decoded here (Sessions.token and readChunkedCookie do).
      */
-    fun cookies(request: Request): Map<String, String> {
-        val header = request.header("Cookie") ?: ""
+    fun cookies(request: Request): Map<String, String> = parseCookies(request.header("Cookie") ?: "")
+
+    /** better-call's parseCookies of a Cookie header (cookies). */
+    fun parseCookies(header: String): Map<String, String> {
         val cookies = LinkedHashMap<String, String>()
         var index = 0
         while (index < header.length) {
@@ -95,7 +97,7 @@ object Account {
             ?: return Refusal(Answers.refuse(401, "loginRequired"))
         val user = try {
             if (sessions == null) throw IllegalStateException("no database to read the session from")
-            (if (fresh) null else cachedUser(cookies, token, settings, now)) ?: sessions.sessionUser(token, now)
+            (if (fresh) null else cachedUser(request.header("Cookie"), cookies, token, settings, now)) ?: sessions.sessionUser(token, now)
         } catch (error: Exception) {
             Report.failure(request, error, "session.check")
             return Refusal(Answers.refuse(503, "databaseUnavailable"))
@@ -109,9 +111,9 @@ object Account {
      * or joined from its parts) must check out under the secret (CookieCache.decode), not have ended, and be of the
      * session whose token the session_token cookie names.
      */
-    private fun cachedUser(cookies: Map<String, String>, token: String, settings: LoginSettings, now: Instant): Session? {
+    private fun cachedUser(header: String?, cookies: Map<String, String>, token: String, settings: LoginSettings, now: Instant): Session? {
         val name = AuthCookies.of(settings.secure, settings.cookieCacheSeconds).data.name
-        val value = readChunkedCookie(cookies, name) ?: return null
+        val value = readChunkedCookie(header, cookies, name) ?: return null
         val cached = CookieCache.decode(value, settings.secret, now) ?: return null
         if (cached.session.token != token) return null
         return Session(cached.user.id, cached.user.name, cached.user.image ?: "")

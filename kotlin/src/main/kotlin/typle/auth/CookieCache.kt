@@ -154,8 +154,9 @@ object CookieCache {
     /**
      * The payload as parseCookieCachePayload checks it (cookies/cache.mjs, with the session and user schemas of
      * @better-auth/core/db): the updatedAt number and an optional version string; the session's id, token and
-     * expiresAt, its userId coerced to a string, its dates (now when left out) and its nullish ipAddress and userAgent;
-     * the user's id, name, email (lower-cased), emailVerified (false when left out), nullish image and dates. Dates are
+     * expiresAt, its userId (which must be there) coerced to a string, its dates (now when left out) and its nullish
+     * ipAddress and userAgent; the user's id, name, email (lower-cased), emailVerified (false when left out), nullish
+     * image and dates. Dates are
      * the revived ones; a string where a date is wanted, or a date where a string is, is refused. Other fields are
      * allowed.
      */
@@ -206,11 +207,12 @@ object CookieCache {
         if (!fields.containsKey(key)) Instant.ofEpochMilli(now.toEpochMilli()) else (fields[key] as? Revived)?.instant
 
     /**
-     * z.coerce.string(): String(value) for what JSON can hold as a plain value (left out is "undefined"). An object, an
+     * z.coerce.string() as a member of z.object: a key left out is refused (zod's object asks a value of every key whose
+     * schema is not optional, before coercing), and String(value) of what JSON can hold as a plain value. An object, an
      * array or a date is refused: String() of a Date depends on the time zone, and Better Auth never writes one there.
      */
     private fun coerceString(fields: JsObject, key: String): String? {
-        if (!fields.containsKey(key)) return "undefined"
+        if (!fields.containsKey(key)) return null
         return when (val v = fields[key]) {
             null -> "null"
             is String -> v
@@ -310,17 +312,55 @@ object CookieCache {
 }
 
 /**
- * The session_data value of a request's cookies (by name, raw, the first of each name, as better-call's parseCookies
- * reads them), as getChunkedCookie reads it: the cookie of that name when it is not empty, otherwise its parts
- * name.0, name.1, ... (canonical whole numbers) joined in their order; null when there is neither. Each value is
- * URL-decoded as parseCookies decodes it (tryDecode: decodeURIComponent when it has a "%", kept as it is when it fails).
+ * The session_data value of a request, as getChunkedCookie (cookies/session-store.mjs) reads it: the cookie of that name
+ * when it is not empty, read from cookies (by name, raw: better-call's parseCookies, as ctx.getCookie reads them) and
+ * URL-decoded (tryDecode); otherwise its parts name.0, name.1, ... (parseCookieChunkIndex) of the Cookie header, read by
+ * Better Auth's own parseCookies (parseAuthCookies), joined in their order. null when there is neither, or no header.
  */
-fun readChunkedCookie(cookies: Map<String, String>, name: String): String? {
+fun readChunkedCookie(header: String?, cookies: Map<String, String>, name: String): String? {
     cookies[name]?.let(::tryDecode)?.takeIf { it.isNotEmpty() }?.let { return it }
-    val parts = cookies.mapNotNull { (key, value) -> chunkIndex(name, key)?.let { it to tryDecode(value) } }
+    if (header.isNullOrEmpty()) return null
+    val parts = parseAuthCookies(header).mapNotNull { (key, value) -> chunkIndex(name, key)?.let { it to value } }
     if (parts.isEmpty()) return null
     return parts.sortedBy { it.first }.joinToString("") { it.second }.ifEmpty { null }
 }
+
+/**
+ * The names of the Cookie header's cookies that are the cookie name or one of its parts (readExistingChunks of
+ * session-store.mjs), in the header's order as parseAuthCookies keeps it: what the session store's chunk() and clean()
+ * remove.
+ */
+fun chunkedCookieNames(header: String?, name: String): List<String> =
+    parseAuthCookies(header ?: "").keys.filter { it == name || chunkIndex(name, it) != null }
+
+/** cookieNameRegex of cookies/cookie-utils.mjs: RFC 7230's token characters. */
+private val cookieNameRegex = Regex("^[\\x21\\x23-\\x27\\x2A\\x2B\\x2D\\x2E\\x30-\\x39\\x41-\\x5A\\x5E\\x5F\\x60\\x61-\\x7A\\x7C\\x7E]+$")
+
+/** cookieValueRegex: RFC 6265's cookie-octets, with space and comma. */
+private val cookieValueRegex = Regex("^[\\x20\\x21\\x23-\\x3A\\x3C-\\x5B\\x5D-\\x7E]*$")
+
+/**
+ * parseCookies of better-auth/dist/cookies/cookie-utils.mjs (not better-call's): nothing for a header shorter than 2
+ * characters; each ";"-separated pair with an "=", its name and value trimmed of spaces and tabs only, the value unquoted
+ * when it starts and ends with a double quote, kept only when the name and value match cookieNameRegex and
+ * cookieValueRegex, and URL-decoded (tryDecode). The last of a name wins, in the place of its first.
+ */
+fun parseAuthCookies(header: String): LinkedHashMap<String, String> {
+    val cookies = LinkedHashMap<String, String>()
+    if (header.length < 2) return cookies
+    for (chunk in header.split(';')) {
+        val eq = chunk.indexOf('=')
+        if (eq < 0) continue
+        val key = trimOws(chunk.substring(0, eq))
+        var value = trimOws(chunk.substring(eq + 1))
+        if (value.length >= 2 && value.startsWith('"') && value.endsWith('"')) value = value.substring(1, value.length - 1)
+        if (cookieNameRegex.matches(key) && cookieValueRegex.matches(value)) cookies[key] = tryDecode(value)
+    }
+    return cookies
+}
+
+/** trimOWS: spaces and horizontal tabs off both ends, nothing else. */
+private fun trimOws(text: String) = text.trim(' ', '\t')
 
 /** parseCookieChunkIndex: the n of "<name>.<n>", n a safe integer written as String(n) writes it. */
 private fun chunkIndex(name: String, key: String): Long? {

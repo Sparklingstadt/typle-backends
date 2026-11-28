@@ -7,9 +7,11 @@ import typle.auth.CookieCacheUnreadable
 import typle.auth.SessionRow
 import typle.auth.UserRow
 import typle.auth.expireCookie
+import typle.auth.parseAuthCookies
 import typle.auth.readChunkedCookie
 import typle.auth.setCookie
 import typle.lib.JsObject
+import typle.server.Account
 import typle.lib.JsonParser
 import java.io.File
 import java.time.Instant
@@ -159,11 +161,59 @@ class CookieCacheTest {
     @Test
     fun `a value split into chunks is joined, each part URL-decoded, as getChunkedCookie reads it`() {
         val name = "better-auth.session_data"
-        assertEquals("abc", readChunkedCookie(linkedMapOf(name to "abc", "$name.0" to "x"), name))
-        assertEquals("a b", readChunkedCookie(linkedMapOf(name to "a%20b"), name))
-        assertEquals("a%zz", readChunkedCookie(linkedMapOf(name to "a%zz"), name))
-        assertEquals("abcdef", readChunkedCookie(linkedMapOf("$name.1" to "cd", "$name.0" to "ab", "$name.2" to "ef", "$name.01" to "zz", "$name.x" to "y"), name))
-        assertEquals("cd", readChunkedCookie(linkedMapOf(name to "", "$name.0" to "cd"), name))
-        assertNull(readChunkedCookie(linkedMapOf("other" to "x"), name))
+        /** getChunkedCookie of a Cookie header: the whole cookie by better-call's parseCookies, else the parts by Better Auth's. */
+        fun chunked(header: String?) = readChunkedCookie(header, Account.parseCookies(header ?: ""), name)
+        assertEquals("abc", chunked("$name=abc; $name.0=x"))
+        assertEquals("a b", chunked("$name=a%20b"))
+        assertEquals("a%zz", chunked("$name=a%zz"))
+        assertEquals("abcdef", chunked("$name.1=cd; $name.0=ab; $name.2=ef; $name.01=zz; $name.x=y; $name.-1=q; $name.1e0=r"))
+        assertEquals("cd", chunked("$name=; $name.0=cd"))
+        assertEquals("a bc", chunked("$name.0=a%20b; $name.1=c"))
+        assertNull(chunked("other=x"))
+        assertNull(chunked(null))
+        // cookies/cookie-utils.mjs's parseCookies, not better-call's: the last part of a name wins, only spaces and tabs
+        // are trimmed, a name or a value outside RFC 6265's characters drops its part, and a value is unquoted only when
+        // it starts and ends with a double quote.
+        assertEquals("abcd", chunked("$name.0=ab; $name.1=zz; $name.1=cd"))
+        assertEquals("abcd", chunked("$name.0=ab;\t$name.1=cd \t"))
+        assertEquals("ab", chunked("$name.0=ab;\n$name.1=cd"))
+        assertEquals("ab", chunked("$name.0=ab; $name.1=c\"d"))
+        assertEquals("ab", chunked("$name.0=ab; $name.1=c\\d"))
+        assertEquals("ab", chunked("$name.0=ab; $name.1=\"cd"))
+        assertEquals("abcd", chunked("$name.0=ab; $name.1=\"cd\""))
+        assertEquals("abc", chunked("$name.0=ab; $name.1=c;d"))
+    }
+
+    @Test
+    fun `cookie-utils parseCookies`() {
+        assertEquals(emptyMap(), parseAuthCookies(""))
+        assertEquals(emptyMap(), parseAuthCookies("a"))
+        assertEquals(mapOf("a" to ""), parseAuthCookies("a="))
+        assertEquals(listOf("b" to "2", "a" to "3"), parseAuthCookies("b=1; a=3; b=2").toList())
+        assertEquals(mapOf("a" to "x y", "c" to "%zz"), parseAuthCookies(" a = x%20y ;c=%zz; =v; d e=1; f=\u0001"))
+        assertEquals(emptyMap(), parseAuthCookies("a=\"\"\""))
+        assertEquals(mapOf("a" to ""), parseAuthCookies("a=\"\""))
+    }
+
+    /** f's value with its payload's JSON changed by change, signed again with f's secret as setCookieCache signs it. */
+    private fun resigned(change: (String) -> String): String {
+        val decoded = fromBase64Url(f.value)
+        val expiresAt = ((JsonParser.parse(decoded) as JsObject)["expiresAt"] as Double).toLong()
+        val payload = change(decoded.substring("{\"session\":".length, decoded.indexOf(",\"expiresAt\":")))
+        val signed = payload.removeSuffix("}") + ",\"expiresAt\":$expiresAt}"
+        val mac = Mac.getInstance("HmacSHA256").apply { init(SecretKeySpec(f.secret.toByteArray(), "HmacSHA256")) }.doFinal(signed.toByteArray())
+        return base64Url("{\"session\":$payload,\"expiresAt\":$expiresAt,\"signature\":\"${Base64.getUrlEncoder().withoutPadding().encodeToString(mac)}\"}")
+    }
+
+    @Test
+    fun `a payload without the session's userId is refused, as sessionSchema refuses a key left out`() {
+        assertEquals(f.payload, CookieCache.decode(resigned { it }, f.secret, f.now))
+        val userId = "\"userId\":\"${f.payload.session.userId}\","
+        assertTrue(resigned { it }.isNotEmpty() && fromBase64Url(f.value).contains(userId))
+        assertNull(CookieCache.decode(resigned { it.replace(userId, "") }, f.secret, f.now))
+        // What is there is coerced to a string (z.coerce.string()).
+        assertEquals("null", CookieCache.decode(resigned { it.replace(userId, "\"userId\":null,") }, f.secret, f.now)?.session?.userId)
+        assertEquals("5", CookieCache.decode(resigned { it.replace(userId, "\"userId\":5,") }, f.secret, f.now)?.session?.userId)
+        assertNull(CookieCache.decode(resigned { it.replace(userId, "\"userId\":{},") }, f.secret, f.now))
     }
 }

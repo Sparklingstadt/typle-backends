@@ -1,0 +1,140 @@
+package typle
+
+import org.junit.jupiter.api.AfterAll
+import org.junit.jupiter.api.Assumptions.assumeTrue
+import org.junit.jupiter.api.TestInstance
+import typle.auth.UserRow
+import typle.auth.reloginExpire
+import typle.auth.reloginSetCookie
+import typle.server.Backend
+import typle.server.Database
+import typle.server.DatabaseAuthStore
+import typle.server.LoginSettings
+import typle.server.Request
+import typle.server.Sessions
+import typle.server.execute
+import typle.server.generateId
+import java.time.Duration
+import java.time.Instant
+import java.time.temporal.ChronoUnit
+import kotlin.random.Random
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+private val alphanumeric32 = Regex("^[A-Za-z0-9]{32}$")
+
+/** server/internal/store/auth_test.go (the users and sessions) and TestGetSessionOfARealRow, against TYPLE_TEST_DATABASE_URL. */
+@TestInstance(TestInstance.Lifecycle.PER_CLASS)
+class AuthStoreTest {
+    private val url = System.getenv("TYPLE_TEST_DATABASE_URL")?.ifEmpty { null }
+    private val db: Database? by lazy { url?.let(Database::open) }
+    private val users = ArrayList<String>()
+
+    private fun database(): Database {
+        assumeTrue(url != null, "TYPLE_TEST_DATABASE_URL is not set")
+        return db!!
+    }
+
+    private fun newId() = "kotlin-test:${Random.nextLong(1_000_000_000, 2_000_000_000)}".also { users += it }
+
+    @AfterAll
+    fun cleanUp() {
+        val db = db ?: return
+        db.withConnection { c -> c.execute("DELETE FROM typle_auth_users WHERE id = ANY(?)", c.createArrayOf("text", users.toTypedArray())) }
+        db.source.close()
+    }
+
+    // A user and its sessions are made and read as Better Auth's internal adapter does: ids and tokens of 32 letters and
+    // digits, a session found by its token whatever its end (the caller judges that), and signing out of every device
+    // deleting every row of a user.
+    @Test
+    fun `TestUserAndSessionRows`() {
+        val s = DatabaseAuthStore(database())
+        val id = newId()
+        val image = "https://example.test/a.png"
+        val user = s.createUser(UserRow(id = id, name = "Alice", email = "$id@users.invalid", emailVerified = true, image = image,
+            createdAt = Instant.EPOCH, updatedAt = Instant.EPOCH))
+        assertTrue(user.id == id && user.name == "Alice" && user.emailVerified && user.image == image, "$user")
+        assertTrue(user.createdAt != Instant.EPOCH && user.createdAt == user.updatedAt && user.createdAt.nano % 1_000_000 == 0, "$user")
+        val found = assertNotNull(s.findUser(id))
+        assertEquals(user, found)
+        assertNull(s.findUser(id + "x"))
+
+        val expires = Instant.now().plus(Duration.ofHours(1)).truncatedTo(ChronoUnit.MILLIS)
+        val row = s.createSession(id, expires, "203.0.113.5", "Mozilla/5.0")
+        assertTrue(alphanumeric32.matches(row.id) && alphanumeric32.matches(row.token) && row.id != row.token, "$row")
+        assertTrue(row.userId == id && row.expiresAt == expires && row.createdAt == row.updatedAt, "$row")
+        assertEquals("203.0.113.5" to "Mozilla/5.0", row.ipAddress to row.userAgent)
+
+        val got = assertNotNull(s.findSession(row.token))
+        assertEquals(row, got.session)
+        assertEquals(user, got.user)
+        assertNull(s.findSession(row.token + "x"))
+
+        // An expired row is still found: getSession reads it, answers null and deletes it.
+        val past = s.createSession(id, Instant.now().minus(Duration.ofHours(1)), "", "")
+        assertNotNull(s.findSession(past.token))
+        s.deleteSession(past.token)
+        assertNull(s.findSession(past.token))
+        s.deleteSession(past.token) // twice is nothing
+
+        // Ended sessions of a user go, and only those: the live one and other users' stay.
+        val live = s.createSession(id, Instant.now().plus(Duration.ofHours(1)), "", "")
+        val ended = s.createSession(id, Instant.now().minus(Duration.ofHours(1)), "", "")
+        s.deleteEndedSessions(id, Instant.now())
+        assertNull(s.findSession(ended.token))
+        assertNotNull(s.findSession(live.token))
+
+        s.deleteUserSessions(id)
+        assertNull(s.findSession(row.token))
+        assertNull(s.findSession(live.token))
+    }
+
+    @Test
+    fun `TestGenerateID`() {
+        val seen = HashSet<String>()
+        repeat(50) {
+            val id = generateId(32)
+            assertTrue(alphanumeric32.matches(id) && seen.add(id), id)
+        }
+        assertEquals(32, generateId(0).length)
+        assertEquals(10, generateId(10).length)
+    }
+
+    // The real tables answer as the fake rows do: a session is read and cached, then signed out.
+    @Test
+    fun `TestGetSessionOfARealRow`() {
+        val db = database()
+        val s = DatabaseAuthStore(db)
+        val id = newId()
+        s.createUser(UserRow(id, "Real", "$id@users.invalid", true, null, Instant.EPOCH, Instant.EPOCH))
+        val row = s.createSession(id, Instant.now().plus(Duration.ofDays(1)), "", "")
+        val settings = LoginSettings.read(mapOf("AUTH_URL" to testBase, "BETTER_AUTH_SECRET" to testSecret))
+        val backend = Backend(true, { db }, { settings })
+        fun request(method: String, path: String) = backend.handle(Request(method, "/api/auth/$path",
+            listOf("Origin" to testBase, "Cookie" to "$tokenCookie=${Sessions.sign(row.token, testSecret)}")) { ByteArray(0) })
+        val response = request("GET", "get-session")
+        val answer = answerOf(response)
+        assertEquals(id to row.token, answer.at("user", "id") to answer.at("session", "token"))
+        assertEquals(1, setCookies(response, dataCookie).size)
+        assertEquals(200, request("POST", "sign-out").status)
+        assertEquals("null", request("GET", "get-session").text())
+        assertNull(s.findSession(row.token))
+    }
+}
+
+/** server/internal/auth/relogin_test.go. */
+class ReloginTest {
+    @Test
+    fun `TestReloginCookies`() {
+        assertEquals("typle-sid-relogin=1; Max-Age=2592000; Path=/; HttpOnly; SameSite=Lax", reloginSetCookie(false))
+        assertEquals("typle-sid-relogin=; Max-Age=0; Path=/; HttpOnly; SameSite=Lax", reloginExpire(false))
+        assertEquals("typle-sid-relogin=1; Max-Age=2592000; Path=/; HttpOnly; Secure; SameSite=Lax", reloginSetCookie(true))
+        assertEquals("typle-sid-relogin=; Max-Age=0; Path=/; HttpOnly; Secure; SameSite=Lax", reloginExpire(true))
+        assertNotEquals(reloginSetCookie(true), reloginSetCookie(false))
+    }
+}

@@ -2,6 +2,7 @@ package typle.server
 
 import typle.auth.pathAllowed
 import typle.lib.jsObject
+import java.time.Instant
 
 // The routes of src/app/api/{health,workspace,workspace/records}/route.ts, behind the comparison's gate, with the headers
 // next.config.mjs adds to every answer and the x-typle-backend header that says this backend answered.
@@ -10,6 +11,11 @@ class Backend(
     private val compare: Boolean,
     private val open: () -> Database?,
     private val settings: () -> LoginSettings?,
+    /** The rows of Better Auth's internal adapter: the database's, replaced by the tests. */
+    private val authStore: () -> AuthStore? = { open()?.let(::DatabaseAuthStore) },
+    private val now: () -> Instant = Instant::now,
+    /** Where a failure of /api/auth is told, with the operation that failed (such as "auth.get-session"). */
+    private val report: (Request, Throwable, String) -> Unit = Report::failure,
 ) {
     companion object {
         const val BACKEND_HEADER = "x-typle-backend"
@@ -42,12 +48,12 @@ class Backend(
         // Outside the comparison nothing is served, so a deployment without TYPLE_BACKEND_COMPARE=1 reads and writes nothing.
         if (!compare) return notFound()
         // An /api/auth path is answered only where pathAllowed says so (the authPaths plugin of src/server/authPaths.ts); the
-        // handlers of the allowed ones come with the tasks that add them, so those are 404 too for now. The rate limit of
-        // /api/auth (Task 5) goes here, before pathAllowed, as Better Auth's onRequest runs it before the plugins' own.
+        // handlers of the allowed ones not yet added are 404 too. The rate limit of /api/auth (Task 5) goes here, before
+        // pathAllowed, as Better Auth's onRequest runs it before the plugins' own.
         if (request.path.startsWith("/api/auth/")) {
             val login = settings()
             if (!pathAllowed(request.method, request.path, login?.localLogin ?: false, login?.demoLogin ?: false)) return notFound()
-            return notFound() // allowed, but not served yet
+            return AuthRoutes(login, authStore(), now, report).answer(request) ?: notFound()
         }
         return when (request.path) {
             "/api/health" -> when (request.method) {
