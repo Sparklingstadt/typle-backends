@@ -124,7 +124,7 @@ class AuthConfigTest {
     @Test
     fun `allowed auth paths not served yet are 404, and a path outside auth is untouched`() {
         val backend = Backend(true, { null }, { LoginSettings.read(mapOf("AUTH_URL" to "http://localhost:3000")) })
-        for ((method, path) in listOf("POST" to "/api/auth/sign-in/social", "GET" to "/api/auth/callback/sid")) {
+        for ((method, path) in listOf("GET" to "/api/auth/callback/sid", "GET" to "/api/auth/callback/github")) {
             assertEquals(404, backend.handle(request(method, path)).status, "$method $path")
         }
         assertEquals(404, Backend(false, { null }, { null }).handle(request("GET", "/api/auth/get-session")).status)

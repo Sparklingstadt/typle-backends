@@ -30,12 +30,12 @@ DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:55450/typle_e2e \
 
 `e2e/run.sh kotlin <typle-r>` は `backends.cjs` の `kotlin` の行（`e2e/kotlin.sh`）を webServer として起こす。
 
-- `docker build -f kotlin/Dockerfile`（ビルドの文脈はリポジトリのルート。2回目からはキャッシュで速い）→ `docker rm -f typle-e2e-kotlin` → `docker run --rm --init --name typle-e2e-kotlin -p 127.0.0.1:3111:8080`。
+- `docker build -f kotlin/Dockerfile`（ビルドの文脈はリポジトリのルート。2回目からはキャッシュで速い）→ `docker rm -f typle-e2e-kotlin` → `docker run --rm --init --name typle-e2e-kotlin -p 127.0.0.1:3111:8080`（偽の Sparklingstadt ID への転送役つき。下）。
 - 環境変数は Go と同じもの（`playwright.config.cjs` の `appEnv` と `NODE_ENV=production`）に `TYPLE_BACKEND_COMPARE=1`（これがないと Kotlin は答えない）を足す。`DATABASE_URL` の `@127.0.0.1` / `@localhost` は `@host.docker.internal` に書き換える。
 - 止め方は三重: webServer の `gracefulShutdown`（SIGTERM。`exec docker run` が転送し、`--rm` でコンテナーが消える）、globalTeardown の `teardown.cjs`、`run.sh` の EXIT トラップ（起動に失敗して globalTeardown が走らないときや Ctrl-C も含む）。後ろ二つは `e2e/kotlin.sh stop`（`docker rm -f`）を流す。コンテナー名は `kotlin.sh` だけにある。走らせたあとの `docker ps` に残らないことを確かめてある。
 - 初回はイメージのビルドがあるので、Kotlin の行だけ webServer の timeout を 600 秒にしてある（`startTimeout`）。
 - ポート 3111 が別のプロセスで塞がっているときは `TYPLE_E2E_KOTLIN_PORT=3113` のように変えられる（プロキシの行き先とコンテナーの公開ポートが一緒に変わる）。
-- 偽の Sparklingstadt ID（`AUTH_SID_ISSUER=http://127.0.0.1:3197`）は、コンテナーの中の `127.0.0.1` からは見えない。今の Kotlin には SID のログインがないので困らないが、SID のログインを足す作業（`--add-host` やホストのネットワーク、または発行元の URL をコンテナー用に変える）で解く必要がある。ブラウザーと Next.js が使う `AUTH_SID_ISSUER` は変えない。
+- 偽の Sparklingstadt ID（`AUTH_SID_ISSUER=http://127.0.0.1:3197`）はホストのループバックにいて、コンテナーの `127.0.0.1` からは見えない（Docker Desktop の `--network host` は VM のネットワークで、ホストのループバックには届かない。確かめてある）。そこで `kotlin.sh` は、`AUTH_SID_ISSUER` が `http://127.0.0.1:<port>`（か `localhost`）のとき、コンテナーの中で転送役 `e2e/Forward.java` を先に起こす: コンテナーの `127.0.0.1:<port>` で受けて `host.docker.internal:<port>` へつなぐ。これでバックエンドは、ID サーバーが discovery に書くのと同じ URL（`/authorize` 以外の token・jwks・userinfo も）に届く。アプリには E2E のためのコードを足さない。ブラウザーと Next.js が使う `AUTH_SID_ISSUER` も変えない。転送役は実行用のイメージに JDK がないので、ビルド用の `gradle:8.14-jdk21` の `javac` でボリューム `typle-e2e-forward` にコンパイルし、`--entrypoint sh -c 'java … Forward … & exec /app/bin/typle-kotlin'` で起こす（`--init` の下なので、止めるときはコンテナーごと消える）。
 
 ## Go の結果
 

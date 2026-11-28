@@ -61,6 +61,7 @@ open class RowStore : AuthStore {
     override fun createSession(userId: String, expiresAt: Instant, ip: String, userAgent: String): SessionRow = fail("not used")
     override fun findUser(id: String): UserRow? = fail("not used")
     override fun createUser(user: UserRow): UserRow = fail("not used")
+    override fun createVerification(identifier: String, value: String, expiresAt: Instant): Unit = fail("not used")
 }
 
 /** A store with one session of a user named Alice, which ends after expires (from authNow). */

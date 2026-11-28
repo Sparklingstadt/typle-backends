@@ -10,7 +10,7 @@ import java.time.ZoneOffset
 import java.time.temporal.ChronoUnit
 
 // server/internal/store/auth.go: the rows Better Auth's internal adapter (better-auth/dist/db/internal-adapter.mjs) reads
-// and writes for the login, users and sessions (typle_auth_users, typle_auth_sessions). A user's id is the account ID
+// and writes for the login, users, sessions and OAuth states (typle_auth_users, typle_auth_sessions, typle_auth_verifications). A user's id is the account ID
 // (github:<n>, sid:<sub>), the owner_id of its data.
 
 /** A session row and its user's, as findSession of the internal adapter gives them. */
@@ -45,6 +45,12 @@ interface AuthStore {
 
     /** createUser: the row user, made now (its createdAt and updatedAt are not read), as it is stored. */
     fun createUser(user: UserRow): UserRow
+
+    /**
+     * createVerificationValue: a row of identifier and value ending at expiresAt, with an id of 32 letters and digits
+     * (generateId), made now. A login start keeps its OAuth state so (generateGenericState).
+     */
+    fun createVerification(identifier: String, value: String, expiresAt: Instant)
 }
 
 private const val ID_ALPHABET = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
@@ -121,5 +127,13 @@ class DatabaseAuthStore(private val db: Database) : AuthStore {
                 VALUES (?, ?, ?, ?, ?, ?, ?)""", user.id, user.name, user.email, user.emailVerified, user.image, created.toSql(), created.toSql())
         }
         return user.copy(createdAt = created, updatedAt = created)
+    }
+
+    override fun createVerification(identifier: String, value: String, expiresAt: Instant) {
+        val created = dateNow()
+        db.withConnection {
+            it.execute("""INSERT INTO typle_auth_verifications (id, identifier, value, expires_at, created_at, updated_at)
+                VALUES (?, ?, ?, ?, ?, ?)""", generateId(32), identifier, value, expiresAt.truncatedTo(ChronoUnit.MILLIS).toSql(), created.toSql(), created.toSql())
+        }
     }
 }

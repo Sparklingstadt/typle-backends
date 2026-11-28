@@ -1,6 +1,7 @@
 package typle.server
 
 import typle.auth.Cookie
+import typle.auth.SidDiscovery
 import typle.auth.expireCookie
 import typle.auth.queryValues
 import typle.auth.trustedUrl
@@ -10,6 +11,7 @@ import typle.lib.JsObject
 import typle.lib.JsonParser
 import typle.lib.JsonWriter
 import typle.lib.jsTrim
+import java.net.http.HttpClient
 import java.time.Instant
 
 // server/internal/web/auth_body.go, auth_signout.go (validateOrigin) and auth_getsession.go (authAnswer, authReady): the
@@ -93,6 +95,8 @@ class AuthRoutes(
     internal val report: (Request, Throwable, String) -> Unit,
     /** Called once, when the demo login makes the demo user (Config.DemoCreated of Go): the demo account gets its sample. */
     internal val demoCreated: (() -> Unit)? = null,
+    /** The client the logins fetch from their providers with (Sparklingstadt ID's discovery); the tests' fakes are local. */
+    internal val http: HttpClient = SidDiscovery.defaultClient,
 ) {
     companion object {
         /** How much of a body is read: far more than any login sends. A longer body is a body that cannot be read. */
@@ -117,6 +121,7 @@ class AuthRoutes(
             "POST /api/auth/sign-out" -> signOut(request)
             "POST /api/auth/sign-in/local" -> localLogin(request)
             "POST /api/auth/sign-in/demo" -> demoLogin(request)
+            "POST /api/auth/sign-in/social" -> signInSocial(request)
             else -> null
         }
     } catch (answered: Answered) {

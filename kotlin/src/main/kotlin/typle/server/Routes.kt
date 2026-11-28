@@ -1,8 +1,10 @@
 package typle.server
 
 import typle.auth.Limiter
+import typle.auth.SidDiscovery
 import typle.auth.pathAllowed
 import typle.lib.jsObject
+import java.net.http.HttpClient
 import java.time.Instant
 
 // The routes of src/app/api/{health,workspace,workspace/records}/route.ts, behind the comparison's gate, with the headers
@@ -24,6 +26,8 @@ class Backend(
     /** CRON_SECRET and DEMO_LOGIN, which /api/demo/reset reads from the environment, whether or not AUTH_URL is valid. */
     private val cronSecret: () -> String = { settings()?.cronSecret ?: "" },
     private val demoLogin: () -> Boolean = { settings()?.demoLogin ?: false },
+    /** The client the logins fetch from their providers with: the tests point it at their fakes. */
+    private val http: HttpClient = SidDiscovery.defaultClient,
 ) {
     companion object {
         const val BACKEND_HEADER = "x-typle-backend"
@@ -71,7 +75,7 @@ class Backend(
             // Without login settings (no http(s) AUTH_URL) Better Auth does not start, so nothing is counted.
             if (login != null) rateLimit(limiter, request, login.nodeEnv)?.let { return it }
             if (!pathAllowed(request.method, request.path, login?.localLogin ?: false, login?.demoLogin ?: false)) return notFound()
-            return AuthRoutes(login, authStore(), now, report, demoCreated).answer(request) ?: notFound()
+            return AuthRoutes(login, authStore(), now, report, demoCreated, http).answer(request) ?: notFound()
         }
         return when (request.path) {
             "/api/health" -> when (request.method) {

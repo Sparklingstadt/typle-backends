@@ -13,6 +13,7 @@ import typle.server.LoginSettings
 import typle.server.Request
 import typle.server.Sessions
 import typle.server.execute
+import typle.server.query
 import typle.server.generateId
 import java.time.Duration
 import java.time.Instant
@@ -92,6 +93,39 @@ class AuthStoreTest {
         s.deleteUserSessions(id)
         assertNull(s.findSession(row.token))
         assertNull(s.findSession(live.token))
+    }
+
+    // A login's state is kept as a verification row (TestVerificationRows; its reading and deleting are the callback's):
+    // an id of 32 letters and digits, the identifier and value as given, the end to the millisecond, made now.
+    @Test
+    fun `TestVerificationRows (creating one)`() {
+        val db = database()
+        val s = DatabaseAuthStore(db)
+        val identifier = "auth-state:" + generateId(32)
+        try {
+            val later = Instant.now().plus(Duration.ofMinutes(1))
+            val before = Instant.now().truncatedTo(ChronoUnit.MILLIS)
+            s.createVerification(identifier, """{"old":true}""", later)
+            Thread.sleep(5)
+            s.createVerification(identifier, """{"new":true}""", later)
+            val rows = db.withConnection { c ->
+                c.query("SELECT id, value, expires_at, created_at, updated_at FROM typle_auth_verifications WHERE identifier = ? ORDER BY created_at", identifier) { r ->
+                    buildList {
+                        while (r.next()) add(listOf(r.getString(1), r.getString(2), r.getObject(3, java.time.OffsetDateTime::class.java).toInstant(),
+                            r.getObject(4, java.time.OffsetDateTime::class.java).toInstant(), r.getObject(5, java.time.OffsetDateTime::class.java).toInstant()))
+                    }
+                }
+            }
+            assertEquals(listOf("""{"old":true}""", """{"new":true}"""), rows.map { it[1] })
+            for (row in rows) {
+                assertTrue(alphanumeric32.matches(row[0] as String), "$row")
+                assertEquals(later.truncatedTo(ChronoUnit.MILLIS), row[2])
+                assertTrue(row[3] == row[4] && !(row[3] as Instant).isBefore(before), "$row")
+            }
+            assertNotEquals(rows[0][0], rows[1][0])
+        } finally {
+            db.withConnection { it.execute("DELETE FROM typle_auth_verifications WHERE identifier = ?", identifier) }
+        }
     }
 
     @Test
