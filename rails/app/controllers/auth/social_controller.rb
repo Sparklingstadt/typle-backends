@@ -52,7 +52,7 @@ module Auth
       now = Time.now
       state, data = Typle::OAuthState.generate(
         # c.body?.callbackURL || c.context.options.baseURL
-        callback_url: input.callback_url.presence || settings.origin, error_url: input.error_callback_url,
+        callback_url: input.callback_url.to_s.empty? ? settings.origin : input.callback_url, error_url: input.error_callback_url,
         new_user_url: input.new_user_callback_url, request_sign_up: input.request_sign_up, additional_data: input.additional_data,
         nonce: nonce, now: now,
       )

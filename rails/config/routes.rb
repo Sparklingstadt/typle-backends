@@ -27,6 +27,8 @@ Rails.application.routes.draw do
     post "auth/sign-in/local", to: "auth/logins#local", format: false
     post "auth/sign-in/demo", to: "auth/logins#demo", format: false
     post "auth/sign-in/social", to: "auth/social#create", format: false
+    get "auth/callback/github", to: "auth/callbacks#show", format: false, defaults: { provider: "github" }
+    get "auth/callback/sid", to: "auth/callbacks#show", format: false, defaults: { provider: "sid" }
 
     # Better Auth's paths: Auth::BaseController answers each one typle-r's authPaths does not allow with 404 notFound.
     match "auth/*path", to: "auth/base#not_found", via: :all, format: false

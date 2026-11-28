@@ -54,7 +54,9 @@ module Typle
           issues.add("additionalParams.#{name}", "Invalid input: expected string, received #{AuthBody.js_type(value)}")
           valid = false
         end
-        issues.add("additionalParams", "additionalParams cannot include reserved OAuth parameters: #{Social::RESERVED.join(", ")}") if valid && params.any? { |name, _| Social::RESERVED.include?(name) }
+        if valid && params.any? { |name, _| Social::RESERVED.include?(name) }
+          issues.add("additionalParams", "additionalParams cannot include reserved OAuth parameters: #{Social::RESERVED.join(", ")}")
+        end
       end
 
       if fields.key?("additionalData")

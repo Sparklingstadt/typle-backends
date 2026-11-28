@@ -13,13 +13,28 @@ class AuthUser < ApplicationRecord
   end
 
   # createUser of the internal adapter: the row user, made now (its created_at and updated_at are not read), as it is
-  # stored.
+  # stored. A user of that id already there breaks the unique key (ActiveRecord::RecordNotUnique), as Better Auth's
+  # insert does.
   def self.create_row(user)
     created = date_now
     user = user.dup.tap { |made| made.created_at = made.updated_at = created }
     user.email_verified = user.email_verified ? true : false
-    insert_all([user.to_h.slice(*COLUMNS.map(&:to_sym))], record_timestamps: false, returning: false)
+    insert_all!([user.to_h.slice(*COLUMNS.map(&:to_sym))], record_timestamps: false, returning: false)
     user
+  end
+
+  # Whether a user has this address, compared in lower case (findUserByEmail).
+  def self.email_taken?(email) = where(email: email.downcase).exists?
+
+  # The updateUser of a sign-in that copies the provider's name and image onto the user (overrideUserInfoOnSignIn),
+  # through typle-r's user-update hook: the address (and whether it is confirmed) never changes, a blank name leaves the
+  # name as it is, and a nil image (none given) leaves the image. updated_at is now.
+  def self.update_profile(id, name, image)
+    changes = { updated_at: date_now }
+    changes[:name] = name unless Typle::Js.trim(name.to_s).empty?
+    changes[:image] = image unless image.nil?
+    where(id: id).update_all(changes)
+    nil
   end
 
   # A row of the values of COLUMNS, in their order.

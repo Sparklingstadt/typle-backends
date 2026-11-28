@@ -39,8 +39,9 @@ module Typle
         end
         put.("callbackURL", callback_url)
         put.("codeVerifier", code_verifier)
-        put.("errorURL", error_url.to_s.empty? ? nil : error_url)
-        put.("newUserURL", new_user_url.to_s.empty? ? nil : new_user_url)
+        # errorURL and newUserURL are the body's, written even when empty (the callback then reads them as none).
+        put.("errorURL", error_url)
+        put.("newUserURL", new_user_url)
         put.("link", nil)
         put.("serverContext", nil)
         put.("expiresAt", expires_at)

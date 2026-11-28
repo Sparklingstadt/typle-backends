@@ -66,7 +66,8 @@ module Typle
       end
       additional_params.each { |name, value| params[name] = value unless RESERVED.include?(name) }
 
-      kept = query.nil? || query.empty? ? [] : query.split("&", -1).select { |pair| pair.empty? || !params.key?(AuthBody.decode_form_component(pair.split("=", 2).first)) }
+      pairs = query.nil? || query.empty? ? [] : query.split("&", -1)
+      kept = pairs.select { |pair| pair.empty? || !params.key?(AuthBody.decode_form_component(pair.split("=", 2).first)) }
       kept << encode_form(params.to_a)
       "#{base}?#{kept.join("&")}#{fragment}"
     end

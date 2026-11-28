@@ -130,8 +130,8 @@ cd rails && TYPLE_TEST_DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:554
 
 **手本:** Go の `auth_callback.go`・`auth/callback.go`・`github.go`・`sid.go`・`users.go`・`oidc.go`。
 
-- [ ] **Step 1: テストを移す** — Go の `auth_callback_test.go`・`auth/callback_test.go`・`github_test.go`・`sid_test.go`・`oidc_test.go` の残り（`jwt_helpers_test.go` にあたる鍵と署名の補助も）
-- [ ] **Step 2〜4** → **Step 5: Commit** — `Rails で GitHub と Sparklingstadt ID のログインの戻りに答える`
+- [x] **Step 1: テストを移す** — Go の `auth_callback_test.go`・`auth/callback_test.go`・`github_test.go`・`sid_test.go`・`oidc_test.go` の残り（`jwt_helpers_test.go` にあたる鍵と署名の補助も）
+- [x] **Step 2〜4** → **Step 5: Commit** — `Rails で GitHub と Sparklingstadt ID のログインの戻りに答える`
 
 ### Task 8: E2E を全部通し、CI と文書を足す
 

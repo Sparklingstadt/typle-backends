@@ -16,10 +16,22 @@ module Typle
     # shared account's sessions do not pile up.
     DEMO_SESSION = 2 * 24 * 60 * 60
 
+    # ACCOUNT_ID of src/server/authUser.ts: the forms of an account ID.
+    ACCOUNT_ID = /\A(?:github:[0-9]+|sid:[a-z0-9]{1,64}|demo:shared)\z/
+    EMAIL_SUFFIX = "@users.invalid".freeze
+
     module_function
+
+    # accountIdFromEmail of src/server/authUser.ts: the account ID an address made by account_email stands for, or nil
+    # for any other address. typle-r's user-create hook takes the new user's id from it, and refuses (throws) when there
+    # is none (server/internal/auth/users.go).
+    def account_id_from_email(email)
+      id = email.delete_suffix(EMAIL_SUFFIX)
+      id if id != email && ACCOUNT_ID.match?(id)
+    end
 
     # accountEmail of src/server/authUser.ts: the address made up for an account ID, so that Better Auth never sees two
     # users with one address.
-    def account_email(id) = "#{id}@users.invalid"
+    def account_email(id) = "#{id}#{EMAIL_SUFFIX}"
   end
 end

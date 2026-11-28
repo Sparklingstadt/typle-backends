@@ -14,8 +14,8 @@ class AuthVerification < ApplicationRecord
     # createVerificationValue of the internal adapter: a row with an id of 32 letters and digits (generateId), made now.
     def create_row(identifier, value, expires_at)
       created = AuthUser.date_now
-      insert_all([{ id: Typle::AuthId.generate, identifier: identifier, value: value, expires_at: AuthUser.to_millisecond(expires_at),
-                    created_at: created, updated_at: created }], record_timestamps: false, returning: false)
+      insert_all!([{ id: Typle::AuthId.generate, identifier: identifier, value: value, expires_at: AuthUser.to_millisecond(expires_at),
+                     created_at: created, updated_at: created }], record_timestamps: false, returning: false)
       nil
     end
 
