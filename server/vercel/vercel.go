@@ -114,7 +114,8 @@ func (b *Backend) handler() http.Handler {
 	login := web.LoginFromEnv(b.getenv)
 	source := b.database()
 	handler := web.New(web.Config{Store: source, Secret: login.Secret, BaseURL: login.BaseURL, DemoLogin: login.DemoLogin,
-		LocalLogin: login.LocalLogin, GitHub: login.GitHub, SID: login.SID, CronSecret: login.CronSecret, CookieCacheSeconds: login.CookieCacheSeconds})
+		LocalLogin: login.LocalLogin, GitHub: login.GitHub, SID: login.SID, CronSecret: login.CronSecret, CookieCacheSeconds: login.CookieCacheSeconds,
+		NodeEnv: login.NodeEnv})
 	if login.BaseURL != nil && login.Secret != "" && source != nil {
 		b.ready.CompareAndSwap(nil, &handler)
 		return *b.ready.Load()

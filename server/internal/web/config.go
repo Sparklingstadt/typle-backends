@@ -27,6 +27,8 @@ type Login struct {
 	CronSecret string
 	// CookieCacheSeconds is COOKIE_CACHE_SECONDS read by auth.CookieCacheSeconds.
 	CookieCacheSeconds int
+	// NodeEnv is NODE_ENV: Better Auth limits the rate of /api/auth requests only when it is "production".
+	NodeEnv string
 }
 
 // LoginFromEnv reads the login settings as typle-r reads them: AUTH_URL as readLoginSettings of src/server/settings.ts
@@ -47,6 +49,7 @@ func LoginFromEnv(getenv func(string) string) Login {
 	}
 	login.CronSecret = getenv("CRON_SECRET")
 	login.CookieCacheSeconds = auth.CookieCacheSeconds(getenv("COOKIE_CACHE_SECONDS"))
+	login.NodeEnv = getenv("NODE_ENV")
 	return login
 }
 

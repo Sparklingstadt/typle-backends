@@ -35,7 +35,13 @@ func normalizedOrigin(raw string) string {
 // Referer when there is no Origin. A "null" Origin of a same-origin page (Sec-Fetch-Site) stands for the request's own
 // origin. It answers the request, with the APIError's body, unless it returns true.
 func (s *server) validateOrigin(w http.ResponseWriter, r *http.Request) bool {
-	if _, hasCookie := r.Header["Cookie"]; !hasCookie {
+	return s.checkOrigin(w, r, false)
+}
+
+// checkOrigin is validateOrigin(ctx, forceValidate): with force the origin is checked without a Cookie header too, as
+// validateFormCsrf asks of a request that a browser's fetch metadata or Origin says came from a page.
+func (s *server) checkOrigin(w http.ResponseWriter, r *http.Request, force bool) bool {
+	if _, hasCookie := r.Header["Cookie"]; !hasCookie && !force {
 		return true
 	}
 	origin := header(r, "Origin")

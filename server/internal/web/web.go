@@ -29,11 +29,15 @@ type Store interface {
 	AuthStore
 }
 
-// AuthStore is the rows of Better Auth's internal adapter that /api/auth reads and deletes (store.Store.FindSession and
-// DeleteSession).
+// AuthStore is the rows of Better Auth's internal adapter that /api/auth reads, writes and deletes (store.Store's
+// FindSession, DeleteSession, FindUser, CreateUser and CreateSession).
 type AuthStore interface {
 	FindSession(ctx context.Context, token string) (session.SessionRow, session.UserRow, bool, error)
 	DeleteSession(ctx context.Context, token string) error
+	// The logins make the user the first time, and a session each time (store.Store.FindUser, CreateUser, CreateSession).
+	FindUser(ctx context.Context, id string) (session.UserRow, bool, error)
+	CreateUser(ctx context.Context, user session.UserRow) (session.UserRow, error)
+	CreateSession(ctx context.Context, userID string, expiresAt time.Time, ip, userAgent string) (session.SessionRow, error)
 }
 
 // SessionSource reads the user of a Better Auth session by its token (store.Store.SessionUser).
@@ -63,6 +67,13 @@ type Config struct {
 	CronSecret         string
 	CookieCacheSeconds int
 	GitHubEndpoints    auth.GitHubEndpoints
+	// NodeEnv is NODE_ENV; the rate limit of /api/auth is on only for "production", as Better Auth's default. In
+	// "development" and "test" a request without a forwarded address is of 127.0.0.1, as getIP says.
+	NodeEnv string
+	// DemoCreated is called by the demo login when it makes the demo user, as the `created` of demoLogin in
+	// src/server/demoLogin.ts is (it puts the sample in the account, src/server/demoReset.ts). nil does nothing; an error
+	// fails the login.
+	DemoCreated func(ctx context.Context) error
 	// Now is the clock; time.Now when nil.
 	Now func() time.Time
 	// Report is told of a failure that is answered with a 503, with the operation that failed (such as
@@ -71,7 +82,8 @@ type Config struct {
 }
 
 type server struct {
-	config Config
+	config  Config
+	limiter *auth.Limiter
 }
 
 // The paths and the methods each serves, as the route files of src/app/api export them. Any other method is a 405
@@ -94,10 +106,15 @@ func New(c Config) http.Handler {
 		c.CookieCacheSeconds = auth.CookieCacheSeconds("")
 	}
 	s := &server{config: c}
+	s.limiter = auth.NewLimiter(s.now)
 	return withSecurityHeaders(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		// An /api/auth path is answered only where auth.PathAllowed says so (the authPaths plugin of src/server/authPaths.ts);
-		// the handlers of the allowed ones are added by later tasks, and until then they are 404 too.
+		// the handlers of the allowed ones not yet added are 404 too. The rate limit comes first, as onRequest runs it before
+		// the plugins' (authPaths') own.
 		if strings.HasPrefix(r.URL.Path, "/api/auth/") {
+			if !s.rateLimit(w, r) {
+				return
+			}
 			if !auth.PathAllowed(r.Method, r.URL.Path, s.config.LocalLogin, s.config.DemoLogin) {
 				refuse(w, http.StatusNotFound, "notFound")
 				return
@@ -107,6 +124,10 @@ func New(c Config) http.Handler {
 				s.getSession(w, r)
 			case "POST /api/auth/sign-out":
 				s.signOut(w, r)
+			case "POST /api/auth/sign-in/local":
+				s.localLogin(w, r)
+			case "POST /api/auth/sign-in/demo":
+				s.demoLogin(w, r)
 			default:
 				refuse(w, http.StatusNotFound, "notFound") // Filled by later tasks.
 			}

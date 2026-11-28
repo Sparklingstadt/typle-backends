@@ -46,6 +46,14 @@ func TestLoginFromEnvProviders(t *testing.T) {
 	}
 }
 
+func TestLoginFromEnvReadsNodeEnv(t *testing.T) {
+	for _, value := range []string{"", "production", "development"} {
+		if got := LoginFromEnv(func(k string) string { return map[string]string{"NODE_ENV": value}[k] }).NodeEnv; got != value {
+			t.Errorf("NodeEnv = %q, want %q", got, value)
+		}
+	}
+}
+
 func TestUnknownAuthPathIsNotFound(t *testing.T) {
 	h := New(Config{BaseURL: &url.URL{Scheme: "http", Host: "localhost:3000"}})
 	for _, c := range [][2]string{{"GET", "/api/auth/list-sessions"}, {"POST", "/api/auth/sign-in/local"}, {"GET", "/api/auth/callback/github"}} {

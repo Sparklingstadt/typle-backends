@@ -44,6 +44,18 @@ func (f fakeStore) FindSession(context.Context, string) (session.SessionRow, ses
 
 func (f fakeStore) DeleteSession(context.Context, string) error { return f.err }
 
+func (f fakeStore) CreateSession(context.Context, string, time.Time, string, string) (session.SessionRow, error) {
+	return session.SessionRow{}, f.err
+}
+
+func (f fakeStore) FindUser(context.Context, string) (session.UserRow, bool, error) {
+	return session.UserRow{}, false, f.err
+}
+
+func (f fakeStore) CreateUser(context.Context, session.UserRow) (session.UserRow, error) {
+	return session.UserRow{}, f.err
+}
+
 func get(t *testing.T, h http.Handler, method, path string) *httptest.ResponseRecorder {
 	t.Helper()
 	response := httptest.NewRecorder()

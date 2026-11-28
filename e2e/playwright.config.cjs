@@ -62,7 +62,8 @@ module.exports = defineConfig({
       timeout: 10000,
     },
     {
-      env: appEnv,
+      // NODE_ENV=production as `next start` runs with, so that Better Auth's rate limit counts in the backend too.
+      env: { ...appEnv, NODE_ENV: 'production' },
       command: backend.command,
       cwd: backend.cwd,
       url: `http://127.0.0.1:${backend.port}/api/health`,
