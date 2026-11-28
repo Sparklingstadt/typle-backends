@@ -16,7 +16,7 @@ typle-r 自身の E2E (`$TYPLE_R/tests/e2e`) を、`/api/*` だけ実装側に�
 
 ```sh
 DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:55450/typle_e2e \
-  e2e/run.sh go /path/to/typle-r            # 第2引数の代わりに TYPLE_R でもよい
+  e2e/run.sh go /path/to/typle-r            # 第2引数（typle-r のチェックアウト）は必須
 # 1つの spec だけ: e2e/run.sh go /path/to/typle-r tests/e2e/health.spec.ts
 ```
 
@@ -52,7 +52,7 @@ typle-r v2.68.2、Go はこの計画の前（`/api/auth/*` などが未実装）
   - signing out of every device from the settings page signs out the other browsers too
   - a failed sign-out of every device keeps the user signed in and says so
   - a browser with the cookie cache keeps its access until the cache window passes, then is signed out
-- guest.spec.ts: guest can create, import, export, edit, practice, manage devices and delete without cloud persistence
+- guest.spec.ts: guest can create, import, export, edit, practice, manage devices and delete without cloud persistence（ログインは要らないが、`/edit` が `/api/auth/get-session` の答えを待ち「ログイン状態を確認中」のまま `li[data-pack-id]` が出ない。トレースの /api への要求は get-session だけ）
 - interests.spec.ts: an account keeps its interests after a reload
 - packs-migration.spec.ts: account › an account row with copies of official packs loses the copies and their records, not its own pack
 - play-layout.spec.ts
