@@ -23,6 +23,10 @@ func (fakeStore) ReadRevision(context.Context, string) (*store.Saved, error) { r
 func (fakeStore) SessionUser(context.Context, string, time.Time) (session.Session, bool, error) {
 	return session.Session{}, false, nil
 }
+func (fakeStore) FindSession(context.Context, string) (session.SessionRow, session.UserRow, bool, error) {
+	return session.SessionRow{}, session.UserRow{}, false, nil
+}
+func (fakeStore) DeleteSession(context.Context, string) error { return nil }
 func (fakeStore) WriteRevision(context.Context, string, int, store.Change) (*store.Saved, error) {
 	return nil, errors.New("not here")
 }

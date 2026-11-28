@@ -37,6 +37,13 @@ func (f fakeStore) SessionUser(_ context.Context, token string, _ time.Time) (se
 	return session.Session{Sub: owner}, ok, nil
 }
 
+// No session row, whatever err is; auth_getsession_test.go has a store with rows.
+func (f fakeStore) FindSession(context.Context, string) (session.SessionRow, session.UserRow, bool, error) {
+	return session.SessionRow{}, session.UserRow{}, false, f.err
+}
+
+func (f fakeStore) DeleteSession(context.Context, string) error { return f.err }
+
 func get(t *testing.T, h http.Handler, method, path string) *httptest.ResponseRecorder {
 	t.Helper()
 	response := httptest.NewRecorder()

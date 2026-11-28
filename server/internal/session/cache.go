@@ -70,7 +70,38 @@ func EncodeCache(p CachePayload, secret string, maxAge time.Duration, now time.T
 	expiresAt := now.UnixMilli() + maxAge.Milliseconds()
 
 	var b jsWriter
-	b.raw(`{"session":{"expiresAt":`)
+	b.raw("{")
+	b.rows(p)
+	b.raw(`,"updatedAt":`)
+	b.raw(strconv.FormatInt(p.UpdatedAt, 10))
+	b.raw(`,"version":`)
+	b.str(p.Version)
+	b.raw(`}`)
+	if b.err != nil {
+		return "", b.err
+	}
+	payload := b.String()
+	outer := `{"session":` + payload + `,"expiresAt":` + strconv.FormatInt(expiresAt, 10) +
+		`,"signature":"` + cacheSignature(secret, payload, expiresAt) + `"}`
+	return base64.RawURLEncoding.EncodeToString([]byte(outer)), nil
+}
+
+// Output is the JSON that get-session answers with for p's session and user: {"session":<row>,"user":<row>}, the rows as
+// the cookie cache holds them (parseSessionOutput and parseUserOutput keep every field).
+func Output(p CachePayload) (string, error) {
+	var b jsWriter
+	b.raw("{")
+	b.rows(p)
+	b.raw("}")
+	if b.err != nil {
+		return "", b.err
+	}
+	return b.String(), nil
+}
+
+// rows writes "session":{...},"user":{...}, each row's fields in the order the adapter gives them.
+func (b *jsWriter) rows(p CachePayload) {
+	b.raw(`"session":{"expiresAt":`)
 	b.date(p.Session.ExpiresAt)
 	b.raw(`,"token":`)
 	b.str(p.Session.Token)
@@ -100,18 +131,7 @@ func EncodeCache(p CachePayload, secret string, maxAge time.Duration, now time.T
 	b.date(p.User.UpdatedAt)
 	b.raw(`,"id":`)
 	b.str(p.User.ID)
-	b.raw(`},"updatedAt":`)
-	b.raw(strconv.FormatInt(p.UpdatedAt, 10))
-	b.raw(`,"version":`)
-	b.str(p.Version)
 	b.raw(`}`)
-	if b.err != nil {
-		return "", b.err
-	}
-	payload := b.String()
-	outer := `{"session":` + payload + `,"expiresAt":` + strconv.FormatInt(expiresAt, 10) +
-		`,"signature":"` + cacheSignature(secret, payload, expiresAt) + `"}`
-	return base64.RawURLEncoding.EncodeToString([]byte(outer)), nil
 }
 
 // cacheSignature is the HMAC of JSON.stringify({ ...payload, expiresAt }) under secret in base64url without padding.

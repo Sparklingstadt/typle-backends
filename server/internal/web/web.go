@@ -26,6 +26,14 @@ type Store interface {
 	WriteRevision(ctx context.Context, owner string, revision int, change store.Change) (*store.Saved, error)
 	operation.Writer
 	SessionSource
+	AuthStore
+}
+
+// AuthStore is the rows of Better Auth's internal adapter that /api/auth reads and deletes (store.Store.FindSession and
+// DeleteSession).
+type AuthStore interface {
+	FindSession(ctx context.Context, token string) (session.SessionRow, session.UserRow, bool, error)
+	DeleteSession(ctx context.Context, token string) error
 }
 
 // SessionSource reads the user of a Better Auth session by its token (store.Store.SessionUser).
@@ -94,7 +102,14 @@ func New(c Config) http.Handler {
 				refuse(w, http.StatusNotFound, "notFound")
 				return
 			}
-			refuse(w, http.StatusNotFound, "notFound") // Filled by later tasks.
+			switch r.Method + " " + r.URL.Path {
+			case "GET /api/auth/get-session":
+				s.getSession(w, r)
+			case "POST /api/auth/sign-out":
+				s.signOut(w, r)
+			default:
+				refuse(w, http.StatusNotFound, "notFound") // Filled by later tasks.
+			}
 			return
 		}
 		allow, ok := routes[r.URL.Path]
