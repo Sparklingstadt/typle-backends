@@ -89,3 +89,25 @@ test('a backend that is down is a 502', async () => {
     assert.equal(r.status, 502)
   } finally { await Promise.all([close(proxy), close(next)]) }
 })
+
+test('the proxy keeps its connections to Next.js and the backend open between requests', async () => {
+  // One connection per request leaves each closed one in TIME_WAIT on the proxy's side; a whole run then uses up the
+  // local ports (EADDRNOTAVAIL) on a fast machine. Each client here asks for its own connection to be closed
+  // (agent: false sends Connection: close), which is the client's business, not the proxy's.
+  const connections = { backend: 0, next: 0 }
+  const backend = named('backend')
+  const next = named('next')
+  backend.on('connection', () => { connections.backend++ })
+  next.on('connection', () => { connections.next++ })
+  const backendPort = await listen(backend)
+  const nextPort = await listen(next)
+  const proxy = await startProxy({ port: 0, backendUrl: `http://127.0.0.1:${backendPort}`, nextUrl: `http://127.0.0.1:${nextPort}` })
+  const proxyUrl = `http://127.0.0.1:${proxy.address().port}`
+  try {
+    for (let i = 0; i < 3; i++) {
+      assert.equal(await text(`${proxyUrl}/home?i=${i}`), `next /home?i=${i}`)
+      assert.equal(await text(`${proxyUrl}/api/x?i=${i}`), `backend /api/x?i=${i}`)
+    }
+    assert.deepEqual(connections, { backend: 1, next: 1 })
+  } finally { await Promise.all([close(proxy), close(backend), close(next)]) }
+})
