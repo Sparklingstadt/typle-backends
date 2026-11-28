@@ -29,7 +29,7 @@ func (s *server) fail(w http.ResponseWriter, r *http.Request, f *failure) {
 	refuse(w, f.status, f.key)
 }
 
-// report tells Config.Report, or the log, of a failure that is answered with a 503, as reportFailure of
+// report tells Config.Report, or the log, of a failure of the server that is answered with a 503 or, on the /api/auth routes, a 500, as reportFailure of
 // src/server/report.ts logs it.
 func (s *server) report(r *http.Request, err error, operation string) {
 	if s.config.Report != nil {

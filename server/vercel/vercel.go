@@ -11,6 +11,7 @@ import (
 	"strings"
 	"sync"
 	"sync/atomic"
+	"time"
 
 	"github.com/sparklingstadt/typle-backends/server/internal/store"
 	"github.com/sparklingstadt/typle-backends/server/internal/web"
@@ -20,8 +21,9 @@ import (
 // with the value "go", so that the benchmark can tell which backend answered.
 const BackendHeader = "x-typle-backend"
 
-// Backend is the Go backend of the comparison, built lazily from the environment: the login settings (BETTER_AUTH_SECRET,
-// AUTH_URL and DEMO_LOGIN) and the database (DATABASE_URL, or else POSTGRES_URL). Once both are there the handler is kept and found
+// Backend is the Go backend of the comparison, built lazily from the environment: the login settings (web.LoginFromEnv: AUTH_URL,
+// BETTER_AUTH_SECRET, DEMO_LOGIN, AUTH_GITHUB_ID, AUTH_GITHUB_SECRET, AUTH_SID_ISSUER, AUTH_SID_ID, AUTH_SID_SECRET,
+// COOKIE_CACHE_SECONDS, CRON_SECRET, LOCAL_DEVELOPMENT_LOGIN, LOCAL_DEVELOPMENT_LAN_HOST, NODE_ENV and VERCEL) and the database (DATABASE_URL, or else POSTGRES_URL). Once both are there the handler is kept and found
 // with one atomic load; until then each request builds one from what is there, so a request answers 503
 // authUnavailable or databaseUnavailable where the Next.js routes do, and a later one looks at the environment again.
 type Backend struct {
@@ -113,7 +115,9 @@ func (b *Backend) handler() http.Handler {
 	}
 	login := web.LoginFromEnv(b.getenv)
 	source := b.database()
-	handler := web.New(web.Config{Store: source, Secret: login.Secret, BaseURL: login.BaseURL, DemoLogin: login.DemoLogin})
+	handler := web.New(web.Config{Store: source, Secret: login.Secret, BaseURL: login.BaseURL, DemoLogin: login.DemoLogin,
+		LocalLogin: login.LocalLogin, GitHub: login.GitHub, SID: login.SID, CronSecret: login.CronSecret, CookieCacheSeconds: login.CookieCacheSeconds,
+		NodeEnv: login.NodeEnv, DemoCreated: demoCreated(source)})
 	if login.BaseURL != nil && login.Secret != "" && source != nil {
 		b.ready.CompareAndSwap(nil, &handler)
 		return *b.ready.Load()
@@ -143,4 +147,16 @@ func (b *Backend) database() web.Store {
 	}
 	b.source = source
 	return source
+}
+
+// demoCreated is what the demo login does when it makes the demo user, as betterAuth.ts passes resetDemoWorkspace to
+// demoLogin: the demo account gets its sample without waiting for the day's reset. nil without a database.
+func demoCreated(source web.Store) func(context.Context) error {
+	if source == nil {
+		return nil
+	}
+	return func(ctx context.Context) error {
+		_, err := web.ResetDemo(ctx, source, time.Now())
+		return err
+	}
 }

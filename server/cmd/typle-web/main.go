@@ -1,7 +1,10 @@
-// Command typle-web serves the Go backend of the backend comparison (/api/health, /api/workspace and
-// /api/workspace/records) locally, with the same handler as the Vercel function api/go.go (server/vercel), but without
-// its TYPLE_BACKEND_COMPARE gate. It reads the environment only (DATABASE_URL or POSTGRES_URL, BETTER_AUTH_SECRET,
-// AUTH_URL and DEMO_LOGIN); it does not load .env.local.
+// Command typle-web serves the Go backend locally: every /api path of typle-r (/api/health, /api/workspace,
+// /api/workspace/records, /api/account/signout-everywhere, /api/demo/reset and the logins under /api/auth), with the
+// same handler as the Vercel function api/go.go (server/vercel), but without its TYPLE_BACKEND_COMPARE gate. The E2E
+// (e2e/README.md) runs it behind e2e/proxy.cjs. It reads the environment only (vercel.New and web.LoginFromEnv: the
+// database's DATABASE_URL or POSTGRES_URL; BETTER_AUTH_SECRET, AUTH_URL, COOKIE_CACHE_SECONDS and NODE_ENV; the logins'
+// AUTH_GITHUB_ID and _SECRET, AUTH_SID_ISSUER, _ID and _SECRET, DEMO_LOGIN, LOCAL_DEVELOPMENT_LOGIN and
+// LOCAL_DEVELOPMENT_LAN_HOST; the demo reset's CRON_SECRET); it does not load .env.local.
 package main
 
 import (
@@ -36,7 +39,7 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	log.Printf("serving the Go backend of the comparison on http://%s", *addr)
+	log.Printf("serving the Go backend on http://%s", *addr)
 	// On SIGINT or SIGTERM, requests in flight get 5 seconds to finish before the deferred Close releases the database.
 	if err := serve.Serve(ctx, server, listener, 5*time.Second); err != nil {
 		log.Fatal(err)

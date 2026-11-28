@@ -23,6 +23,35 @@ func (fakeStore) ReadRevision(context.Context, string) (*store.Saved, error) { r
 func (fakeStore) SessionUser(context.Context, string, time.Time) (session.Session, bool, error) {
 	return session.Session{}, false, nil
 }
+func (fakeStore) FindSession(context.Context, string) (session.SessionRow, session.UserRow, bool, error) {
+	return session.SessionRow{}, session.UserRow{}, false, nil
+}
+func (fakeStore) DeleteSession(context.Context, string) error                  { return nil }
+func (fakeStore) DeleteUserSessions(context.Context, string) error             { return nil }
+func (fakeStore) DeleteEndedSessions(context.Context, string, time.Time) error { return nil }
+func (fakeStore) CreateSession(context.Context, string, time.Time, string, string) (session.SessionRow, error) {
+	return session.SessionRow{}, nil
+}
+func (fakeStore) FindUser(context.Context, string) (session.UserRow, bool, error) {
+	return session.UserRow{}, false, nil
+}
+func (fakeStore) CreateVerification(context.Context, string, string, time.Time) error { return nil }
+func (fakeStore) FindVerification(context.Context, string) (string, bool, error) {
+	return "", false, nil
+}
+func (fakeStore) DeleteVerification(context.Context, string) error { return nil }
+func (fakeStore) FindAccount(context.Context, string, string) (string, bool, error) {
+	return "", false, nil
+}
+func (fakeStore) FindUserByEmail(context.Context, string) (bool, error) { return false, nil }
+func (fakeStore) CreateOAuthUser(context.Context, session.UserRow, string, string, string) (session.UserRow, error) {
+	return session.UserRow{}, nil
+}
+func (fakeStore) UpdateAccountOnSignIn(context.Context, string, string) error      { return nil }
+func (fakeStore) UpdateUserProfile(context.Context, string, string, *string) error { return nil }
+func (fakeStore) CreateUser(context.Context, session.UserRow) (session.UserRow, error) {
+	return session.UserRow{}, nil
+}
 func (fakeStore) WriteRevision(context.Context, string, int, store.Change) (*store.Saved, error) {
 	return nil, errors.New("not here")
 }

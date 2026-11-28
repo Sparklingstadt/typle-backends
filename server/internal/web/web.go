@@ -1,7 +1,11 @@
-// Package web is the Go backend of the backend comparison (docs/superpowers/specs/2026-11-19-backend-compare-design.md):
-// /api/health, /api/workspace and /api/workspace/records as one http.Handler, answering as the Next.js Route Handlers
-// (src/app/api and src/server) answer them. It is served by the Vercel Go function api/go.go (server/vercel) and, for
-// local runs, by server/cmd/typle-web.
+// Package web is the Go backend of typle-r: every /api path that the Next.js Route Handlers (src/app/api and
+// src/server) answer, as one http.Handler that answers them the same way, so that the pages served by Next.js work with
+// it in their place (docs/superpowers/specs/2026-11-28-full-backend-replacement-design.md; typle-r's E2E checks it,
+// e2e/README.md). That is /api/health, /api/workspace and /api/workspace/records (first written for the backend
+// comparison, docs/superpowers/specs/2026-11-19-backend-compare-design.md), /api/account/signout-everywhere,
+// /api/demo/reset, and the Better Auth paths under /api/auth that typle-r's authPaths allows (auth_*.go; the rules they
+// follow are in docs/better-auth-contract.md). The pure logic of the logins is package auth. It is served by the Vercel
+// Go function api/go.go (server/vercel) and, for local runs and the E2E, by server/cmd/typle-web.
 package web
 
 import (
@@ -13,6 +17,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/sparklingstadt/typle-backends/server/internal/auth"
 	"github.com/sparklingstadt/typle-backends/server/internal/operation"
 	"github.com/sparklingstadt/typle-backends/server/internal/session"
 	"github.com/sparklingstadt/typle-backends/server/internal/store"
@@ -25,6 +30,35 @@ type Store interface {
 	WriteRevision(ctx context.Context, owner string, revision int, change store.Change) (*store.Saved, error)
 	operation.Writer
 	SessionSource
+	AuthStore
+}
+
+// AuthStore is the rows of Better Auth's internal adapter that /api/auth reads, writes and deletes (store.Store's
+// sessions, users, verifications and accounts).
+type AuthStore interface {
+	FindSession(ctx context.Context, token string) (session.SessionRow, session.UserRow, bool, error)
+	DeleteSession(ctx context.Context, token string) error
+	// DeleteUserSessions signs a user out of every device; DeleteEndedSessions clears a user's ended sessions
+	// (store.Store.DeleteUserSessions and DeleteEndedSessions).
+	DeleteUserSessions(ctx context.Context, userID string) error
+	DeleteEndedSessions(ctx context.Context, userID string, now time.Time) error
+	// The logins make the user the first time, and a session each time (store.Store.FindUser, CreateUser, CreateSession).
+	FindUser(ctx context.Context, id string) (session.UserRow, bool, error)
+	CreateUser(ctx context.Context, user session.UserRow) (session.UserRow, error)
+	CreateSession(ctx context.Context, userID string, expiresAt time.Time, ip, userAgent string) (session.SessionRow, error)
+	// A GitHub or Sparklingstadt ID login keeps its OAuth state in a verification row while the browser is at the
+	// provider, and its callback reads it back and deletes it (store.Store.CreateVerification, FindVerification and
+	// DeleteVerification).
+	CreateVerification(ctx context.Context, identifier, value string, expiresAt time.Time) error
+	FindVerification(ctx context.Context, identifier string) (value string, ok bool, err error)
+	DeleteVerification(ctx context.Context, identifier string) error
+	// The callback finds the user of the provider account, or makes both, and copies the provider's name and image onto
+	// the user (store.Store.FindAccount, FindUserByEmail, CreateOAuthUser, UpdateAccountOnSignIn, UpdateUserProfile).
+	FindAccount(ctx context.Context, providerID, accountID string) (userID string, ok bool, err error)
+	FindUserByEmail(ctx context.Context, email string) (bool, error)
+	CreateOAuthUser(ctx context.Context, user session.UserRow, providerID, accountID, scope string) (session.UserRow, error)
+	UpdateAccountOnSignIn(ctx context.Context, providerID, accountID string) error
+	UpdateUserProfile(ctx context.Context, userID, name string, image *string) error
 }
 
 // SessionSource reads the user of a Better Auth session by its token (store.Store.SessionUser).
@@ -46,6 +80,24 @@ type Config struct {
 	Secret    string
 	BaseURL   *url.URL
 	DemoLogin bool
+	// LocalLogin, GitHub, SID, CronSecret and CookieCacheSeconds are the rest of the login settings (Login). GitHubEndpoints
+	// are the URLs of the GitHub login, which the tests replace; the zero value means GitHub's own.
+	LocalLogin         bool
+	GitHub             *auth.OAuthClient
+	SID                *auth.SIDConfig
+	CronSecret         string
+	CookieCacheSeconds int
+	GitHubEndpoints    auth.GitHubEndpoints
+	// HTTPClient makes the requests to the providers (Sparklingstadt ID's discovery document, key set and token
+	// endpoint; GitHub's token endpoint and profile); http.DefaultClient when nil.
+	HTTPClient *http.Client
+	// NodeEnv is NODE_ENV; the rate limit of /api/auth is on only for "production", as Better Auth's default. In
+	// "development" and "test" a request without a forwarded address is of 127.0.0.1, as getIP says.
+	NodeEnv string
+	// DemoCreated is called by the demo login when it makes the demo user, as the `created` of demoLogin in
+	// src/server/demoLogin.ts is (it puts the sample in the account, src/server/demoReset.ts). nil does nothing; an error
+	// fails the login.
+	DemoCreated func(ctx context.Context) error
 	// Now is the clock; time.Now when nil.
 	Now func() time.Time
 	// Report is told of a failure that is answered with a 503, with the operation that failed (such as
@@ -54,7 +106,8 @@ type Config struct {
 }
 
 type server struct {
-	config Config
+	config  Config
+	limiter *auth.Limiter
 }
 
 // The paths and the methods each serves, as the route files of src/app/api export them. Any other method is a 405
@@ -63,12 +116,53 @@ var routes = map[string][]string{
 	"/api/health":            {http.MethodGet, http.MethodHead},
 	"/api/workspace":         {http.MethodGet, http.MethodHead, http.MethodPut},
 	"/api/workspace/records": {http.MethodPost, http.MethodDelete},
+
+	"/api/account/signout-everywhere": {http.MethodPost},
+	"/api/demo/reset":                 {http.MethodGet},
 }
 
-// New serves the compared paths; any other path is a 404 notFound.
+// New serves typle-r's /api paths; any other path is a 404 notFound.
 func New(c Config) http.Handler {
+	if c.GitHubEndpoints == (auth.GitHubEndpoints{}) {
+		c.GitHubEndpoints = auth.DefaultGitHubEndpoints()
+	}
+	if c.CookieCacheSeconds == 0 {
+		c.CookieCacheSeconds = auth.CookieCacheSeconds("")
+	}
 	s := &server{config: c}
+	s.limiter = auth.NewLimiter(s.now)
 	return withSecurityHeaders(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		// An /api/auth path is answered only where auth.PathAllowed says so (the authPaths plugin of src/server/authPaths.ts);
+		// the handlers of the allowed ones not yet added are 404 too. The rate limit comes first, as onRequest runs it before
+		// the plugins' (authPaths') own.
+		if strings.HasPrefix(r.URL.Path, "/api/auth/") {
+			if !s.rateLimit(w, r) {
+				return
+			}
+			if !auth.PathAllowed(r.Method, r.URL.Path, s.config.LocalLogin, s.config.DemoLogin) {
+				refuse(w, http.StatusNotFound, "notFound")
+				return
+			}
+			switch r.Method + " " + r.URL.Path {
+			case "GET /api/auth/get-session":
+				s.getSession(w, r)
+			case "POST /api/auth/sign-out":
+				s.signOut(w, r)
+			case "POST /api/auth/sign-in/local":
+				s.localLogin(w, r)
+			case "POST /api/auth/sign-in/demo":
+				s.demoLogin(w, r)
+			case "POST /api/auth/sign-in/social":
+				s.signInSocial(w, r)
+			case "GET /api/auth/callback/github":
+				s.oauthCallback(w, r, auth.ProviderGitHub)
+			case "GET /api/auth/callback/sid":
+				s.oauthCallback(w, r, auth.ProviderSID)
+			default:
+				refuse(w, http.StatusNotFound, "notFound") // PathAllowed has let through only the cases above.
+			}
+			return
+		}
 		allow, ok := routes[r.URL.Path]
 		if !ok {
 			refuse(w, http.StatusNotFound, "notFound")
@@ -82,6 +176,10 @@ func New(c Config) http.Handler {
 			s.health(w, r)
 		case "/api/workspace":
 			s.workspace(w, r)
+		case "/api/account/signout-everywhere":
+			s.signOutEverywhere(w, r)
+		case "/api/demo/reset":
+			s.demoReset(w, r)
 		default:
 			s.records(w, r)
 		}

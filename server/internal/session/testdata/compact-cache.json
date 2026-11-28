@@ -1,0 +1,36 @@
+{
+  "betterAuth": "1.7.28",
+  "secret": "typle-fixture-secret",
+  "now": 1795827723004,
+  "maxAge": 300,
+  "session": {
+    "expiresAt": "2026-12-28T01:02:03.004Z",
+    "token": "Zq3kV8wXo1pN6tYb2cR9sL4mA7dF0gHj",
+    "createdAt": "2026-11-28T01:01:03.004Z",
+    "updatedAt": "2026-11-28T01:01:03.004Z",
+    "ipAddress": null,
+    "userAgent": "Mozilla/5.0 \"test\" \\ agent",
+    "userId": "github:4242",
+    "id": "session-id-1"
+  },
+  "user": {
+    "name": "テスト <a&b>   \"q\" \\ \t\u0001",
+    "email": "github:4242@users.invalid",
+    "emailVerified": true,
+    "image": "https://avatars.example/u/4242?v=4&s=40",
+    "createdAt": "2026-11-27T01:02:03.004Z",
+    "updatedAt": "2026-11-28T00:02:03.004Z",
+    "id": "github:4242"
+  },
+  "cookie": {
+    "name": "better-auth.session_data",
+    "value": "eyJzZXNzaW9uIjp7InNlc3Npb24iOnsiZXhwaXJlc0F0IjoiMjAyNi0xMi0yOFQwMTowMjowMy4wMDRaIiwidG9rZW4iOiJacTNrVjh3WG8xcE42dFliMmNSOXNMNG1BN2RGMGdIaiIsImNyZWF0ZWRBdCI6IjIwMjYtMTEtMjhUMDE6MDE6MDMuMDA0WiIsInVwZGF0ZWRBdCI6IjIwMjYtMTEtMjhUMDE6MDE6MDMuMDA0WiIsImlwQWRkcmVzcyI6bnVsbCwidXNlckFnZW50IjoiTW96aWxsYS81LjAgXCJ0ZXN0XCIgXFwgYWdlbnQiLCJ1c2VySWQiOiJnaXRodWI6NDI0MiIsImlkIjoic2Vzc2lvbi1pZC0xIn0sInVzZXIiOnsibmFtZSI6IuODhuOCueODiCA8YSZiPuKAqOKAqSBcInFcIiBcXCBcdFx1MDAwMSIsImVtYWlsIjoiZ2l0aHViOjQyNDJAdXNlcnMuaW52YWxpZCIsImVtYWlsVmVyaWZpZWQiOnRydWUsImltYWdlIjoiaHR0cHM6Ly9hdmF0YXJzLmV4YW1wbGUvdS80MjQyP3Y9NCZzPTQwIiwiY3JlYXRlZEF0IjoiMjAyNi0xMS0yN1QwMTowMjowMy4wMDRaIiwidXBkYXRlZEF0IjoiMjAyNi0xMS0yOFQwMDowMjowMy4wMDRaIiwiaWQiOiJnaXRodWI6NDI0MiJ9LCJ1cGRhdGVkQXQiOjE3OTU4Mjc3MjMwMDQsInZlcnNpb24iOiIxIn0sImV4cGlyZXNBdCI6MTc5NTgyODAyMzAwNCwic2lnbmF0dXJlIjoiUE1UTnU4MzhMamgzRTVtQ29yQVpSUnE1R0hzZE9Fa2NuNkxCQUlmS3hRYyJ9",
+    "attributes": {
+      "secure": false,
+      "sameSite": "lax",
+      "path": "/",
+      "httpOnly": true,
+      "maxAge": 300
+    }
+  }
+}

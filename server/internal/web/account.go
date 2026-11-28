@@ -42,11 +42,13 @@ var (
 // signedIn is signedIn of src/server/account.ts, for a request that reads or changes the account's data: loginRequired
 // without a session cookie, with one whose signature does not check out, or with one of no session or an expired one;
 // databaseUnavailable when the session cannot be read (also without the secret, as Better Auth then fails to start), as
-// the data cannot be either. No cookie is removed: typle-r reads the session through auth.api.getSession, whose cookies
-// do not reach the answer. The session row is always read (typle-r's cookie cache may answer for up to 5 minutes
-// without it), so a session deleted by signing out of every device is refused at once. It answers the request unless it
-// returns true.
-func (s *server) signedIn(w http.ResponseWriter, r *http.Request) (session.Session, bool) {
+// the data cannot be either. No cookie is set or removed: typle-r reads the session through auth.api.getSession, whose
+// cookies do not reach the answer. Unless fresh, a session_data cookie (Better Auth's cookie cache) of the same token
+// that checks out answers without the session row, as getSession answers from it until it ends; so a session deleted by
+// signing out of every device still opens the data for up to COOKIE_CACHE_SECONDS. fresh reads the row (getSession with
+// disableCookieCache), for what a revoked session must not do. The demo account is refused without DEMO_LOGIN either
+// way. It answers the request unless it returns true.
+func (s *server) signedIn(w http.ResponseWriter, r *http.Request, fresh bool) (session.Session, bool) {
 	if s.config.Secret == "" {
 		s.report(r, errNoSecret, "session.check")
 		refuse(w, http.StatusServiceUnavailable, "databaseUnavailable")
@@ -63,15 +65,42 @@ func (s *server) signedIn(w http.ResponseWriter, r *http.Request) (session.Sessi
 		refuse(w, http.StatusServiceUnavailable, "databaseUnavailable")
 		return session.Session{}, false
 	}
-	user, found, err := s.config.Store.SessionUser(r.Context(), token, s.now())
-	if err != nil {
-		s.report(r, err, "session.check")
-		refuse(w, http.StatusServiceUnavailable, "databaseUnavailable")
-		return session.Session{}, false
+	user, found := s.cachedUser(r, token, fresh)
+	if !found {
+		var err error
+		user, found, err = s.config.Store.SessionUser(r.Context(), token, s.now())
+		if err != nil {
+			s.report(r, err, "session.check")
+			refuse(w, http.StatusServiceUnavailable, "databaseUnavailable")
+			return session.Session{}, false
+		}
 	}
 	if !found || (user.Sub == demoAccountID && !s.config.DemoLogin) {
 		refuse(w, http.StatusUnauthorized, "loginRequired")
 		return session.Session{}, false
 	}
 	return user, true
+}
+
+// cachedUser is the user of the request's session_data cookie, as getSession reads it before the session row: unless
+// fresh, the cookie (the first of its name; a value split into .0, .1, ... is not read) must check out under the secret
+// (session.DecodeCache), not have ended, and be of the session whose token the session_token cookie names.
+func (s *server) cachedUser(r *http.Request, token string, fresh bool) (session.Session, bool) {
+	if fresh {
+		return session.Session{}, false
+	}
+	_, data, _ := session.Cookies(s.secure(), s.config.CookieCacheSeconds)
+	value, ok := cookieValue(r, data.Name)
+	if !ok {
+		return session.Session{}, false
+	}
+	cached, ok := session.DecodeCache(value, s.config.Secret, s.now())
+	if !ok || cached.Session.Token != token {
+		return session.Session{}, false
+	}
+	image := ""
+	if cached.User.Image != nil {
+		image = *cached.User.Image
+	}
+	return session.Session{Sub: cached.User.ID, Name: cached.User.Name, Image: image}, true
 }

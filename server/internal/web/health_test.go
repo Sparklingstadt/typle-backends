@@ -37,6 +37,51 @@ func (f fakeStore) SessionUser(_ context.Context, token string, _ time.Time) (se
 	return session.Session{Sub: owner}, ok, nil
 }
 
+// No session row, whatever err is; auth_getsession_test.go has a store with rows.
+func (f fakeStore) FindSession(context.Context, string) (session.SessionRow, session.UserRow, bool, error) {
+	return session.SessionRow{}, session.UserRow{}, false, f.err
+}
+
+func (f fakeStore) DeleteSession(context.Context, string) error { return f.err }
+
+func (f fakeStore) DeleteUserSessions(context.Context, string) error { return f.err }
+
+func (f fakeStore) DeleteEndedSessions(context.Context, string, time.Time) error { return f.err }
+
+func (f fakeStore) CreateSession(context.Context, string, time.Time, string, string) (session.SessionRow, error) {
+	return session.SessionRow{}, f.err
+}
+
+func (f fakeStore) FindUser(context.Context, string) (session.UserRow, bool, error) {
+	return session.UserRow{}, false, f.err
+}
+
+func (f fakeStore) CreateVerification(context.Context, string, string, time.Time) error { return f.err }
+
+func (f fakeStore) FindVerification(context.Context, string) (string, bool, error) {
+	return "", false, f.err
+}
+
+func (f fakeStore) DeleteVerification(context.Context, string) error { return f.err }
+
+func (f fakeStore) FindAccount(context.Context, string, string) (string, bool, error) {
+	return "", false, f.err
+}
+
+func (f fakeStore) FindUserByEmail(context.Context, string) (bool, error) { return false, f.err }
+
+func (f fakeStore) CreateOAuthUser(context.Context, session.UserRow, string, string, string) (session.UserRow, error) {
+	return session.UserRow{}, f.err
+}
+
+func (f fakeStore) UpdateAccountOnSignIn(context.Context, string, string) error { return f.err }
+
+func (f fakeStore) UpdateUserProfile(context.Context, string, string, *string) error { return f.err }
+
+func (f fakeStore) CreateUser(context.Context, session.UserRow) (session.UserRow, error) {
+	return session.UserRow{}, f.err
+}
+
 func get(t *testing.T, h http.Handler, method, path string) *httptest.ResponseRecorder {
 	t.Helper()
 	response := httptest.NewRecorder()
