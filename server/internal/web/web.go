@@ -13,6 +13,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/sparklingstadt/typle-backends/server/internal/auth"
 	"github.com/sparklingstadt/typle-backends/server/internal/operation"
 	"github.com/sparklingstadt/typle-backends/server/internal/session"
 	"github.com/sparklingstadt/typle-backends/server/internal/store"
@@ -46,6 +47,14 @@ type Config struct {
 	Secret    string
 	BaseURL   *url.URL
 	DemoLogin bool
+	// LocalLogin, GitHub, SID, CronSecret and CookieCacheSeconds are the rest of the login settings (Login). GitHubEndpoints
+	// are the URLs of the GitHub login, which the tests replace; the zero value means GitHub's own.
+	LocalLogin         bool
+	GitHub             *auth.OAuthClient
+	SID                *auth.SIDConfig
+	CronSecret         string
+	CookieCacheSeconds int
+	GitHubEndpoints    auth.GitHubEndpoints
 	// Now is the clock; time.Now when nil.
 	Now func() time.Time
 	// Report is told of a failure that is answered with a 503, with the operation that failed (such as
@@ -63,12 +72,31 @@ var routes = map[string][]string{
 	"/api/health":            {http.MethodGet, http.MethodHead},
 	"/api/workspace":         {http.MethodGet, http.MethodHead, http.MethodPut},
 	"/api/workspace/records": {http.MethodPost, http.MethodDelete},
+
+	"/api/account/signout-everywhere": {http.MethodPost},
+	"/api/demo/reset":                 {http.MethodGet},
 }
 
 // New serves the compared paths; any other path is a 404 notFound.
 func New(c Config) http.Handler {
+	if c.GitHubEndpoints == (auth.GitHubEndpoints{}) {
+		c.GitHubEndpoints = auth.DefaultGitHubEndpoints()
+	}
+	if c.CookieCacheSeconds == 0 {
+		c.CookieCacheSeconds = auth.CookieCacheSeconds("")
+	}
 	s := &server{config: c}
 	return withSecurityHeaders(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		// An /api/auth path is answered only where auth.PathAllowed says so (the authPaths plugin of src/server/authPaths.ts);
+		// the handlers of the allowed ones are added by later tasks, and until then they are 404 too.
+		if strings.HasPrefix(r.URL.Path, "/api/auth/") {
+			if !auth.PathAllowed(r.Method, r.URL.Path, s.config.LocalLogin, s.config.DemoLogin) {
+				refuse(w, http.StatusNotFound, "notFound")
+				return
+			}
+			refuse(w, http.StatusNotFound, "notFound") // Filled by later tasks.
+			return
+		}
 		allow, ok := routes[r.URL.Path]
 		if !ok {
 			refuse(w, http.StatusNotFound, "notFound")
@@ -82,6 +110,9 @@ func New(c Config) http.Handler {
 			s.health(w, r)
 		case "/api/workspace":
 			s.workspace(w, r)
+		case "/api/account/signout-everywhere", "/api/demo/reset":
+			// Filled by later tasks.
+			refuse(w, http.StatusNotFound, "notFound")
 		default:
 			s.records(w, r)
 		}
