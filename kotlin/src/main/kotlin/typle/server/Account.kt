@@ -1,5 +1,8 @@
 package typle.server
 
+import typle.auth.AuthCookies
+import typle.auth.CookieCache
+import typle.auth.readChunkedCookie
 import java.time.Instant
 import java.time.OffsetDateTime
 import java.time.ZoneOffset
@@ -19,19 +22,35 @@ object Account {
     const val DEMO_ACCOUNT_ID = "demo:shared"
 
     /**
-     * The value of the first cookie named name in the Cookie header, as better-call's parseCookies reads it: the first
-     * pair with that name wins, and a value that starts with a double quote loses its first and last character. The
-     * value is not decoded here (Sessions.token does).
+     * The cookies of the Cookie header by name, as better-call's parseCookies reads them: the first pair of each name
+     * wins, names and values are trimmed, and a value that starts with a double quote loses its first and last
+     * character. The values are not decoded here (Sessions.token and readChunkedCookie do).
      */
-    fun cookieValue(request: Request, name: String): String? {
-        for (part in (request.header("Cookie") ?: "").split(';')) {
-            val at = part.indexOf('=')
-            if (at < 0 || part.substring(0, at).trim(::isJsWhite) != name) continue
-            val value = part.substring(at + 1).trim(::isJsWhite)
-            return if (value.startsWith('"')) value.substring(1, maxOf(1, value.length - 1)) else value
+    fun cookies(request: Request): Map<String, String> {
+        val header = request.header("Cookie") ?: ""
+        val cookies = LinkedHashMap<String, String>()
+        var index = 0
+        while (index < header.length) {
+            val eq = header.indexOf('=', index)
+            if (eq < 0) break
+            var end = header.indexOf(';', index)
+            if (end < 0) end = header.length
+            else if (end < eq) {
+                index = header.lastIndexOf(';', eq - 1) + 1
+                continue
+            }
+            val key = header.substring(index, eq).trim(::isJsWhite)
+            if (key !in cookies) {
+                val value = header.substring(eq + 1, end).trim(::isJsWhite)
+                cookies[key] = if (value.startsWith('"')) value.substring(1, maxOf(1, value.length - 1)) else value
+            }
+            index = end + 1
         }
-        return null
+        return cookies
     }
+
+    /** The value of the first cookie named name in the Cookie header (cookies), not decoded. */
+    fun cookieValue(request: Request, name: String): String? = cookies(request)[name]
 
     private fun isJsWhite(c: Char) = typle.lib.isJsSpace(c)
 
@@ -58,26 +77,44 @@ object Account {
      * signedIn of src/server/account.ts, for a request that reads or changes the account's data: loginRequired without
      * a session cookie, with one whose signature does not check out, or with one of no session or an expired one;
      * databaseUnavailable when the session cannot be read (also without BETTER_AUTH_SECRET, as Better Auth then fails to
-     * start in typle-r), as the data cannot be either. No cookie is removed: typle-r reads the session through
-     * auth.api.getSession, whose cookies do not reach the answer. The session row is always read (typle-r's cookie cache
-     * may answer for up to 5 minutes without it), so a session deleted by signing out of every device is refused at once.
+     * start in typle-r), as the data cannot be either. No cookie is set or removed: typle-r reads the session through
+     * auth.api.getSession, whose cookies do not reach the answer. Unless fresh, a session_data cookie (Better Auth's
+     * cookie cache) of the same token that checks out answers without the session row, as getSession answers from it
+     * until it ends; so a session deleted by signing out of every device still opens the data for up to
+     * COOKIE_CACHE_SECONDS. fresh reads the row (getSession with disableCookieCache), for what a revoked session must not
+     * do. A session_data that getSession throws on (CookieCacheUnreadable) is databaseUnavailable, as typle-r answers
+     * getSession's failure. The demo account is refused without DEMO_LOGIN either way.
      */
-    fun signedIn(request: Request, sessions: SessionSource?, settings: LoginSettings, now: Instant = Instant.now()): SignedIn {
+    fun signedIn(request: Request, sessions: SessionSource?, settings: LoginSettings, fresh: Boolean, now: Instant = Instant.now()): SignedIn {
         if (settings.secret.isEmpty()) {
             Report.failure(request, IllegalStateException("BETTER_AUTH_SECRET is not set"), "session.check")
             return Refusal(Answers.refuse(503, "databaseUnavailable"))
         }
-        val token = cookieValue(request, settings.cookieName)?.let { Sessions.token(it, settings.secret) }
+        val cookies = cookies(request)
+        val token = cookies[settings.cookieName]?.let { Sessions.token(it, settings.secret) }
             ?: return Refusal(Answers.refuse(401, "loginRequired"))
         val user = try {
             if (sessions == null) throw IllegalStateException("no database to read the session from")
-            sessions.sessionUser(token, now)
+            (if (fresh) null else cachedUser(cookies, token, settings, now)) ?: sessions.sessionUser(token, now)
         } catch (error: Exception) {
             Report.failure(request, error, "session.check")
             return Refusal(Answers.refuse(503, "databaseUnavailable"))
         }
         if (user == null || (user.sub == DEMO_ACCOUNT_ID && !settings.demoLogin)) return Refusal(Answers.refuse(401, "loginRequired"))
         return User(user)
+    }
+
+    /**
+     * The user of the request's session_data cookie, as getSession reads it before the session row: the cookie (whole,
+     * or joined from its parts) must check out under the secret (CookieCache.decode), not have ended, and be of the
+     * session whose token the session_token cookie names.
+     */
+    private fun cachedUser(cookies: Map<String, String>, token: String, settings: LoginSettings, now: Instant): Session? {
+        val name = AuthCookies.of(settings.secure, settings.cookieCacheSeconds).data.name
+        val value = readChunkedCookie(cookies, name) ?: return null
+        val cached = CookieCache.decode(value, settings.secret, now) ?: return null
+        if (cached.session.token != token) return null
+        return Session(cached.user.id, cached.user.name, cached.user.image ?: "")
     }
 }
 
