@@ -3,6 +3,7 @@ package typle.server
 import com.zaxxer.hikari.HikariConfig
 import com.zaxxer.hikari.HikariDataSource
 import java.net.URI
+import java.net.URISyntaxException
 import java.net.URLDecoder
 import java.sql.Connection
 import java.sql.PreparedStatement
@@ -20,15 +21,25 @@ data class JdbcTarget(val url: String, val user: String?, val password: String?)
 object DatabaseUrl {
     /**
      * The JDBC URL of url. sslmode require, prefer and verify-ca are verify-full, as node-postgres (pg 8) treats them;
-     * TLS checks the server against the JVM's trusted roots. Parameters JDBC does not know (channel_binding) are left out.
+     * TLS checks the server against the JVM's trusted roots. Without an sslmode the connection is verified too, unless
+     * the host is this machine: a URL that forgot it must not send the password and the data in the clear. Parameters
+     * JDBC does not know (channel_binding) are left out.
      */
     fun toJdbc(url: String): JdbcTarget {
-        val uri = URI(url)
+        // The failures of this function are written to the log, and URISyntaxException's message holds the whole URL,
+        // password included: it is replaced by a message that says nothing of the URL, and not kept as the cause.
+        val uri = try {
+            URI(url)
+        } catch (error: URISyntaxException) {
+            throw IllegalArgumentException("DATABASE_URL is not a valid URL")
+        }
         require(uri.scheme == "postgres" || uri.scheme == "postgresql") { "DATABASE_URL is not a postgres:// URL" }
+        requireNotNull(uri.host) { "DATABASE_URL has no host" }
         val (user, password) = (uri.rawUserInfo ?: "").split(":", limit = 2).let {
             decode(it[0]).ifEmpty { null } to it.getOrNull(1)?.let(::decode)
         }
-        val host = if (uri.host.contains(':')) "[${uri.host}]" else uri.host
+        // URI keeps the brackets of an IPv6 address, as JDBC wants them.
+        val host = uri.host
         val port = if (uri.port == -1) "" else ":${uri.port}"
         val database = uri.rawPath?.removePrefix("/")?.ifEmpty { null } ?: (user ?: "postgres")
         val query = (uri.rawQuery ?: "").split('&').filter { it.isNotEmpty() }.associate {
@@ -36,14 +47,23 @@ object DatabaseUrl {
             decode(k) to decode(v)
         }
         val params = ArrayList<String>()
-        when (query["sslmode"]) {
-            null, "disable" -> params += "sslmode=disable"
+        val sslmode = query["sslmode"]?.ifEmpty { null } ?: if (isLocal(uri.host)) "disable" else "verify-full"
+        when (sslmode) {
+            "disable" -> params += "sslmode=disable"
             "no-verify" -> params += listOf("sslmode=require", "sslfactory=org.postgresql.ssl.NonValidatingFactory")
             else -> params += listOf("sslmode=verify-full", "sslfactory=org.postgresql.ssl.DefaultJavaSSLFactory")
         }
         query["options"]?.let { params += "options=" + java.net.URLEncoder.encode(it, Charsets.UTF_8) }
         query["application_name"]?.let { params += "ApplicationName=" + java.net.URLEncoder.encode(it, Charsets.UTF_8) }
         return JdbcTarget("jdbc:postgresql://$host$port/$database?" + params.joinToString("&"), user, password)
+    }
+
+    private val loopback = Regex("^127(\\.(25[0-5]|2[0-4]\\d|1?\\d?\\d)){3}$")
+
+    /** Whether host is this machine: localhost, 127.0.0.0/8 or ::1. */
+    private fun isLocal(host: String): Boolean {
+        val name = host.removeSurrounding("[", "]").lowercase()
+        return name == "localhost" || name == "::1" || loopback.matches(name)
     }
 
     private fun decode(text: String) = URLDecoder.decode(text.replace("+", "%2B"), Charsets.UTF_8)

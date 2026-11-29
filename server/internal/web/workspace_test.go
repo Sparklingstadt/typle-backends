@@ -343,6 +343,22 @@ func TestPutFlow(t *testing.T) {
 	}
 }
 
+// Thousands of lists of one name, which a body of 1 MiB holds, are refused as too many once their names have been
+// tried long enough (workspace.Decode), not repaired at the cost of comparing each with every other.
+func TestPutManyListsOfOneNameIsListLimit(t *testing.T) {
+	s, owner := realStore(t)
+	h := newHarness(t, s, testBase)
+	var lists []string
+	for i := range 6000 {
+		lists = append(lists, aList(fmt.Sprintf("l%d", i), "L"))
+	}
+	start := time.Now()
+	expectError(t, h.put(owner, payload(owner, `"revision":0,"lists":[`+strings.Join(lists, ",")+`]`)), http.StatusBadRequest, "listLimit")
+	if took := time.Since(start); took > 5*time.Second {
+		t.Fatalf("the save took %v", took)
+	}
+}
+
 // One list more than MaxLists is refused, and nothing is saved.
 func TestPutListLimit(t *testing.T) {
 	s, owner := realStore(t)

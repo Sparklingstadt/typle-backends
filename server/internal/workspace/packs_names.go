@@ -10,10 +10,37 @@ import (
 
 func nameKey(name string) string { return lowerCase(trimJS(name)) }
 
+// maxRenames is how many times repairing one request's library may try another name. Each repeated name is tried from
+// （2） again, so the tries grow with the square of the lists that share a name, and the number of lists is checked
+// only when they are stored (MaxLists): without this, a body of 1 MiB of same-named lists costs tens of seconds.
+// 150 lists of one name take about 11,000 tries.
+const maxRenames = 250_000
+
+// renames counts the names a repair tries (maxRenames). A nil *renames does not count: saved and official data were
+// counted when they were stored.
+type renames struct{ tried int }
+
+// again reports whether another name may be tried.
+func (r *renames) again() bool {
+	if r == nil {
+		return true
+	}
+	r.tried++
+	return r.tried <= maxRenames
+}
+
+// err is listLimit once more names were tried than maxRenames allows; the library is then not fully repaired.
+func (r *renames) err() error {
+	if r != nil && r.tried > maxRenames {
+		return &Error{Key: "listLimit"}
+	}
+	return nil
+}
+
 // unique follows unique (src/lib/workspaceDocument.ts): wanted, or the first variant whose lowercase is not taken.
-func unique(taken map[string]bool, wanted string, variant func(count int) string) string {
+func unique(work *renames, taken map[string]bool, wanted string, variant func(count int) string) string {
 	value := wanted
-	for count := 2; taken[lowerCase(value)]; count++ {
+	for count := 2; taken[lowerCase(value)] && work.again(); count++ {
 		value = variant(count)
 	}
 	taken[lowerCase(value)] = true
@@ -40,13 +67,13 @@ func numbered(name string) func(count int) string {
 }
 
 // uniquePackNames keeps the packs that are used, trimming their names and numbering those that repeat.
-func uniquePackNames(packs []Pack, used map[string]bool) []Pack {
+func uniquePackNames(work *renames, packs []Pack, used map[string]bool) []Pack {
 	names := map[string]bool{}
 	kept := make([]Pack, 0, len(packs))
 	for _, pack := range packs {
 		if used[pack.ID] {
 			name := trimJS(pack.Name)
-			pack.Name = unique(names, name, numbered(name))
+			pack.Name = unique(work, names, name, numbered(name))
 			kept = append(kept, pack)
 		}
 	}
@@ -54,7 +81,7 @@ func uniquePackNames(packs []Pack, used map[string]bool) []Pack {
 }
 
 // uniqueListNames trims the names of the lists and numbers those that repeat in their pack, in place.
-func uniqueListNames(lists []List) []List {
+func uniqueListNames(work *renames, lists []List) []List {
 	listNames := map[string]map[string]bool{}
 	for i, list := range lists {
 		taken := listNames[list.PackID]
@@ -63,7 +90,7 @@ func uniqueListNames(lists []List) []List {
 			listNames[list.PackID] = taken
 		}
 		name := trimJS(list.Name)
-		lists[i].Name = unique(taken, name, numbered(name))
+		lists[i].Name = unique(work, taken, name, numbered(name))
 	}
 	return lists
 }

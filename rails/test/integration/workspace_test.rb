@@ -266,6 +266,30 @@ class WorkspaceTest < ActionDispatch::IntegrationTest
     expect_error 413, "workspaceTooLarge"
   end
 
+  test "a save of thousands of lists or followed packs is refused with the limit, and nothing is saved" do
+    database!
+    owner = new_owner
+    words = '"words":[{"display":"a","input":"a","annotation":""}],"records":[],"createdAt":""'
+    same = Array.new(9000) { |i| %({"id":"#{i}","name":"s",#{words}}) }.join(",")
+    level = Array.new(7000) { |i| %({"id":"#{i}","name":"n#{i}","packId":"p","levels":["a","b"],#{words}}) }.join(",")
+    origin = %("origin":{"catalogId":"#{Typle::Catalog.official.first.catalog_id}","version":1,"followed":true})
+    followed = Array.new(3000) { |i| %({"id":"p#{i}","name":"P#{i}","createdAt":"",#{origin}}) }.join(",")
+    of_followed = Array.new(3000) { |i| %({"id":"#{i}","name":"n","packId":"p#{i}",#{words}}) }.join(",")
+    {
+      %("lists":[#{same}]) => "listLimit",
+      %("packs":[{"id":"p","name":"P","createdAt":""}],"lists":[#{level}]) => "listLimit",
+      %("packs":[#{followed}],"lists":[#{of_followed}]) => "followLimit",
+    }.each do |fields, key|
+      body = %({"revision":0,"accountId":"#{owner}",#{fields}})
+      assert_operator body.bytesize, :<=, 1 << 20
+      started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+      put "/api/workspace", params: body, headers: headers_for(owner)
+      expect_error 400, key
+      assert_operator Process.clock_gettime(Process::CLOCK_MONOTONIC) - started, :<, 5, key
+    end
+    assert_nil state(owner)["row"]
+  end
+
   test "a body is read as TextDecoder reads it: the BOM dropped, malformed bytes as U+FFFD" do
     database!
     owner = new_owner

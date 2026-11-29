@@ -3,16 +3,50 @@ module Typle
   module WordPacks
     EDGE = /\A(?:#{Js::SPACE}|・)+|(?:#{Js::SPACE}|・)+\z/o
     LABELS = %w[group category tags].freeze
+    # The renaming retries one repair of a library may spend. Each list or pack with a taken name starts counting from
+    # （2） again, so a save of thousands of equal names would otherwise hold the process for a long time before the limit
+    # of lists refuses it. Data within the limits needs a few tens of thousands at most.
+    MAX_RETRIES = 250_000
+
+    # The retries of one repair (repair_library, convert_library), counted together; listLimit past MAX_RETRIES.
+    class Work
+      def initialize = @retries = 0
+
+      def retry!
+        @retries += 1
+        raise AppError, "listLimit" if @retries > MAX_RETRIES
+      end
+    end
+
+    # The level paths accepted so far in one pack. Two paths overlap when one begins with the other (or they are equal);
+    # the sets answer that for a new path without comparing it with every earlier one.
+    class Paths
+      def initialize
+        @full = Set.new
+        @prefixes = Set.new
+      end
+
+      def overlap?(path)
+        @full.include?(path) || @prefixes.include?(path) || (1...path.size).any? { |size| @full.include?(path.first(size)) }
+      end
+
+      def <<(path)
+        @full << path
+        (1...path.size).each { |size| @prefixes << path.first(size) }
+        self
+      end
+    end
 
     module_function
 
     def name_key(name) = Js.lower(Js.trim(name))
 
     # unique of workspaceDocument.ts: wanted, or its first variant whose lowercase is not taken yet.
-    def unique(taken, wanted, variant)
+    def unique(taken, wanted, variant, work)
       value = wanted
       count = 2
       while taken.include?(Js.lower(value))
+        work.retry!
         value = variant.(count)
         count += 1
       end
@@ -32,11 +66,6 @@ module Typle
       levels.is_a?(Array) && !levels.empty? ? levels : [list["name"]]
     end
 
-    def paths_overlap?(a, b)
-      short, long = a.size <= b.size ? [a, b] : [b, a]
-      short.each_index.all? { |i| short[i] == long[i] }
-    end
-
     def bare(level) = level.gsub(EDGE, "")
 
     def join_levels(levels)
@@ -52,11 +81,13 @@ module Typle
       joined ? list.merge("levels" => [joined]) : list.except("levels")
     end
 
-    def separate_levels(library)
+    # Gives a list whose level (or name, without one) another list of its pack already has a numbered one. Every list
+    # has one level at most once collapsed, so a path is one string and overlapping is being in the pack's set.
+    def separate_levels(library, work = Work.new)
       lists = library.lists.map { |list| collapse_levels(list) }
       names = Hash.new { |hash, key| hash[key] = Set.new }
       lists.each { |list| names[list["packId"]] << name_key(list["name"]) }
-      accepted = Hash.new { |hash, key| hash[key] = [] }
+      accepted = Hash.new { |hash, key| hash[key] = Set.new }
       Library.new(library.packs, lists.map do |list|
         pack_id = list["packId"]
         paths = accepted[pack_id]
@@ -67,11 +98,12 @@ module Typle
         name = list["name"]
         name_taken = -> { !has_levels && name_key(path[0]) != name_key(name) && taken.include?(name_key(path[0])) }
         count = 2
-        while paths.any? { |other| paths_overlap?(other, path) } || name_taken.()
+        while paths.include?(path[0]) || name_taken.()
+          work.retry!
           path[0] = fit(base[0], "（#{count}）", has_levels ? Limits::MAX_LEVEL : Limits::MAX_LIST_NAME)
           count += 1
         end
-        paths << path
+        paths << path[0]
         if path[0] == base[0] then list
         elsif has_levels then list.merge("levels" => path)
         else
@@ -152,29 +184,32 @@ module Typle
 
     # Makes packs of lists written with groups (convertLibrary), as the official lists are made into packs.
     def convert_library(lists)
+      work = Work.new
       packs = []
       pack_of = {}
       names = Set.new
+      members_of = lists.group_by { |list| group_of(list) }
       pack_ids = lists.map do |list|
         group = group_of(list)
         key = group && !group.empty? ? "group:#{group}" : "list:#{list["id"]}"
         next pack_of[key]["id"] if pack_of.key?(key)
 
-        members = group && !group.empty? ? lists.select { |other| group_of(other) == group } : [list]
+        members = group && !group.empty? ? members_of[group] : [list]
         oldest = members.reduce { |a, b| JsDate.parse(b["createdAt"]) < JsDate.parse(a["createdAt"]) ? b : a }
         wanted = group && !group.empty? ? group : Js.trim(list["name"])
-        pack = { "id" => "pack-#{list["id"]}", "name" => unique(names, wanted, numbered(wanted)) }
+        pack = { "id" => "pack-#{list["id"]}", "name" => unique(names, wanted, numbered(wanted), work) }
         pack.merge!(labels_of(list["category"], members.flat_map { |member| strings(member["tags"]) || [] }))
         pack["createdAt"] = oldest["createdAt"]
         pack_of[key] = pack
         packs << pack
         pack["id"]
       end
-      separate_levels(Library.new(packs, lists.each_with_index.map { |list, i| without_labels(list).merge("packId" => pack_ids[i]) }))
+      separate_levels(Library.new(packs, lists.each_with_index.map { |list, i| without_labels(list).merge("packId" => pack_ids[i]) }), work)
     end
 
     # Keeps the rules of ownership for data an older app saved: every list in one pack, no empty packs, no repeated names.
     def repair_library(library)
+      work = Work.new
       packs = library.packs.map(&:dup)
       by_id = packs.to_h { |pack| [pack["id"], pack] }
       placed = library.lists.map do |list|
@@ -202,13 +237,13 @@ module Typle
       names = Set.new
       kept = packs.select { |pack| used.include?(pack["id"]) }.map do |pack|
         name = Js.trim(pack["name"])
-        pack.merge("name" => unique(names, name, numbered(name)))
+        pack.merge("name" => unique(names, name, numbered(name), work))
       end
       list_names = Hash.new { |hash, key| hash[key] = Set.new }
       separate_levels(Library.new(kept, lists.map do |list|
         name = Js.trim(list["name"])
-        list.merge("name" => unique(list_names[list["packId"]], name, numbered(name)))
-      end))
+        list.merge("name" => unique(list_names[list["packId"]], name, numbered(name), work))
+      end), work)
     end
 
     def normalize_library(lists, packs) = repair_library(Library.new(packs || [], lists))
@@ -244,14 +279,15 @@ module Typle
       end
       raise PlainError, "Invalid packs" if ids.size != list_names.size
 
-      paths = Hash.new { |hash, key| hash[key] = [] }
+      paths = Hash.new { |hash, key| hash[key] = Paths.new }
       library.lists.each do |list|
         raise AppError, "tooManyLevels" if (list["levels"]&.size || 0) > Limits::MAX_LEVELS
 
         mine = paths[list["packId"]]
-        raise AppError, "levelsConflict" if mine.any? { |path| paths_overlap?(path, level_path(list)) }
+        path = level_path(list)
+        raise AppError, "levelsConflict" if mine.overlap?(path)
 
-        mine << level_path(list)
+        mine << path
       end
     end
 

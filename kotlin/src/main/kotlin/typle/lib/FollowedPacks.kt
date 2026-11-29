@@ -21,8 +21,16 @@ object FollowedPacks {
     private fun isTruthyObject(value: Any?) = value is JsObject || value is JsArray || (value is String && value.isNotEmpty()) ||
         value == true || (value is Double && value != 0.0 && !value.isNaN())
 
+    /**
+     * The most followed packs a library is brought in line with. Every followed pack is given a copy of its official
+     * lists and words, so the memory grows with their number, and the limit a save keeps (MAX_FOLLOWED_PACKS) is only
+     * checked afterwards; far past that limit the library is refused before anything is copied.
+     */
+    const val MAX_SYNCED_PACKS = 1000
+
     /** followOfficial: removes copies from before v0.98.0 and makes each followed pack equal to its official pack. */
     fun followOfficial(library: Library, official: List<OfficialPack>): Library {
+        if (library.packs.count(::isFollowed) > MAX_SYNCED_PACKS) throw AppError("followLimit")
         val catalog = LinkedHashMap<String, OfficialPack>()
         for (entry in official) catalog[entry.catalogId] = entry
         val kept = library.packs.filter { pack ->
@@ -32,6 +40,14 @@ object FollowedPacks {
         }
         val packs = ArrayList<JsObject>()
         val synced = HashMap<String, List<JsObject>>()
+        // The lists of each pack by the official list they follow (the first of each), gathered once rather than looked
+        // for again for every followed pack and official list.
+        val followers = HashMap<String, HashMap<String, JsObject>>()
+        for (list in library.lists) {
+            val packId = list["packId"] as? String ?: continue
+            val listId = prop(list["origin"], "listId") as? String ?: continue
+            followers.getOrPut(packId) { HashMap() }.putIfAbsent(listId, list)
+        }
         for (pack in kept) {
             if (!isFollowed(pack)) { packs.add(pack); continue }
             val entry = catalog[prop(pack["origin"], "catalogId") as String]!!
@@ -44,9 +60,9 @@ object FollowedPacks {
             if (!tags.isNullOrEmpty()) rest["tags"] = jsArray(tags)
             packs.add(rest)
             val packId = pack["id"] as String
-            val mine = library.lists.filter { it["packId"] == packId }
+            val mine = followers[packId]
             synced[packId] = entry.lists.map { item ->
-                val found = mine.find { prop(it["origin"], "listId") == item["id"] }
+                val found = mine?.get(item["id"] as String)
                 val base = found ?: jsObject(
                     "id" to "$packId:${item["id"]}", "packId" to packId, "records" to JsArray(), "createdAt" to item["createdAt"],
                     "origin" to jsObject("listId" to item["id"]),
@@ -91,7 +107,7 @@ fun FollowedPacks.followOfficialPack(
     val createdAt = isoDate(now.toEpochMilli().toDouble())
     val wanted = (entry.pack["name"] as String).jsTrim()
     val added = jsObject(
-        "id" to packId, "name" to WordPacks.unique(names, wanted) { count -> WordPacks.fit(wanted, "（$count）") },
+        "id" to packId, "name" to WordPacks.unique(names, wanted, RepairWork()) { count -> WordPacks.fit(wanted, "（$count）") },
         "origin" to jsObject("catalogId" to entry.catalogId, "version" to entry.version, "followed" to true), "createdAt" to createdAt,
     )
     val lists = ArrayList(library.lists)

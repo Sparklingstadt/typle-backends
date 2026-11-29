@@ -45,6 +45,7 @@ laravel/
   app/Http/Controllers/          Health・Workspaces（show・update）・Records（store・destroy）・Errors（405・404）と、
                                  共通の答えと本文の読み取り（Controller）
   app/Http/Answer.php            JSON の答え（JSON.stringify と改行、Cache-Control・Vary）
+  app/Http/BoundedBody.php       本文を 1 MiB と 1 バイトまでしか読まないリクエストの作り方（bootstrap/app.php で入れる）
   app/Models/                    Workspace（typle_workspaces）・PracticeRecord（typle_records）・AuthSession と AuthUser
                                  （Better Auth の typle_auth_sessions・typle_auth_users）
   app/Casts/Json.php             jsonb の列を JSON.parse・JSON.stringify と同じに読み書きする Eloquent のキャスト
@@ -53,8 +54,11 @@ laravel/
                                  ログインの Cookie、保存（WorkspaceStore.php）
   app/Database/PostgresConnector.php  URL のパラメーター（sslmode など）を libpq にも渡す接続
   tests/                         PHPUnit。共通 fixture（../tests/fixtures）をそのまま読む（Lib・Integration は rails/test の
-                                 lib・integration と1つずつ対応）
-  Dockerfile                     Cloud Run 用（リポジトリのルートをコンテキストにしてビルドする）
+                                 lib・integration と1つずつ対応）。Support/Quadratic*.php は、直す前の WordPacks と
+                                 FollowedPacks の写しで、新しいコードが同じ結果を出すことを比べるためのもの
+  Dockerfile                     Cloud Run 用（リポジトリのルートをコンテキストにしてビルドする）。root ではないユーザー
+                                 （`typle`）で動き、書けるのは `storage/`・`bootstrap/cache`・Caddy の `/data/caddy` と
+                                 `/config/caddy`・`/tmp` だけ。手元の `.env` はイメージに入れない（Dockerfile.dockerignore）
   Caddyfile・php.ini             FrankenPHP と PHP の設定（Docker のイメージの中で使う）
   Dockerfile.test                テストを動かす PHP（pdo_pgsql と Composer 入り）
 ```
@@ -104,6 +108,12 @@ URL のほかのパラメーター（`channel_binding` など）もそのまま 
 接続の options で渡すので、接続したときに `SET` の文は流しません。文は名前付きの prepared statement にせず、パラメーターと一緒に
 1往復で送ります（`PQexecParams`。node-postgres と同じ送り方）。
 
+`sslmode` のない（空の）URL も `verify-full` にします（libpq の既定の `prefer` は証明書を確かめず、平文にも落ちるため）。
+URL のホスト（コンマで並べたものも、`host`・`hostaddr` のパラメーターも）がすべて手元のもの（`localhost`、`127.0.0.0/8`、
+`::1`、unix ソケットのパス、ホストなし）のときだけ、そのままにします。`sslmode=disable` と `allow` は書かれたとおりです。
+TLS のない手元以外の DB（Docker のほかのコンテナや `host.docker.internal` など）につなぐときは、URL に `sslmode=disable` を
+書いてください。
+
 DB に流す文の数と種類は Next.js と同じです（GET は2文、PUT は6文、記録の追加は8文など。
 `tests/Integration/WorkspaceTest.php` が数えています）。Eloquent で書けないところ（`IS DISTINCT FROM` の upsert、revision の
 数え上げ、advisory lock、`COALESCE` の保存）は、モデルのメソッドの中の SQL です。
@@ -128,11 +138,12 @@ DB を使うテスト（`tests/fixtures/workspace-writes.json`・`record-writes.
 docker network create typle-test
 docker run -d --name typle-test-pg --network typle-test -e POSTGRES_PASSWORD=test -e POSTGRES_DB=typle postgres:17
 docker run --rm --network typle-test -v "$PWD":/w -w /w postgres:17 sh scripts/migrate-test-db.sh postgres://postgres:test@typle-test-pg:5432/typle
-docker run --rm --network typle-test -e TYPLE_TEST_DATABASE_URL=postgres://postgres:test@typle-test-pg:5432/typle \
+docker run --rm --network typle-test -e TYPLE_TEST_DATABASE_URL='postgres://postgres:test@typle-test-pg:5432/typle?sslmode=disable' \
   -v "$PWD":/w -w /w/laravel typle-laravel-test sh -c 'composer install -q && vendor/bin/phpunit'
 ```
 
-（DB が立ち上がるまで数秒かかります。終わったら `docker rm -f typle-test-pg && docker network rm typle-test`。）
+（DB が立ち上がるまで数秒かかります。ほかのコンテナの DB は手元のホストとは見なさないので、TLS のないこの DB には
+`sslmode=disable` を付けます。終わったら `docker rm -f typle-test-pg && docker network rm typle-test`。）
 
 テストはランダムな owner で行を足し、テストごとに消します。同時に2つ保存するテストは、PHP にスレッドがないので、2つの
 プロセス（`tests/Support/save.php`）で保存します。fixture と答えの JSON は、Rails のテストと同じくオブジェクトのキーの順を
@@ -146,8 +157,11 @@ docker run --rm --network typle-test -e TYPLE_TEST_DATABASE_URL=postgres://postg
 docker build -f laravel/Dockerfile -t typle-laravel .
 ```
 
+`host.docker.internal` は手元のホストとは見なさないので、TLS のない手元の DB には `sslmode=disable` を付けます（URL にまだ
+`?` がないとき）。
+
 ```bash
-URL=$(grep '^DATABASE_URL=' .env.local | cut -d= -f2- | tr -d '"' | sed 's/127.0.0.1/host.docker.internal/')
+URL="$(grep '^DATABASE_URL=' .env.local | cut -d= -f2- | tr -d '"' | sed 's/127.0.0.1/host.docker.internal/')?sslmode=disable"
 docker run --rm -p 8083:8080 -e TYPLE_BACKEND_COMPARE=1 -e DATABASE_URL="$URL" \
   -e BETTER_AUTH_SECRET="$(grep '^BETTER_AUTH_SECRET=' .env.local | cut -d= -f2- | tr -d '"')" -e AUTH_URL=http://localhost:3000 typle-laravel
 ```
@@ -227,6 +241,20 @@ Vercel の Preview 環境の `TYPLE_LARAVEL_URL` も消してください。秘�
 - Laravel は、`Content-Type` が JSON のリクエストの本文を、アプリに渡す前に一度 `json_decode` します（`Request::capture()`。
   Octane も同じ）。答えには関わりませんが、PUT と記録の本文は2回読むことになり、その分の時間が数字に入ります。Rails 版は
   ゲートで Rails に本文を読ませないようにしていますが、Laravel ではリクエストを作る前に割り込めないので、そのままにしています。
+- その `json_decode` はゲートやログインの確認より前に動くので、本文は 1 MiB と 1 バイトまでしか読みません
+  （`App\Http\BoundedBody`。Symfony のリクエストの factory として `bootstrap/app.php` で入れます）。32 MiB の配列を
+  誰でも送れて、そのデコードがワーカーのメモリ（`memory_limit` の 256 MiB）を超えてワーカーを落とすためです。PHP の
+  `post_max_size` は `php://input`（JSON の本文）を止めないので、PHP の設定だけでは防げません。答えは今までどおりです:
+  1 MiB を超える本文は、長さがいくつでも、`Content-Length` があっても chunked でも、ゲート（`404`）・`Origin`（`403`）・
+  ログイン（`401`）の確認のあとで `413 {"error":"workspaceTooLarge"}` です。読まなかった残りは捨てます。`post_max_size` は、
+  PHP がアプリより前に自分で読むフォームやアップロード（どのエンドポイントも受けません）のために 2 MiB にしています。
+- 保存されるライブラリの直し（同じ名前やレベルに `（2）`・`（3）`… を付ける）は、1回の直しで付け直しが 25 万回を超えたら
+  `400 listLimit` で断ります（`WordPacks::MAX_RETRIES`）。同じ名前のリストを数千個送る本文は、リストの数の上限（150）を
+  確かめる前に長い時間がかかるためです。上限の中のデータでは多くても数万回です。フォロー中のパック（`origin.followed` が
+  `true`）が 1,000 個を超えるライブラリは、公式パックのリストと単語を写す前に `400 followLimit` で断ります
+  （`FollowedPacks::MAX_SYNCED_PACKS`。ふつうの上限の 200 は今までどおりあとで確かめます）。上限より前から保存されていた
+  データがこれらを超えるとき（同じ名前のリストが 700 個を超えるなど）は、読むと `503 databaseUnavailable`、記録の追加と削除は
+  `400 listLimit`（`followLimit`）になります。
 - Symfony の `X-HTTP-Method-Override` ヘッダーと `_method` フィールド（クエリ・フォーム・JSON の本文）によるメソッドの上書きは、
   ゲートで消します（Next.js も Rails の API モードもしないため）。
 - Laravel のルートの動詞にないメソッド（`PROPFIND` など）は、3つのパスなら `405`（その `Allow`）、ほかのパスなら `404` です。

@@ -15,21 +15,41 @@ final class WordPacks
 
     private const LABELS = ['group', 'category', 'tags'];
 
+    /**
+     * The renaming retries one repair of a library may spend. Renaming the n-th of n equal names takes n retries, so
+     * the lists a save may hold (Limits::MAX_LISTS, and the official lists of the followed packs) need some tens of
+     * thousands at most; a body of thousands of equal names would need tens of millions before the limits are checked.
+     */
+    public const MAX_RETRIES = 250_000;
+
     public static function nameKey(string $name): string
     {
         return Js::lower(Js::trim($name));
     }
 
     /**
+     * Counts one renaming retry of a repair (retries is the repair's own counter: nothing is kept between requests),
+     * and refuses the library as one of too many lists once the repair has spent MAX_RETRIES.
+     */
+    private static function retry(int &$retries): void
+    {
+        if (++$retries > self::MAX_RETRIES) {
+            throw new AppError('listLimit');
+        }
+    }
+
+    /**
      * unique of workspaceDocument.ts: wanted, or its first variant whose lowercase is not taken yet.
      *
      * @param  array<string, true>  $taken
+     * @param  int  $retries  the counter of the repair this is part of (retry)
      */
-    public static function unique(array &$taken, string $wanted, callable $variant): string
+    public static function unique(array &$taken, string $wanted, callable $variant, int &$retries): string
     {
         $value = $wanted;
         $count = 2;
         while (isset($taken[Js::lower($value)])) {
+            self::retry($retries);
             $value = $variant($count);
             $count++;
         }
@@ -56,16 +76,18 @@ final class WordPacks
         return is_array($levels) && $levels !== [] ? $levels : [$list->name];
     }
 
-    private static function pathsOverlap(array $a, array $b): bool
+    /**
+     * A path as a key of a PHP array: each level after its length in bytes, so no two paths share a key, and no key is
+     * a number PHP would turn into an int.
+     */
+    private static function pathKey(array $path): string
     {
-        [$short, $long] = count($a) <= count($b) ? [$a, $b] : [$b, $a];
-        foreach ($short as $i => $level) {
-            if ($level !== $long[$i]) {
-                return false;
-            }
+        $key = '';
+        foreach ($path as $level) {
+            $key .= strlen($level).':'.$level;
         }
 
-        return true;
+        return $key;
     }
 
     private static function bare(string $level): string
@@ -92,7 +114,12 @@ final class WordPacks
         return $joined !== null ? Value::merge($list, ['levels' => [$joined]]) : Value::except($list, 'levels');
     }
 
-    private static function separateLevels(Library $library): Library
+    /**
+     * Two paths overlap when one starts with the other. Here every path has one level (collapseLevels leaves at most
+     * one, and a list without levels stands under its name), so a path overlaps an accepted one only when they are
+     * equal: the accepted paths of a pack are a set, not a list to scan for every list.
+     */
+    private static function separateLevels(Library $library, int &$retries): Library
     {
         $lists = array_map(self::collapseLevels(...), $library->lists);
         $names = [];
@@ -107,16 +134,23 @@ final class WordPacks
             $hasLevels = is_array($levels) && $levels !== [];
             $base = self::levelPath($list);
             $path = $base;
-            $name = $list->name;
-            $nameTaken = static function () use (&$path, $hasLevels, $name, $names, $packId): bool {
-                return ! $hasLevels && self::nameKey($path[0]) !== self::nameKey($name) && isset($names[$packId][self::nameKey($path[0])]);
-            };
+            $ownName = self::nameKey($list->name);
             $count = 2;
-            while (Value::any($accepted[$packId] ?? [], static fn (array $other) => self::pathsOverlap($other, $path)) || $nameTaken()) {
+            while (true) {
+                $taken = isset($accepted[$packId][self::pathKey($path)]);
+                if (! $taken && ! $hasLevels) {
+                    // A list renamed here must not take the name of another list of its pack either.
+                    $name = self::nameKey($path[0]);
+                    $taken = $name !== $ownName && isset($names[$packId][$name]);
+                }
+                if (! $taken) {
+                    break;
+                }
+                self::retry($retries);
                 $path[0] = self::fit($base[0], "（{$count}）", $hasLevels ? Limits::MAX_LEVEL : Limits::MAX_LIST_NAME);
                 $count++;
             }
-            $accepted[$packId][] = $path;
+            $accepted[$packId][self::pathKey($path)] = true;
             if ($path[0] === $base[0]) {
                 $separated[] = $list;
             } elseif ($hasLevels) {
@@ -247,24 +281,35 @@ final class WordPacks
     /** Makes packs of lists written with groups (convertLibrary), as the official lists are made into packs. */
     public static function convertLibrary(array $lists): Library
     {
+        $retries = 0;
+        // The lists of each group, in their order, found once (not by a scan of all lists for every group).
+        $keys = [];
+        $membersOf = [];
+        foreach ($lists as $list) {
+            $group = self::groupOf($list);
+            $key = $group !== null && $group !== '' ? "group:{$group}" : "list:{$list->id}";
+            $keys[] = $key;
+            if ($group !== null && $group !== '') {
+                $membersOf[$key][] = $list;
+            }
+        }
         $packs = [];
         $packOf = [];
         $names = [];
         $packIds = [];
-        foreach ($lists as $list) {
-            $group = self::groupOf($list);
-            $grouped = $group !== null && $group !== '';
-            $key = $grouped ? "group:{$group}" : "list:{$list->id}";
+        foreach ($lists as $i => $list) {
+            $key = $keys[$i];
             if (isset($packOf[$key])) {
                 $packIds[] = $packOf[$key]->id;
 
                 continue;
             }
 
-            $members = $grouped ? array_values(array_filter($lists, static fn ($other) => self::groupOf($other) === $group)) : [$list];
+            $grouped = isset($membersOf[$key]);
+            $members = $membersOf[$key] ?? [$list];
             $oldest = array_reduce(array_slice($members, 1), static fn ($a, $b) => JsDate::parse($b->createdAt) < JsDate::parse($a->createdAt) ? $b : $a, $members[0]);
-            $wanted = $grouped ? $group : Js::trim($list->name);
-            $pack = Value::object(['id' => "pack-{$list->id}", 'name' => self::unique($names, $wanted, self::numbered($wanted))]);
+            $wanted = $grouped ? self::groupOf($list) : Js::trim($list->name);
+            $pack = Value::object(['id' => "pack-{$list->id}", 'name' => self::unique($names, $wanted, self::numbered($wanted), $retries)]);
             $tags = [];
             foreach ($members as $member) {
                 array_push($tags, ...(self::strings(Value::prop($member, 'tags')) ?? []));
@@ -282,12 +327,13 @@ final class WordPacks
             $placed[] = Value::merge(self::withoutLabels($list), ['packId' => $packIds[$i]]);
         }
 
-        return self::separateLevels(new Library($packs, $placed));
+        return self::separateLevels(new Library($packs, $placed), $retries);
     }
 
     /** Keeps the rules of ownership for data an older app saved: every list in one pack, no empty packs, no repeated names. */
     public static function repairLibrary(Library $library): Library
     {
+        $retries = 0;
         $packs = array_map(static fn (stdClass $pack) => clone $pack, $library->packs);
         $byId = [];
         foreach ($packs as $pack) {
@@ -333,17 +379,17 @@ final class WordPacks
                 continue;
             }
             $name = Js::trim($pack->name);
-            $kept[] = Value::merge($pack, ['name' => self::unique($names, $name, self::numbered($name))]);
+            $kept[] = Value::merge($pack, ['name' => self::unique($names, $name, self::numbered($name), $retries)]);
         }
         $listNames = [];
         $named = [];
         foreach ($lists as $list) {
             $name = Js::trim($list->name);
             $listNames[$list->packId] ??= [];
-            $named[] = Value::merge($list, ['name' => self::unique($listNames[$list->packId], $name, self::numbered($name))]);
+            $named[] = Value::merge($list, ['name' => self::unique($listNames[$list->packId], $name, self::numbered($name), $retries)]);
         }
 
-        return self::separateLevels(new Library($kept, $named));
+        return self::separateLevels(new Library($kept, $named), $retries);
     }
 
     public static function normalizeLibrary(array $lists, ?array $packs): Library
@@ -390,19 +436,52 @@ final class WordPacks
         }
 
         $paths = [];
+        $starts = [];
         foreach ($library->lists as $list) {
             $levels = Value::prop($list, 'levels');
             if (is_array($levels) && count($levels) > Limits::MAX_LEVELS) {
                 throw new AppError('tooManyLevels');
             }
 
-            $path = self::levelPath($list);
-            if (Value::any($paths[$list->packId] ?? [], static fn (array $other) => self::pathsOverlap($other, $path))) {
+            $paths[$list->packId] ??= [];
+            $starts[$list->packId] ??= [];
+            if (! self::claimPath($paths[$list->packId], $starts[$list->packId], self::levelPath($list))) {
                 throw new AppError('levelsConflict');
             }
-
-            $paths[$list->packId][] = $path;
         }
+    }
+
+    /**
+     * Adds path to the paths of a pack unless it overlaps one of them, and returns whether it was added. Two paths
+     * overlap when one starts with the other: a new path does when it is an earlier path, the start of one, or goes on
+     * from one. The earlier paths and their proper starts are kept as sets (not scanned for every list).
+     *
+     * @param  array<string, true>  $paths  the paths added so far, by pathKey
+     * @param  array<string, true>  $starts  their proper starts, by pathKey
+     * @param  non-empty-list<string>  $path
+     */
+    public static function claimPath(array &$paths, array &$starts, array $path): bool
+    {
+        $key = '';
+        $own = [];
+        foreach ($path as $index => $level) {
+            if ($index > 0) {
+                if (isset($paths[$key])) {
+                    return false;
+                }
+                $own[] = $key;
+            }
+            $key .= strlen($level).':'.$level;
+        }
+        if (isset($paths[$key]) || isset($starts[$key])) {
+            return false;
+        }
+        $paths[$key] = true;
+        foreach ($own as $start) {
+            $starts[$start] = true;
+        }
+
+        return true;
     }
 
     private static function followedIds(array $packs): array

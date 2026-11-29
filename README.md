@@ -12,7 +12,7 @@
 | Next.js（Route Handler） | [typle-r](https://github.com/Sparklingstadt/typle-r) の `src/app/api`・`src/server` | Vercel |
 | Go | `server/`・`api/go.go`・`go.mod` | Vercel の Go 関数。手元では `go run ./server/cmd/typle-web` |
 | Kotlin（Ktor、JDK 21） | `kotlin/`（[README](kotlin/README.md)） | Google Cloud Run |
-| Rails（Ruby 3.4.1・Rails 8.1） | `rails/`（[README](rails/README.md)） | Google Cloud Run |
+| Rails（Ruby 3.4.13・Rails 8.1） | `rails/`（[README](rails/README.md)） | Google Cloud Run |
 | Laravel（PHP 8.4・Laravel 13、Octane と FrankenPHP） | `laravel/`（[README](laravel/README.md)） | Google Cloud Run |
 
 ## 実装している API
@@ -95,6 +95,19 @@ DATABASE_URL=postgresql://... e2e/run.sh rails <typle-r のチェックアウト
 - typle-r は Cookie のキャッシュ（`session_data`、最大5分）でセッションの行を読まずに答えることがあります。Go・Kotlin・Rails は同じキャッシュを読むので、「すべての端末からログアウト」のあともキャッシュが切れるまでは typle-r と同じく通します。Laravel は毎回行を読むので、こちらのほうが早く断ります。
 - Rails のセッションの文は ActiveRecord の `pick` なので、末尾に `LIMIT 1` が付きます（token は一意なので答えは同じ）。
 - iPad・Mac アプリのトークン（`Authorization: Bearer`）は、typle-r と同じくもう読みません。書き込みにはいつも同じ Origin が要ります。
+
+### typle-r と違う断り方（負荷への備え）
+
+typle-r（Next.js）と同じ答えを返さないのは、次の入力だけです。どれも、1回のリクエストでサーバーの時間やメモリを使い切らせないためのものです。
+
+- **同じ名前のリストやパックが大量にある保存**：名前の付け直し（`名前（2）`・`名前（3）`…）を 25 万回試したら、そこでやめて `400 listLimit` です。上限いっぱいの 150 リストが全部同じ名前でも約 1.1 万回なので、ふつうの保存は変わりません。重なりの確かめも、1つずつ比べるのをやめて集合で引きます（答えは同じです）。
+- **フォロー中のパックが 1,000 を超える保存**：公式のリストを写す前に `400 followLimit` です（保存できる上限は 200 のままです）。
+- **Kotlin の日付**：ISO でない形の日付は、128 文字を超えたら読まずに不正な日付として扱います。
+- **Rails の本文**：2 MiB を超える本文は、Puma がアプリを呼ばずに `413 Payload Too Large`（テキスト）で断ります。1 MiB〜2 MiB は今までどおりアプリが `413 workspaceTooLarge` で答えます。
+- **Laravel の本文**：1 MiB と1バイトまでしか読みません。答えは今までどおりです。
+- **Go の時間切れ**：1つのリクエストの仕事（DB とログイン先への問い合わせ）は 30 秒で打ち切り、DB の失敗と同じ `503` で答えます。
+
+DB の URL に `sslmode` がなく、ホストがこのマシン（`localhost`・`127.0.0.0/8`・`::1`）でないときは、4つとも `verify-full` でつなぎます。TLS のない手元の DB にコンテナからつなぐとき（`host.docker.internal` や別のコンテナ名）は、URL に `?sslmode=disable` を付けます。
 
 ## CI
 

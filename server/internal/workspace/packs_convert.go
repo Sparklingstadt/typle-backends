@@ -76,7 +76,7 @@ func convertLibrary(lists []List) ([]Pack, []List) {
 				wanted = trimJS(list.Name)
 			}
 			category, kept := labelsOf(list.Category, tags)
-			packs = append(packs, Pack{ID: "pack-" + list.ID, Name: unique(names, wanted, numbered(wanted)), Category: category, Tags: kept,
+			packs = append(packs, Pack{ID: "pack-" + list.ID, Name: unique(nil, names, wanted, numbered(wanted)), Category: category, Tags: kept,
 				CreatedAt: oldest.CreatedAt})
 			at = len(packs) - 1
 			packOf[key] = at
@@ -85,12 +85,12 @@ func convertLibrary(lists []List) ([]Pack, []List) {
 		list.PackID = packs[at].ID
 		converted = append(converted, list)
 	}
-	return packs, separateLevels(converted)
+	return packs, separateLevels(nil, converted)
 }
 
 // repairLibrary follows repairLibrary (src/lib/wordPacks.ts), which keeps the rules of ownership for data an older app
-// saved: every list in one pack, no empty packs, no repeated names.
-func repairLibrary(saved []Pack, lists []List) ([]Pack, []List) {
+// saved: every list in one pack, no empty packs, no repeated names. work counts the names it tries (renames).
+func repairLibrary(work *renames, saved []Pack, lists []List) ([]Pack, []List) {
 	packs := make([]Pack, 0, len(saved))
 	byID := map[string]int{}
 	for _, pack := range saved {
@@ -121,5 +121,5 @@ func repairLibrary(saved []Pack, lists []List) ([]Pack, []List) {
 		placed[i] = withoutLabels(list)
 		used[list.PackID] = true
 	}
-	return uniquePackNames(packs, used), separateLevels(uniqueListNames(placed))
+	return uniquePackNames(work, packs, used), separateLevels(work, uniqueListNames(work, placed))
 }

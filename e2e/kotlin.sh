@@ -32,6 +32,13 @@ else
   # has only a JRE) into the volume typle-e2e-forward, and started before the backend under the container's init.
   network="-p 127.0.0.1:$port:8080 --add-host=host.docker.internal:host-gateway"
   db=$(printf '%s' "$DATABASE_URL" | sed -e 's#@127\.0\.0\.1#@host.docker.internal#' -e 's#@localhost#@host.docker.internal#')
+  # host.docker.internal is not this machine to the backend, which verifies TLS on such a host unless the URL says
+  # otherwise (kotlin/README.md, "DB の接続"); the host's database has none, as it had none on 127.0.0.1.
+  case "$db" in
+    "$DATABASE_URL" | *sslmode=*) ;;
+    *\?*) db="$db&sslmode=disable" ;;
+    *) db="$db?sslmode=disable" ;;
+  esac
   sid_port=$(printf '%s' "${AUTH_SID_ISSUER:-}" | sed -E -n 's#^http://(127\.0\.0\.1|localhost):([0-9]+)(/.*)?$#\2#p')
   if [ -n "$sid_port" ]; then
     docker run --rm -v "$root/e2e/Forward.java:/src/Forward.java:ro" -v typle-e2e-forward:/out gradle:8.14-jdk21 \

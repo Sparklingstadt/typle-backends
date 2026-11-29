@@ -482,6 +482,23 @@ class DatabaseTest {
     }
 
     @Test
+    fun `a save of thousands of lists that would all be renamed is 400 listLimit, at once and whatever the revision`() {
+        val db = database()
+        val owner = newOwner()
+        val lists = (0 until 9_000).joinToString(",") { """{"id":"$it","name":"a","createdAt":"2026","words":[{"display":"a","input":"a","annotation":""}],"records":[]}""" }
+        for (revision in listOf(0, 7)) {
+            val start = System.nanoTime()
+            val response = Workspace.answerWorkspace(
+                request("PUT", "/api/workspace", owner, """{"revision":$revision,"accountId":"$owner","lists":[$lists]}"""), { db }, { settings },
+            )
+            expectError(response, 400, "listLimit")
+            val ms = (System.nanoTime() - start) / 1_000_000
+            assertTrue(ms < 5_000, "refused after $ms ms")
+        }
+        assertEquals(null, (state(owner) as Map<*, *>)["row"])
+    }
+
+    @Test
     fun `a session row is read by its token while it has not expired`() {
         val db = database()
         val owner = newOwner()

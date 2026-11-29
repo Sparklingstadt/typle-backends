@@ -115,7 +115,7 @@ func followOfficialPack(packs []Pack, lists []List, official []OfficialPack, cat
 	}
 	createdAt := now.UTC().Format("2006-01-02T15:04:05.000Z")
 	wanted := trimJS(entry.Pack.Name)
-	added := Pack{ID: packID, Name: unique(names, wanted, numbered(wanted)), CreatedAt: createdAt,
+	added := Pack{ID: packID, Name: unique(nil, names, wanted, numbered(wanted)), CreatedAt: createdAt,
 		Origin: &Origin{CatalogID: entry.CatalogID, Version: float64(entry.Version), Followed: true}}
 	combined := append(slices.Clone(packs), added)
 	placed := slices.Clone(lists)

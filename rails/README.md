@@ -2,7 +2,7 @@
 
 > typle-r から分けたリポジトリです。文中の `.env.local`・`db/`・`npm run verify`・`next.config.mjs` は [typle-r](https://github.com/Sparklingstadt/typle-r) のものです。`tests/fixtures` と `src/` は、このリポジトリにある写しを読みます（[README](../README.md) の「typle-r からの写し」）。
 
-typle-r（v2.68.2）の `/api/*` を全部（ログインを含む）答える Rails（Ruby 3.4.1・Rails 8.1・Puma、YJIT オン）の API です。
+typle-r（v2.68.2）の `/api/*` を全部（ログインを含む）答える Rails（Ruby 3.4.13・Rails 8.1・Puma、YJIT オン）の API です。
 始まりは `docs/superpowers/specs/2026-11-21-rails-backend-design.md` の速度比較で、`docs/superpowers/plans/2026-11-28-full-backend-replacement-rails.md`
 で Go（`server/`）と同じところまで広げました。本番のバックエンドではありません。ページは typle-r の `next start` のまま、`/api/*` だけを
 Rails に向けて、typle-r 自身の Playwright の E2E が通ることを確かめています（[e2e/README.md](../e2e/README.md)）。
@@ -45,7 +45,7 @@ Rails に向けて、typle-r 自身の Playwright の E2E が通ることを確�
 rails/
   config/routes.rb               経路と、405・404 の行き先（/api/auth/* は受けたままの経路で確かめる）
   config/database.yml            DB の URL と接続プール（Typle::DatabaseUrl が作る）
-  config/puma.rb                 1 プロセス・5 スレッド
+  config/puma.rb                 1 プロセス・5 スレッド、本文は 2 MiB まで
   app/middleware/typle/          比較モードのゲートと、すべての答えに付けるヘッダー（Rack のミドルウェア）
   app/controllers/               health・workspaces（show・update）・records（create・destroy）・accounts（すべての端末から
                                  ログアウト）・demo（リセット）と、共通の確認（ログイン・書き込みの Origin と Content-Type・本文）
@@ -58,7 +58,8 @@ rails/
                                  保存（workspace_store.rb）、Better Auth の移植（cookie_cache.rb・auth_*.rb・oauth_state.rb・
                                  social.rb・oidc.rb・id_token.rb・github.rb・sid.rb・rate_limit.rb）、デモの見本（demo_*.rb）
   test/                          Minitest。共通 fixture（../tests/fixtures）をそのまま読む
-  Dockerfile                     Cloud Run 用（リポジトリのルートをコンテキストにしてビルドする）
+  Dockerfile                     Cloud Run 用（リポジトリのルートをコンテキストにしてビルドする）。root ではないユーザー
+                                 （`typle`、UID 10001）で動き、書けるのは `/app/tmp`・`/app/log`・`/tmp` だけ
 ```
 
 公式パックのデータは写しを作らず、`../src/lib/packs` と `../src/messages/ja/format.json` を読みます。Docker のイメージでは
@@ -90,13 +91,18 @@ DB の接続は Next.js（`src/server/database.ts`）にそろえています: �
 諦める（`statement_timeout`）、TCP keep-alive。`sslmode=require`（Neon の URL）は node-postgres 8 と同じく `verify-full` と
 して扱います。`database.yml` に `url:` を書いているので、Rails が `DATABASE_URL` をそのまま混ぜることはありません。
 
+`sslmode` のない（空の）URL も `verify-full` にします（libpq の既定の `prefer` は証明書を確かめず、平文にも落ちるため）。
+URL のホスト（`host`・`hostaddr` のパラメーターも）がすべて手元のもの（`localhost`、`127.0.0.0/8`、`::1`、unix ソケットの
+パス、ホストなし）のときだけ、そのままにします。`sslmode=disable` と `allow` は書かれたとおりです。TLS のない手元以外の DB
+（Docker の `host.docker.internal` など）につなぐときは、URL に `sslmode=disable` を書いてください。
+
 DB に流す文の数と種類は Next.js と同じです（GET は2文、PUT は6文、記録の追加は8文など。
 `test/integration/workspace_test.rb` が数えています）。ActiveRecord で書けないところ（`IS DISTINCT FROM` の upsert、
 revision の数え上げ、advisory lock）は、モデルのメソッドの中の SQL です。
 
 ## テスト
 
-手元の Ruby（3.4.1）で動かします。gem は `rails/vendor/bundle` に入れます（コミットしません）。
+手元の Ruby（3.4.13）で動かします。gem は `rails/vendor/bundle` に入れます（コミットしません）。
 
 ```bash
 cd rails && bundle config set --local path vendor/bundle && bundle install
@@ -119,7 +125,7 @@ cd rails && TYPLE_TEST_DATABASE_URL=$(grep '^DATABASE_URL=' ../.env.local | cut 
 Ruby がないときは Docker で動かせます（リポジトリのルートで）。
 
 ```bash
-docker run --rm -v "$PWD":/w -w /w/rails -e BUNDLE_APP_CONFIG=/tmp/bundle-config -e BUNDLE_PATH=/tmp/bundle ruby:3.4.1 sh -c 'bundle install -j4 >/dev/null && bin/rails test'
+docker run --rm -v "$PWD":/w -w /w/rails -e BUNDLE_APP_CONFIG=/tmp/bundle-config -e BUNDLE_PATH=/tmp/bundle ruby:3.4.13 sh -c 'bundle install -j4 >/dev/null && bin/rails test'
 ```
 
 ## ビルドと手元での実行
@@ -130,8 +136,11 @@ docker run --rm -v "$PWD":/w -w /w/rails -e BUNDLE_APP_CONFIG=/tmp/bundle-config
 docker build -f rails/Dockerfile -t typle-rails .
 ```
 
+`host.docker.internal` は手元のホストとは見なさないので、TLS のない手元の DB には `sslmode=disable` を付けます（URL にまだ
+`?` がないとき）。
+
 ```bash
-URL=$(grep '^DATABASE_URL=' .env.local | cut -d= -f2- | tr -d '"' | sed 's/127.0.0.1/host.docker.internal/')
+URL="$(grep '^DATABASE_URL=' .env.local | cut -d= -f2- | tr -d '"' | sed 's/127.0.0.1/host.docker.internal/')?sslmode=disable"
 docker run --rm -p 8082:8080 -e TYPLE_BACKEND_COMPARE=1 -e DATABASE_URL="$URL" \
   -e BETTER_AUTH_SECRET="$(grep '^BETTER_AUTH_SECRET=' .env.local | cut -d= -f2- | tr -d '"')" -e AUTH_URL=http://localhost:3000 typle-rails
 ```
@@ -205,6 +214,16 @@ Vercel の Preview 環境の `TYPLE_RAILS_URL` も消してください。秘密
 - 本文は UTF-8 として読み、壊れたバイトは `U+FFFD` にします（`TextDecoder` と、置き換えの単位が少し違うことがあります）。
 - 失敗（`503`）は、Rails のログ（標準出力）に書くだけです。リクエストごとのログは書きません。
 - 知らないパスには `404 {"error":"notFound"}` を返します（Next.js なら 404 のページ）。
+- 本文が 2 MiB を超えるリクエストは、Puma がアプリを呼ばずに断ります（`config/puma.rb` の `http_content_length_limit`）。
+  `Content-Length` が 2 MiB を超えていれば本文を読まずに、chunked ならチャンクの合計が 2 MiB を超えたところで、
+  `413`・本文 `Payload Too Large`（テキスト、17 バイト）・`Connection: close` を返します。どのパスでも、ログインや `Origin` の
+  確認より前で、`x-typle-backend` などのヘッダーも JSON の本文も付きません（Puma のログに1行出ます）。1 MiB を超えて 2 MiB
+  までの本文は今までどおりアプリが読み、ほかの確認のあとで `413 {"error":"workspaceTooLarge"}` を返します。
+- 保存されるライブラリの直し（同じ名前やレベルに `（2）`・`（3）`… を付ける）は、1回の直しで付け直しが 25 万回を超えたら
+  `400 listLimit` で断ります。同じ名前のリストを数千個送る本文は、リストの数の上限（150）を確かめる前に長い時間がかかる
+  ためです。上限の中のデータでは多くても数万回です。フォロー中のパック（`origin.followed` が `true`）が 1,000 個を超える
+  ライブラリは、公式パックの単語を写す前に `400 followLimit` で断ります（カタログにないパックばかりでも断ります。Next.js なら
+  そのパックを落として保存します）。
 - 設定（読む環境変数の全部）は、値の組ごとに1回だけ読みます。
 - Cookie のキャッシュが使えるときはセッションの行を読まないので、文の数は typle-r と同じく1文少なくなります。
 - Better Auth のソースと Go が違うところは Better Auth に合わせました（[docs/better-auth-contract.md](../docs/better-auth-contract.md) の「Rails で引っかかったところ」）。

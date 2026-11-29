@@ -14,7 +14,23 @@ import (
 	"github.com/sparklingstadt/typle-backends/server/internal/workspace"
 )
 
+// A URL without a host connects to PGHOST, so TLS is left out only when that is this machine too.
+func TestConnStringReadsTheHostOfPGHOST(t *testing.T) {
+	for host, want := range map[string]string{
+		"db.example": "postgresql:///db?sslmode=verify-full",
+		"localhost":  "postgresql:///db",
+		"/tmp":       "postgresql:///db",
+		"":           "postgresql:///db",
+	} {
+		t.Setenv("PGHOST", host)
+		if got, err := ConnString("postgresql:///db"); err != nil || got != want {
+			t.Errorf("PGHOST=%q: ConnString = %q, %v; want %q", host, got, err, want)
+		}
+	}
+}
+
 func TestConnString(t *testing.T) {
+	t.Setenv("PGHOST", "")
 	cases := map[string]string{
 		"postgres://u:p@h/db":                                         "postgres://u:p@h/db?sslmode=verify-full",
 		"postgresql://u:p@h/db?sslmode=":                              "postgresql://u:p@h/db?sslmode=verify-full",

@@ -95,7 +95,8 @@ func (s *server) saveWorkspace(r *http.Request, owner string, fields map[string]
 	var refusal *workspace.Error
 	// Lists sent with their packs whose levels overlap (workspace.CheckPacks) are told so; anything else is invalid.
 	// Several levels of a list are not refused: the change stores the lists as Decode repairs them, joined into one.
-	if errors.As(err, &refusal) && refusal.Key == "levelsConflict" {
+	// A library past what Decode repairs or fills from the catalog (workspace.Decode) is told as the store tells it.
+	if errors.As(err, &refusal) && (refusal.Key == "levelsConflict" || refusal.Key == "listLimit" || refusal.Key == "followLimit") {
 		return nil, refused(http.StatusBadRequest, refusal.Key)
 	}
 	if err != nil {

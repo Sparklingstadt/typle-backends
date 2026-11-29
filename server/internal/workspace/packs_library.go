@@ -204,7 +204,7 @@ func (w *Workspace) ApplyListChange(previous *Workspace) {
 		}
 		lists = append(lists, list)
 	}
-	w.Packs, w.Lists = repairLibrary(packs, lists)
+	w.Packs, w.Lists = repairLibrary(nil, packs, lists)
 	viewLists(w)
 }
 

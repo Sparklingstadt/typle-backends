@@ -92,7 +92,7 @@ module Typle
       names = library.packs.to_set { |pack| WordPacks.name_key(pack["name"]) }
       wanted = Js.trim(entry.pack["name"])
       pack = {
-        "id" => pack_id, "name" => WordPacks.unique(names, wanted, WordPacks.numbered(wanted)),
+        "id" => pack_id, "name" => WordPacks.unique(names, wanted, WordPacks.numbered(wanted), WordPacks::Work.new),
         "origin" => { "catalogId" => entry.catalog_id, "version" => entry.version, "followed" => true }, "createdAt" => created_at,
       }
       lists = entry.lists.each_with_index.map do |item, n|
