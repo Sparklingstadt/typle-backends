@@ -1,0 +1,256 @@
+{
+  "id": "english-eiken-2-idioms-2",
+  "name": "英検2級レベル（熟語2）",
+  "category": "語学",
+  "tags": [
+    "英語"
+  ],
+  "group": "英語：英検2級レベル熟語",
+  "levels": [
+    "熟語2"
+  ],
+  "words": [
+    {
+      "display": "be involved in",
+      "input": "be involved in",
+      "annotation": "be involved in / 〜に関わっている",
+      "input_type": "word"
+    },
+    {
+      "display": "be jealous of",
+      "input": "be jealous of",
+      "annotation": "be jealous of / 〜をねたむ",
+      "input_type": "word"
+    },
+    {
+      "display": "be obliged to",
+      "input": "be obliged to",
+      "annotation": "be obliged to / 〜せざるをえない",
+      "input_type": "word"
+    },
+    {
+      "display": "be related to",
+      "input": "be related to",
+      "annotation": "be related to / 〜と関係がある",
+      "input_type": "word"
+    },
+    {
+      "display": "be responsible for",
+      "input": "be responsible for",
+      "annotation": "be responsible for / 〜に責任がある",
+      "input_type": "word"
+    },
+    {
+      "display": "be short of",
+      "input": "be short of",
+      "annotation": "be short of / 〜が不足している",
+      "input_type": "word"
+    },
+    {
+      "display": "be sick of",
+      "input": "be sick of",
+      "annotation": "be sick of / 〜にうんざりしている",
+      "input_type": "word"
+    },
+    {
+      "display": "be subject to",
+      "input": "be subject to",
+      "annotation": "be subject to / 〜を受けやすい",
+      "input_type": "word"
+    },
+    {
+      "display": "be suitable for",
+      "input": "be suitable for",
+      "annotation": "be suitable for / 〜に適している",
+      "input_type": "word"
+    },
+    {
+      "display": "be superior to",
+      "input": "be superior to",
+      "annotation": "be superior to / 〜より優れている",
+      "input_type": "word"
+    },
+    {
+      "display": "be supposed to",
+      "input": "be supposed to",
+      "annotation": "be supposed to / 〜することになっている",
+      "input_type": "word"
+    },
+    {
+      "display": "be unable to",
+      "input": "be unable to",
+      "annotation": "be unable to / 〜できない",
+      "input_type": "word"
+    },
+    {
+      "display": "be willing to",
+      "input": "be willing to",
+      "annotation": "be willing to / 進んで〜する",
+      "input_type": "word"
+    },
+    {
+      "display": "break into",
+      "input": "break into",
+      "annotation": "break into / 押し入る",
+      "input_type": "word"
+    },
+    {
+      "display": "break out",
+      "input": "break out",
+      "annotation": "break out / 発生する",
+      "input_type": "word"
+    },
+    {
+      "display": "bring about",
+      "input": "bring about",
+      "annotation": "bring about / 引き起こす",
+      "input_type": "word"
+    },
+    {
+      "display": "bring up",
+      "input": "bring up",
+      "annotation": "bring up / 育てる、持ち出す",
+      "input_type": "word"
+    },
+    {
+      "display": "by chance",
+      "input": "by chance",
+      "annotation": "by chance / 偶然に",
+      "input_type": "word"
+    },
+    {
+      "display": "by far",
+      "input": "by far",
+      "annotation": "by far / はるかに",
+      "input_type": "word"
+    },
+    {
+      "display": "by means of",
+      "input": "by means of",
+      "annotation": "by means of / 〜によって",
+      "input_type": "word"
+    },
+    {
+      "display": "by no means",
+      "input": "by no means",
+      "annotation": "by no means / 決して〜ない",
+      "input_type": "word"
+    },
+    {
+      "display": "call for",
+      "input": "call for",
+      "annotation": "call for / 要求する",
+      "input_type": "word"
+    },
+    {
+      "display": "call off",
+      "input": "call off",
+      "annotation": "call off / 中止する",
+      "input_type": "word"
+    },
+    {
+      "display": "call on",
+      "input": "call on",
+      "annotation": "call on / 訪問する",
+      "input_type": "word"
+    },
+    {
+      "display": "cannot help",
+      "input": "cannot help",
+      "annotation": "cannot help / 〜せずにはいられない",
+      "input_type": "word"
+    },
+    {
+      "display": "care for",
+      "input": "care for",
+      "annotation": "care for / 〜の世話をする",
+      "input_type": "word"
+    },
+    {
+      "display": "carry on",
+      "input": "carry on",
+      "annotation": "carry on / 続ける",
+      "input_type": "word"
+    },
+    {
+      "display": "catch on",
+      "input": "catch on",
+      "annotation": "catch on / 流行する",
+      "input_type": "word"
+    },
+    {
+      "display": "come across",
+      "input": "come across",
+      "annotation": "come across / 偶然出会う",
+      "input_type": "word"
+    },
+    {
+      "display": "come into effect",
+      "input": "come into effect",
+      "annotation": "come into effect / 実施される",
+      "input_type": "word"
+    },
+    {
+      "display": "come to an end",
+      "input": "come to an end",
+      "annotation": "come to an end / 終わる",
+      "input_type": "word"
+    },
+    {
+      "display": "come up",
+      "input": "come up",
+      "annotation": "come up / 話題に上る",
+      "input_type": "word"
+    },
+    {
+      "display": "compensate for",
+      "input": "compensate for",
+      "annotation": "compensate for / 埋め合わせる",
+      "input_type": "word"
+    },
+    {
+      "display": "contrary to",
+      "input": "contrary to",
+      "annotation": "contrary to / 〜に反して",
+      "input_type": "word"
+    },
+    {
+      "display": "cope with",
+      "input": "cope with",
+      "annotation": "cope with / 〜にうまく対処する",
+      "input_type": "word"
+    },
+    {
+      "display": "count on",
+      "input": "count on",
+      "annotation": "count on / 〜を当てにする",
+      "input_type": "word"
+    },
+    {
+      "display": "cut back",
+      "input": "cut back",
+      "annotation": "cut back / 削減する",
+      "input_type": "word"
+    },
+    {
+      "display": "cut off",
+      "input": "cut off",
+      "annotation": "cut off / 切り離す",
+      "input_type": "word"
+    },
+    {
+      "display": "date back to",
+      "input": "date back to",
+      "annotation": "date back to / 〜にさかのぼる",
+      "input_type": "word"
+    },
+    {
+      "display": "derive from",
+      "input": "derive from",
+      "annotation": "derive from / 〜に由来する",
+      "input_type": "word"
+    }
+  ],
+  "records": [],
+  "createdAt": "2026-11-28T00:00:00.000Z"
+}

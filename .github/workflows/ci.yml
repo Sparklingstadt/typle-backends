@@ -79,11 +79,11 @@ jobs:
       TYPLE_E2E_WORKERS: "4"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      # typle-r v2.68.2 (Sparklingstadt/typle-r, now Sparklingstadt/typle), the version the Go backend matches.
+      # typle-r v2.72.0 (Sparklingstadt/typle-r, now Sparklingstadt/typle), the version the Go backend matches.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: Sparklingstadt/typle
-          ref: 400c716aca2e8e77f76f3cd8ed35b45c9896360e
+          ref: 8da56c8007a4980b23f82d94c039fa9d787cd720
           path: typle-r
           persist-credentials: false
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
@@ -116,8 +116,7 @@ jobs:
   e2e-kotlin:
     # The same E2E as e2e-go, with the Kotlin backend answering every /api path. e2e/kotlin.sh builds kotlin/Dockerfile
     # and runs it as a container answering on 127.0.0.1:3111. On the runner (Docker on Linux, not Docker Desktop) the
-    # container shares the host's network, so it reaches the service's PostgreSQL at localhost and the fake Sparklingstadt
-    # ID at 127.0.0.1:3197, which listens on the loopback only.
+    # container shares the host's network, so it reaches the service's PostgreSQL at localhost.
     runs-on: ubuntu-latest
     timeout-minutes: 40
     services:
@@ -138,11 +137,11 @@ jobs:
       TYPLE_E2E_WORKERS: "4"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      # typle-r v2.68.2, as for e2e-go.
+      # typle-r v2.72.0, as for e2e-go.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: Sparklingstadt/typle
-          ref: 400c716aca2e8e77f76f3cd8ed35b45c9896360e
+          ref: 8da56c8007a4980b23f82d94c039fa9d787cd720
           path: typle-r
           persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -190,11 +189,11 @@ jobs:
       TYPLE_E2E_WORKERS: "4"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      # typle-r v2.68.2, as e2e-go.
+      # typle-r v2.72.0, as e2e-go.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: Sparklingstadt/typle
-          ref: 400c716aca2e8e77f76f3cd8ed35b45c9896360e
+          ref: 8da56c8007a4980b23f82d94c039fa9d787cd720
           path: typle-r
           persist-credentials: false
       - uses: ruby/setup-ruby@145243922b4465b78e04dd66294782c7de45901f # v1.345.0

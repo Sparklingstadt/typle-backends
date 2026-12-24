@@ -1,0 +1,256 @@
+{
+  "id": "japanese-kotowaza-1",
+  "name": "日本語：ことわざ（その1）",
+  "category": "語学",
+  "tags": [
+    "日本語"
+  ],
+  "group": "日本語：ことわざ",
+  "levels": [
+    "その1"
+  ],
+  "words": [
+    {
+      "display": "玉に瑕",
+      "input": "たまにきず",
+      "annotation": "たまにきず / ほんの少しの欠点",
+      "input_type": "word"
+    },
+    {
+      "display": "為せば成る",
+      "input": "なせばなる",
+      "annotation": "なせばなる / やればできる",
+      "input_type": "word"
+    },
+    {
+      "display": "糠に釘",
+      "input": "ぬかにくぎ",
+      "annotation": "ぬかにくぎ / 手ごたえがない",
+      "input_type": "word"
+    },
+    {
+      "display": "後の祭り",
+      "input": "あとのまつり",
+      "annotation": "あとのまつり / 手遅れ",
+      "input_type": "word"
+    },
+    {
+      "display": "言わぬが花",
+      "input": "いわぬがはな",
+      "annotation": "いわぬがはな / 言わないほうがよい",
+      "input_type": "word"
+    },
+    {
+      "display": "子は鎹",
+      "input": "こはかすがい",
+      "annotation": "こはかすがい / 子は夫婦の仲をつなぐ",
+      "input_type": "word"
+    },
+    {
+      "display": "住めば都",
+      "input": "すめばみやこ",
+      "annotation": "すめばみやこ / 住み慣れればよい所",
+      "input_type": "word"
+    },
+    {
+      "display": "善は急げ",
+      "input": "ぜんはいそげ",
+      "annotation": "ぜんはいそげ / 良いことはすぐ実行せよ",
+      "input_type": "word"
+    },
+    {
+      "display": "逃げるが勝ち",
+      "input": "にげるがかち",
+      "annotation": "にげるがかち / 戦わずに逃げるのが得策",
+      "input_type": "word"
+    },
+    {
+      "display": "濡れ手で粟",
+      "input": "ぬれてであわ",
+      "annotation": "ぬれてであわ / 苦労せずに大もうけする",
+      "input_type": "word"
+    },
+    {
+      "display": "猫に小判",
+      "input": "ねこにこばん",
+      "annotation": "ねこにこばん / 価値がわからない者には役に立たない",
+      "input_type": "word"
+    },
+    {
+      "display": "寝耳に水",
+      "input": "ねみみにみず",
+      "annotation": "ねみみにみず / 突然の知らせに驚く",
+      "input_type": "word"
+    },
+    {
+      "display": "花に嵐",
+      "input": "はなにあらし",
+      "annotation": "はなにあらし / 良いことには邪魔が入りやすい",
+      "input_type": "word"
+    },
+    {
+      "display": "負けるが勝ち",
+      "input": "まけるがかち",
+      "annotation": "まけるがかち / 譲るほうが結局は得",
+      "input_type": "word"
+    },
+    {
+      "display": "餅は餅屋",
+      "input": "もちはもちや",
+      "annotation": "もちはもちや / 物事は専門家に任せるのがよい",
+      "input_type": "word"
+    },
+    {
+      "display": "虻蜂取らず",
+      "input": "あぶはちとらず",
+      "annotation": "あぶはちとらず / 欲張って両方を失う",
+      "input_type": "word"
+    },
+    {
+      "display": "急がば回れ",
+      "input": "いそがばまわれ",
+      "annotation": "いそがばまわれ / 急ぐときほど安全な道を行け",
+      "input_type": "word"
+    },
+    {
+      "display": "氏より育ち",
+      "input": "うじよりそだち",
+      "annotation": "うじよりそだち / 家柄より育ち方が大切",
+      "input_type": "word"
+    },
+    {
+      "display": "嘘も方便",
+      "input": "うそもほうべん",
+      "annotation": "うそもほうべん / 目的のためには嘘も必要",
+      "input_type": "word"
+    },
+    {
+      "display": "鬼に金棒",
+      "input": "おににかなぼう",
+      "annotation": "おににかなぼう / 強い者がさらに強くなる",
+      "input_type": "word"
+    },
+    {
+      "display": "木に竹を接ぐ",
+      "input": "きにたけをつぐ",
+      "annotation": "きにたけをつぐ / つり合わない",
+      "input_type": "word"
+    },
+    {
+      "display": "腐っても鯛",
+      "input": "くさってもたい",
+      "annotation": "くさってもたい / 優れたものは落ちぶれても価値がある",
+      "input_type": "word"
+    },
+    {
+      "display": "犬猿の仲",
+      "input": "けんえんのなか",
+      "annotation": "けんえんのなか / とても仲が悪い",
+      "input_type": "word"
+    },
+    {
+      "display": "知らぬが仏",
+      "input": "しらぬがほとけ",
+      "annotation": "しらぬがほとけ / 知らなければ平静でいられる",
+      "input_type": "word"
+    },
+    {
+      "display": "立て板に水",
+      "input": "たていたにみず",
+      "annotation": "たていたにみず / すらすらと話す",
+      "input_type": "word"
+    },
+    {
+      "display": "短気は損気",
+      "input": "たんきはそんき",
+      "annotation": "たんきはそんき / 短気を起こすと損をする",
+      "input_type": "word"
+    },
+    {
+      "display": "月とすっぽん",
+      "input": "つきとすっぽん",
+      "annotation": "つきとすっぽん / 比べものにならないほど違う",
+      "input_type": "word"
+    },
+    {
+      "display": "時は金なり",
+      "input": "ときはかねなり",
+      "annotation": "ときはかねなり / 時間は貴重だ",
+      "input_type": "word"
+    },
+    {
+      "display": "泣き面に蜂",
+      "input": "なきつらにはち",
+      "annotation": "なきつらにはち / 悪いことが重なる",
+      "input_type": "word"
+    },
+    {
+      "display": "寝る子は育つ",
+      "input": "ねるこはそだつ",
+      "annotation": "ねるこはそだつ / よく寝る子は丈夫に育つ",
+      "input_type": "word"
+    },
+    {
+      "display": "掃き溜めに鶴",
+      "input": "はきだめにつる",
+      "annotation": "はきだめにつる / つまらない所に優れたものがいる",
+      "input_type": "word"
+    },
+    {
+      "display": "花より団子",
+      "input": "はなよりだんご",
+      "annotation": "はなよりだんご / 風流より実利",
+      "input_type": "word"
+    },
+    {
+      "display": "早い者勝ち",
+      "input": "はやいものがち",
+      "annotation": "はやいものがち / 先にした者が得をする",
+      "input_type": "word"
+    },
+    {
+      "display": "豚に真珠",
+      "input": "ぶたにしんじゅ",
+      "annotation": "ぶたにしんじゅ / 価値がわからない者には意味がない",
+      "input_type": "word"
+    },
+    {
+      "display": "下手の横好き",
+      "input": "へたのよこずき",
+      "annotation": "へたのよこずき / 下手なのに好きで熱心",
+      "input_type": "word"
+    },
+    {
+      "display": "身から出た錆",
+      "input": "みからでたさび",
+      "annotation": "みからでたさび / 自分の行いで苦しむ",
+      "input_type": "word"
+    },
+    {
+      "display": "元の木阿弥",
+      "input": "もとのもくあみ",
+      "annotation": "もとのもくあみ / 元の状態に戻る",
+      "input_type": "word"
+    },
+    {
+      "display": "焼け石に水",
+      "input": "やけいしにみず",
+      "annotation": "やけいしにみず / 少しの助けでは効果がない",
+      "input_type": "word"
+    },
+    {
+      "display": "病は気から",
+      "input": "やまいはきから",
+      "annotation": "やまいはきから / 病気は気の持ちようで変わる",
+      "input_type": "word"
+    },
+    {
+      "display": "当たって砕けろ",
+      "input": "あたってくだけろ",
+      "annotation": "あたってくだけろ / 結果を恐れず挑め",
+      "input_type": "word"
+    }
+  ],
+  "records": [],
+  "createdAt": "2026-11-28T00:00:00.000Z"
+}

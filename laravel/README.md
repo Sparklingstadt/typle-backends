@@ -16,7 +16,7 @@ Next.js の Route Handler と同じ答えを返すように、次のエンドポ
   `/api` の CSP も同じものを付けます。Laravel のセッション・CSRF・Cookie の暗号化・CORS・入力の整形のミドルウェアは
   使わず（グローバルのミドルウェアは `BackendGate` だけ）、セッションの Cookie も `XSRF-TOKEN` も付けません。
   FrankenPHP（Caddy）の `Server` ヘッダー、PHP の `X-Powered-By`、圧縮と `Vary: Accept-Encoding` も付けません。
-- typle-r の v2.68.1 に合わせています。ログインは Better Auth のセッションです。Cookie `better-auth.session_token`
+- typle-r の v2.72.0 に合わせています。ログインは Better Auth のセッションです。Cookie `better-auth.session_token`
   （`AUTH_URL` が `https` なら `__Secure-better-auth.session_token`）の署名を `BETTER_AUTH_SECRET` で確かめ（better-call の
   `signCookieValue` と同じ HMAC-SHA256）、`typle_auth_sessions` と `typle_auth_users` を1文で読みます。Cookie は
   Laravel の Cookie（`EncryptCookies` が復号するもの）ではなく、`Cookie` ヘッダーをそのまま読みます。

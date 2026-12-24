@@ -1,7 +1,7 @@
 require "test_helper"
 
 # The OAuth state of a login as generateState makes it (server/internal/auth/state_test.go), and the authorization URL
-# and the relogin cookie (social_test.go, relogin_test.go).
+# (social_test.go).
 class OAuthStateTest < ActiveSupport::TestCase
   # generateRandomString's alphabet (a-z, 0-9, A-Z, - and _).
   RANDOM_TEXT = /\A[a-zA-Z0-9_-]+\z/
@@ -15,23 +15,18 @@ class OAuthStateTest < ActiveSupport::TestCase
     assert_match RANDOM_TEXT, state
     assert_equal 128, made.code_verifier.length
     assert_match RANDOM_TEXT, made.code_verifier
-    assert_equal ["/play", "/signin", state, nil, 1_790_000_000_123 + 600_000],
-                 [made.callback_url, made.error_url, made.oauth_state, made.id_token_nonce, made.expires_at]
+    assert_equal ["/play", "/signin", state, 1_790_000_000_123 + 600_000],
+                 [made.callback_url, made.error_url, made.oauth_state, made.expires_at]
     other, = Typle::OAuthState.generate(callback_url: "/play", now: now)
     assert_not_equal state, other
-
-    # A provider that binds its ID token to the login (Sparklingstadt ID) gets a nonce of 32 characters.
-    _, with_nonce = Typle::OAuthState.generate(callback_url: "/play", nonce: true, now: now)
-    assert_equal 32, with_nonce.id_token_nonce.length
-    assert_match RANDOM_TEXT, with_nonce.id_token_nonce
   end
 
   # The verification row's value is JSON.stringify({...stateData, oauthState}): the keys in generateState's order, the
   # fields that are undefined left out.
   test "the value is written as Better Auth writes it" do
-    value = data(callback_url: "/play", code_verifier: "v", error_url: "/signin", expires_at: 1_700_000_600_000, id_token_nonce: "n",
+    value = data(callback_url: "/play", code_verifier: "v", error_url: "/signin", expires_at: 1_700_000_600_000,
                  oauth_state: "s").to_json
-    assert_equal '{"callbackURL":"/play","codeVerifier":"v","errorURL":"/signin","expiresAt":1700000600000,"idTokenNonce":"n","oauthState":"s"}', value
+    assert_equal '{"callbackURL":"/play","codeVerifier":"v","errorURL":"/signin","expiresAt":1700000600000,"oauthState":"s"}', value
 
     value = data(callback_url: "http://localhost:3000", code_verifier: "v", new_user_url: "/new", request_sign_up: true, expires_at: 1,
                  oauth_state: "s").to_json
@@ -39,7 +34,7 @@ class OAuthStateTest < ActiveSupport::TestCase
 
     # additionalData comes first ({...additionalData, callbackURL, ...}): a key of the state keeps its place with the
     # state's value, and one the state leaves undefined is dropped.
-    extra = Typle::JsObject.entries(JSON.parse('{"foo":1,"callbackURL":"https://evil.example","errorURL":"https://evil.example","bar":{"a":[1]}}'))
+    extra = Typle::JsObject.entries(JSON.parse('{"foo":1,"callbackURL":"https://evil.example","errorURL":"https://evil.example","idTokenNonce":"n","bar":{"a":[1]}}'))
     value = data(callback_url: "/play", code_verifier: "v", expires_at: 1, oauth_state: "s", extra: extra).to_json
     assert_equal '{"foo":1,"callbackURL":"/play","bar":{"a":[1]},"codeVerifier":"v","expiresAt":1,"oauthState":"s"}', value
 
@@ -83,24 +78,14 @@ class OAuthStateTest < ActiveSupport::TestCase
 
     got = Typle::Social.authorization_url(
       endpoint: "https://id.example/authorize?tenant=a%20b&&state=old&x=1", client_id: "c", state: "st",
-      scopes: %w[openid email profile], redirect_uri: "http://localhost:3000/api/auth/callback/sid", login_hint: "a@b", nonce: "n",
+      scopes: %w[openid email profile], redirect_uri: "http://localhost:3000/api/auth/callback/github", login_hint: "a@b",
       code_verifier: "v",
       additional_params: [%w[x 2], %w[state ignored], %w[login_hint replaced], %w[prompt login], ["star", "*~"]],
     )
     assert_equal "https://id.example/authorize?tenant=a%20b&&response_type=code&client_id=c&state=st&scope=openid+email+profile" \
-                 "&redirect_uri=http%3A%2F%2Flocalhost%3A3000%2Fapi%2Fauth%2Fcallback%2Fsid&login_hint=replaced&nonce=n" \
+                 "&redirect_uri=http%3A%2F%2Flocalhost%3A3000%2Fapi%2Fauth%2Fcallback%2Fgithub&login_hint=replaced" \
                  "&code_challenge_method=S256&code_challenge=#{Typle::Social.code_challenge("v")}&x=2&prompt=login&star=*%7E", got
 
     assert_raises(ArgumentError) { Typle::Social.authorization_url(endpoint: "not a url", client_id: "c", state: "s", redirect_uri: "r") }
-  end
-
-  test "the relogin cookies" do
-    assert_equal "typle-sid-relogin=1; Max-Age=2592000; Path=/; HttpOnly; SameSite=Lax", Typle::AuthCookies.relogin_set_cookie(false)
-    assert_equal "typle-sid-relogin=; Max-Age=0; Path=/; HttpOnly; SameSite=Lax", Typle::AuthCookies.relogin_expire(false)
-    assert_equal "typle-sid-relogin=1; Max-Age=2592000; Path=/; HttpOnly; Secure; SameSite=Lax", Typle::AuthCookies.relogin_set_cookie(true)
-    assert_equal "typle-sid-relogin=; Max-Age=0; Path=/; HttpOnly; Secure; SameSite=Lax", Typle::AuthCookies.relogin_expire(true)
-    assert Typle::AuthCookies.relogin?("a=b;  typle-sid-relogin=")
-    assert_not Typle::AuthCookies.relogin?("xtyple-sid-relogin=1; typle-sid-relogin")
-    assert_not Typle::AuthCookies.relogin?(nil)
   end
 end

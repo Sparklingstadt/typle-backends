@@ -2,7 +2,7 @@
 
 > typle-r から分けたリポジトリです。文中の `.env.local`・`db/`・`npm run verify`・`next.config.mjs` は [typle-r](https://github.com/Sparklingstadt/typle-r) のものです。`tests/fixtures` と `src/` は、このリポジトリにある写しを読みます（[README](../README.md) の「typle-r からの写し」）。
 
-typle-r（v2.68.2）の `/api/*` を全部（ログインを含む）答える Rails（Ruby 3.4.13・Rails 8.1・Puma、YJIT オン）の API です。
+typle-r（v2.72.0）の `/api/*` を全部（ログインを含む）答える Rails（Ruby 3.4.13・Rails 8.1・Puma、YJIT オン）の API です。
 始まりは `docs/superpowers/specs/2026-11-21-rails-backend-design.md` の速度比較で、`docs/superpowers/plans/2026-11-28-full-backend-replacement-rails.md`
 で Go（`server/`）と同じところまで広げました。本番のバックエンドではありません。ページは typle-r の `next start` のまま、`/api/*` だけを
 Rails に向けて、typle-r 自身の Playwright の E2E が通ることを確かめています（[e2e/README.md](../e2e/README.md)）。
@@ -14,8 +14,8 @@ Rails に向けて、typle-r 自身の Playwright の E2E が通ることを確�
 | `/api/workspace/records` | POST、DELETE（ほかは `405`） | 練習の記録の追加と削除 |
 | `/api/auth/get-session` | GET | 今のセッション（Cookie のキャッシュ `session_data` を含む） |
 | `/api/auth/sign-out` | POST | ログアウト |
-| `/api/auth/sign-in/social` | POST | GitHub・Sparklingstadt ID のログインを始める |
-| `/api/auth/callback/github`・`/api/auth/callback/sid` | GET | ログインの戻り |
+| `/api/auth/sign-in/social` | POST | GitHub のログインを始める |
+| `/api/auth/callback/github` | GET | ログインの戻り |
 | `/api/auth/sign-in/local`・`/api/auth/sign-in/demo` | POST | 開発用とデモのログイン（設定があるときだけ） |
 | `/api/account/signout-everywhere` | POST（ほかは `405`） | すべての端末からログアウト |
 | `/api/demo/reset` | GET（ほかは `405`） | デモアカウントを見本に戻す（cron 用） |
@@ -32,8 +32,8 @@ Rails に向けて、typle-r 自身の Playwright の E2E が通ることを確�
   - `BETTER_AUTH_SECRET` がない（空白だけも）ときは、ログインが要るリクエストは `503 databaseUnavailable`、`/api/auth/*` は本文なしの `500`。
   - 共有のデモアカウント（`demo:shared`）のセッションは、`DEMO_LOGIN=1` のときだけ通ります。
   - アプリのトークン（`Authorization: Bearer`）は読みません。書き込みにはいつも同じ `Origin` が要ります。
-- 新しい gem は使いません。暗号（Cookie の署名、Cookie のキャッシュ、PKCE、ID トークンの ES256・RS256）は `openssl`、GitHub と
-  Sparklingstadt ID への HTTP は `net/http`（タイムアウトあり、リダイレクトは追わない、本文は 1 MiB まで）です。
+- 新しい gem は使いません。暗号（Cookie の署名、Cookie のキャッシュ、PKCE）は `openssl`、GitHub への
+  HTTP は `net/http`（タイムアウトあり、リダイレクトは追わない、本文は 1 MiB まで）です。
 - レート制限は Better Auth と同じく `NODE_ENV=production` のときだけ、プロセスの中で数えます（Puma のスレッドの間は `Mutex` で守る）。
   プロセスが複数あれば、それぞれで数えます。
 - 保存の計測（`typle_save_metrics`）は書きません。表の形は Next.js（リポジトリの `db/`）のもので、Rails のマイグレーションは
@@ -56,7 +56,7 @@ rails/
   app/lib/typle/                 src/lib と src/server の移植: JS と同じ文字・日付・数・JSON（js.rb・js_date.rb・
                                  json_value.rb）、単語リスト・パック・記録・公式カタログの検査と変換、ログインの Cookie、
                                  保存（workspace_store.rb）、Better Auth の移植（cookie_cache.rb・auth_*.rb・oauth_state.rb・
-                                 social.rb・oidc.rb・id_token.rb・github.rb・sid.rb・rate_limit.rb）、デモの見本（demo_*.rb）
+                                 social.rb・github.rb・rate_limit.rb）、デモの見本（demo_*.rb）
   test/                          Minitest。共通 fixture（../tests/fixtures）をそのまま読む
   Dockerfile                     Cloud Run 用（リポジトリのルートをコンテキストにしてビルドする）。root ではないユーザー
                                  （`typle`、UID 10001）で動き、書けるのは `/app/tmp`・`/app/log`・`/tmp` だけ
@@ -76,7 +76,6 @@ rails/
 | `DEMO_LOGIN` | `1` のときだけ、共有のデモアカウント（`demo:shared`）のセッションを通し、`/api/auth/sign-in/demo` と `/api/demo/reset` を開ける |
 | `COOKIE_CACHE_SECONDS` | Cookie のキャッシュの長さ。1〜300 の整数、それ以外は 300 |
 | `AUTH_GITHUB_ID`・`AUTH_GITHUB_SECRET` | GitHub のログイン（両方あるときだけ） |
-| `AUTH_SID_ISSUER`・`AUTH_SID_ID`・`AUTH_SID_SECRET` | Sparklingstadt ID のログイン（3つともあるときだけ。discovery は最初のログインで読む） |
 | `LOCAL_DEVELOPMENT_LOGIN`・`LOCAL_DEVELOPMENT_LAN_HOST`・`VERCEL` | 手元の開発用ログイン（typle-r と同じ条件） |
 | `CRON_SECRET` | `/api/demo/reset` の `Authorization: Bearer` |
 | `NODE_ENV` | `production` のときだけレート制限が効く。`development`・`test` ではクライアントのアドレスを `127.0.0.1` とみなす |

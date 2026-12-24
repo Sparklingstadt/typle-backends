@@ -11,7 +11,7 @@ import (
 const accountEmailSuffix = "@users.invalid"
 
 // accountID is ACCOUNT_ID of src/server/authUser.ts: the forms of an account ID.
-var accountID = regexp.MustCompile(`^(github:\d+|sid:[a-z0-9]{1,64}|demo:shared)$`)
+var accountID = regexp.MustCompile(`^(github:\d+|demo:shared)$`)
 
 // AccountIDFromEmail is accountIdFromEmail: the account ID an address made by AccountEmail stands for, or "" for any
 // other address. typle-r's user-create hook takes the new user's id from it, and refuses (throws) when there is none.

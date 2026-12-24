@@ -1,0 +1,256 @@
+{
+  "id": "english-eiken-2-idioms-4",
+  "name": "英検2級レベル（熟語4）",
+  "category": "語学",
+  "tags": [
+    "英語"
+  ],
+  "group": "英語：英検2級レベル熟語",
+  "levels": [
+    "熟語4"
+  ],
+  "words": [
+    {
+      "display": "in the meantime",
+      "input": "in the meantime",
+      "annotation": "in the meantime / その間に",
+      "input_type": "word"
+    },
+    {
+      "display": "in the presence of",
+      "input": "in the presence of",
+      "annotation": "in the presence of / 〜の面前で",
+      "input_type": "word"
+    },
+    {
+      "display": "keep away from",
+      "input": "keep away from",
+      "annotation": "keep away from / 〜に近づかない",
+      "input_type": "word"
+    },
+    {
+      "display": "keep track of",
+      "input": "keep track of",
+      "annotation": "keep track of / 〜を把握しておく",
+      "input_type": "word"
+    },
+    {
+      "display": "keep up",
+      "input": "keep up",
+      "annotation": "keep up / 維持する",
+      "input_type": "word"
+    },
+    {
+      "display": "lay off",
+      "input": "lay off",
+      "annotation": "lay off / 解雇する",
+      "input_type": "word"
+    },
+    {
+      "display": "lead to",
+      "input": "lead to",
+      "annotation": "lead to / 〜につながる",
+      "input_type": "word"
+    },
+    {
+      "display": "leave behind",
+      "input": "leave behind",
+      "annotation": "leave behind / 置き去りにする",
+      "input_type": "word"
+    },
+    {
+      "display": "leave out",
+      "input": "leave out",
+      "annotation": "leave out / 省く",
+      "input_type": "word"
+    },
+    {
+      "display": "let down",
+      "input": "let down",
+      "annotation": "let down / がっかりさせる",
+      "input_type": "word"
+    },
+    {
+      "display": "let go of",
+      "input": "let go of",
+      "annotation": "let go of / 〜を手放す",
+      "input_type": "word"
+    },
+    {
+      "display": "look back on",
+      "input": "look back on",
+      "annotation": "look back on / 〜を振り返る",
+      "input_type": "word"
+    },
+    {
+      "display": "look down on",
+      "input": "look down on",
+      "annotation": "look down on / 〜を見下す",
+      "input_type": "word"
+    },
+    {
+      "display": "look on",
+      "input": "look on",
+      "annotation": "look on / 傍観する",
+      "input_type": "word"
+    },
+    {
+      "display": "look out",
+      "input": "look out",
+      "annotation": "look out / 気をつける",
+      "input_type": "word"
+    },
+    {
+      "display": "look over",
+      "input": "look over",
+      "annotation": "look over / 目を通す",
+      "input_type": "word"
+    },
+    {
+      "display": "make an effort",
+      "input": "make an effort",
+      "annotation": "make an effort / 努力する",
+      "input_type": "word"
+    },
+    {
+      "display": "make progress",
+      "input": "make progress",
+      "annotation": "make progress / 進歩する",
+      "input_type": "word"
+    },
+    {
+      "display": "make sense",
+      "input": "make sense",
+      "annotation": "make sense / 意味をなす",
+      "input_type": "word"
+    },
+    {
+      "display": "make up",
+      "input": "make up",
+      "annotation": "make up / 作り上げる、構成する",
+      "input_type": "word"
+    },
+    {
+      "display": "make up for",
+      "input": "make up for",
+      "annotation": "make up for / 埋め合わせる",
+      "input_type": "word"
+    },
+    {
+      "display": "make use of",
+      "input": "make use of",
+      "annotation": "make use of / 〜を利用する",
+      "input_type": "word"
+    },
+    {
+      "display": "no doubt",
+      "input": "no doubt",
+      "annotation": "no doubt / きっと",
+      "input_type": "word"
+    },
+    {
+      "display": "no matter what",
+      "input": "no matter what",
+      "annotation": "no matter what / たとえ何が〜でも",
+      "input_type": "word"
+    },
+    {
+      "display": "not to mention",
+      "input": "not to mention",
+      "annotation": "not to mention / 〜は言うまでもなく",
+      "input_type": "word"
+    },
+    {
+      "display": "on account of",
+      "input": "on account of",
+      "annotation": "on account of / 〜のために",
+      "input_type": "word"
+    },
+    {
+      "display": "on average",
+      "input": "on average",
+      "annotation": "on average / 平均して",
+      "input_type": "word"
+    },
+    {
+      "display": "on behalf of",
+      "input": "on behalf of",
+      "annotation": "on behalf of / 〜を代表して",
+      "input_type": "word"
+    },
+    {
+      "display": "on duty",
+      "input": "on duty",
+      "annotation": "on duty / 勤務中で",
+      "input_type": "word"
+    },
+    {
+      "display": "on the contrary",
+      "input": "on the contrary",
+      "annotation": "on the contrary / それどころか",
+      "input_type": "word"
+    },
+    {
+      "display": "on the spot",
+      "input": "on the spot",
+      "annotation": "on the spot / その場で",
+      "input_type": "word"
+    },
+    {
+      "display": "on the whole",
+      "input": "on the whole",
+      "annotation": "on the whole / 全体として",
+      "input_type": "word"
+    },
+    {
+      "display": "other than",
+      "input": "other than",
+      "annotation": "other than / 〜以外の",
+      "input_type": "word"
+    },
+    {
+      "display": "out of control",
+      "input": "out of control",
+      "annotation": "out of control / 制御できない",
+      "input_type": "word"
+    },
+    {
+      "display": "out of date",
+      "input": "out of date",
+      "annotation": "out of date / 時代遅れの",
+      "input_type": "word"
+    },
+    {
+      "display": "owing to",
+      "input": "owing to",
+      "annotation": "owing to / 〜のために",
+      "input_type": "word"
+    },
+    {
+      "display": "participate in",
+      "input": "participate in",
+      "annotation": "participate in / 〜に参加する",
+      "input_type": "word"
+    },
+    {
+      "display": "pass away",
+      "input": "pass away",
+      "annotation": "pass away / 亡くなる",
+      "input_type": "word"
+    },
+    {
+      "display": "prior to",
+      "input": "prior to",
+      "annotation": "prior to / 〜より前に",
+      "input_type": "word"
+    },
+    {
+      "display": "put aside",
+      "input": "put aside",
+      "annotation": "put aside / 取っておく",
+      "input_type": "word"
+    }
+  ],
+  "records": [],
+  "createdAt": "2026-11-28T00:00:00.000Z"
+}

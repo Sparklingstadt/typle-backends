@@ -1,0 +1,256 @@
+{
+  "id": "japanese-kotowaza-4",
+  "name": "日本語：ことわざ（その4）",
+  "category": "語学",
+  "tags": [
+    "日本語"
+  ],
+  "group": "日本語：ことわざ",
+  "levels": [
+    "その4"
+  ],
+  "words": [
+    {
+      "display": "終わり良ければ全て良し",
+      "input": "おわりよければすべてよし",
+      "annotation": "おわりよければすべてよし / 結末が良ければ全部良い",
+      "input_type": "word"
+    },
+    {
+      "display": "勝って兜の緒を締めよ",
+      "input": "かってかぶとのおをしめよ",
+      "annotation": "かってかぶとのおをしめよ / 成功しても油断するな",
+      "input_type": "word"
+    },
+    {
+      "display": "金は天下の回り物",
+      "input": "かねはてんかのまわりもの",
+      "annotation": "かねはてんかのまわりもの / 金は人の間を巡る",
+      "input_type": "word"
+    },
+    {
+      "display": "亀の甲より年の功",
+      "input": "かめのこうよりとしのこう",
+      "annotation": "かめのこうよりとしのこう / 年長者の経験は貴い",
+      "input_type": "word"
+    },
+    {
+      "display": "聞いて極楽見て地獄",
+      "input": "きいてごくらくみてじごく",
+      "annotation": "きいてごくらくみてじごく / 話と実際が大違い",
+      "input_type": "word"
+    },
+    {
+      "display": "雉も鳴かずば撃たれまい",
+      "input": "きじもなかずばうたれまい",
+      "annotation": "きじもなかずばうたれまい / 余計なことを言うと災いを招く",
+      "input_type": "word"
+    },
+    {
+      "display": "弘法も筆の誤り",
+      "input": "こうぼうもふでのあやまり",
+      "annotation": "こうぼうもふでのあやまり / 名人も失敗する",
+      "input_type": "word"
+    },
+    {
+      "display": "先んずれば人を制す",
+      "input": "さきんずればひとをせいす",
+      "annotation": "さきんずればひとをせいす / 先に行えば有利",
+      "input_type": "word"
+    },
+    {
+      "display": "触らぬ神に祟りなし",
+      "input": "さわらぬかみにたたりなし",
+      "annotation": "さわらぬかみにたたりなし / 関わらなければ災いはない",
+      "input_type": "word"
+    },
+    {
+      "display": "急いては事を仕損じる",
+      "input": "せいてはことをしそんじる",
+      "annotation": "せいてはことをしそんじる / 急ぐと失敗する",
+      "input_type": "word"
+    },
+    {
+      "display": "千里の道も一歩から",
+      "input": "せんりのみちもいっぽから",
+      "annotation": "せんりのみちもいっぽから / 大きな事も小さな一歩から",
+      "input_type": "word"
+    },
+    {
+      "display": "旅は道連れ世は情け",
+      "input": "たびはみちづれよはなさけ",
+      "annotation": "たびはみちづれよはなさけ / 旅には連れ、世には思いやりが大切",
+      "input_type": "word"
+    },
+    {
+      "display": "塵も積もれば山となる",
+      "input": "ちりもつもればやまとなる",
+      "annotation": "ちりもつもればやまとなる / 小さなものも積もれば大きくなる",
+      "input_type": "word"
+    },
+    {
+      "display": "爪の垢を煎じて飲む",
+      "input": "つめのあかをせんじてのむ",
+      "annotation": "つめのあかをせんじてのむ / 優れた人にあやかろうとする",
+      "input_type": "word"
+    },
+    {
+      "display": "所変われば品変わる",
+      "input": "ところかわればしなかわる",
+      "annotation": "ところかわればしなかわる / 土地によって習慣が違う",
+      "input_type": "word"
+    },
+    {
+      "display": "飛んで火に入る夏の虫",
+      "input": "とんでひにいるなつのむし",
+      "annotation": "とんでひにいるなつのむし / 自ら危険に飛び込む",
+      "input_type": "word"
+    },
+    {
+      "display": "泣く子と地頭には勝てぬ",
+      "input": "なくことじとうにはかてぬ",
+      "annotation": "なくことじとうにはかてぬ / 道理の通じない相手には逆らえない",
+      "input_type": "word"
+    },
+    {
+      "display": "情けは人の為ならず",
+      "input": "なさけはひとのためならず",
+      "annotation": "なさけはひとのためならず / 親切は巡って自分に返る",
+      "input_type": "word"
+    },
+    {
+      "display": "憎まれっ子世に憚る",
+      "input": "にくまれっこよにはばかる",
+      "annotation": "にくまれっこよにはばかる / 憎まれる者ほど世で幅をきかせる",
+      "input_type": "word"
+    },
+    {
+      "display": "二度あることは三度ある",
+      "input": "にどあることはさんどある",
+      "annotation": "にどあることはさんどある / 同じことは繰り返し起こる",
+      "input_type": "word"
+    },
+    {
+      "display": "残り物には福がある",
+      "input": "のこりものにはふくがある",
+      "annotation": "のこりものにはふくがある / 最後に残った物に幸運がある",
+      "input_type": "word"
+    },
+    {
+      "display": "早起きは三文の徳",
+      "input": "はやおきはさんもんのとく",
+      "annotation": "はやおきはさんもんのとく / 早起きは得になる",
+      "input_type": "word"
+    },
+    {
+      "display": "武士は食わねど高楊枝",
+      "input": "ぶしはくわねどたかようじ",
+      "annotation": "ぶしはくわねどたかようじ / 貧しくても気位を保つ",
+      "input_type": "word"
+    },
+    {
+      "display": "待てば海路の日和あり",
+      "input": "まてばかいろのひよりあり",
+      "annotation": "まてばかいろのひよりあり / 待てば好機が来る",
+      "input_type": "word"
+    },
+    {
+      "display": "水清ければ魚棲まず",
+      "input": "みずきよければうおすまず",
+      "annotation": "みずきよければうおすまず / 清すぎると人が寄りつかない",
+      "input_type": "word"
+    },
+    {
+      "display": "目は口ほどに物を言う",
+      "input": "めはくちほどにものをいう",
+      "annotation": "めはくちほどにものをいう / 目は言葉と同じくらい気持ちを表す",
+      "input_type": "word"
+    },
+    {
+      "display": "良薬は口に苦し",
+      "input": "りょうやくはくちににがし",
+      "annotation": "りょうやくはくちににがし / ためになる忠告は聞きづらい",
+      "input_type": "word"
+    },
+    {
+      "display": "渡る世間に鬼はない",
+      "input": "わたるせけんにおにはない",
+      "annotation": "わたるせけんにおにはない / 世の中には親切な人もいる",
+      "input_type": "word"
+    },
+    {
+      "display": "笑う門には福来る",
+      "input": "わらうかどにはふくきたる",
+      "annotation": "わらうかどにはふくきたる / 明るくしていれば幸せが来る",
+      "input_type": "word"
+    },
+    {
+      "display": "頭隠して尻隠さず",
+      "input": "あたまかくしてしりかくさず",
+      "annotation": "あたまかくしてしりかくさず / 一部を隠して全部隠したつもりでいる",
+      "input_type": "word"
+    },
+    {
+      "display": "一難去ってまた一難",
+      "input": "いちなんさってまたいちなん",
+      "annotation": "いちなんさってまたいちなん / 災難が続く",
+      "input_type": "word"
+    },
+    {
+      "display": "犬も歩けば棒に当たる",
+      "input": "いぬもあるけばぼうにあたる",
+      "annotation": "いぬもあるけばぼうにあたる / 出歩くと思わぬ災難や幸運に出会う",
+      "input_type": "word"
+    },
+    {
+      "display": "魚心あれば水心",
+      "input": "うおごころあればみずごころ",
+      "annotation": "うおごころあればみずごころ / 相手の出方次第でこちらも応じる",
+      "input_type": "word"
+    },
+    {
+      "display": "奢る平家は久しからず",
+      "input": "おごるへいけはひさしからず",
+      "annotation": "おごるへいけはひさしからず / おごる者は長続きしない",
+      "input_type": "word"
+    },
+    {
+      "display": "可愛い子には旅をさせよ",
+      "input": "かわいいこにはたびをさせよ",
+      "annotation": "かわいいこにはたびをさせよ / 子は苦労させて育てよ",
+      "input_type": "word"
+    },
+    {
+      "display": "君子危うきに近寄らず",
+      "input": "くんしあやうきにちかよらず",
+      "annotation": "くんしあやうきにちかよらず / 賢い人は危険を避ける",
+      "input_type": "word"
+    },
+    {
+      "display": "転んでもただでは起きない",
+      "input": "ころんでもただではおきない",
+      "annotation": "ころんでもただではおきない / 失敗しても何かを得る",
+      "input_type": "word"
+    },
+    {
+      "display": "親しき仲にも礼儀あり",
+      "input": "したしきなかにもれいぎあり",
+      "annotation": "したしきなかにもれいぎあり / 親しくても礼儀は必要",
+      "input_type": "word"
+    },
+    {
+      "display": "朱に交われば赤くなる",
+      "input": "しゅにまじわればあかくなる",
+      "annotation": "しゅにまじわればあかくなる / 人は付き合う相手に染まる",
+      "input_type": "word"
+    },
+    {
+      "display": "好きこそ物の上手なれ",
+      "input": "すきこそもののじょうずなれ",
+      "annotation": "すきこそもののじょうずなれ / 好きなことは上達が早い",
+      "input_type": "word"
+    }
+  ],
+  "records": [],
+  "createdAt": "2026-11-28T00:00:00.000Z"
+}

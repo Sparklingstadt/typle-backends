@@ -1,9 +1,8 @@
 require "test_helper"
 require_relative "../auth_helper"
-require_relative "../fake_http"
 
-# POST /api/auth/sign-in/social as server/internal/web/auth_social_test.go checks it: signInSocial for GitHub and
-# Sparklingstadt ID, the state it keeps, originCheckMiddleware, typle-r's before hooks and the body schema.
+# POST /api/auth/sign-in/social as server/internal/web/auth_social_test.go checks it: signInSocial for GitHub,
+# the state it keeps, originCheckMiddleware, typle-r's before hook and the body schema.
 class AuthSocialTest < ActiveSupport::TestCase
   include AuthHelper
 
@@ -27,9 +26,6 @@ class AuthSocialTest < ActiveSupport::TestCase
       nil
     end
   end
-
-  setup { @servers = [] }
-  teardown { @servers.each(&:close) }
 
   def with_github = ENV.update("AUTH_GITHUB_ID" => GITHUB_ID, "AUTH_GITHUB_SECRET" => "github-secret")
 
@@ -82,7 +78,7 @@ class AuthSocialTest < ActiveSupport::TestCase
     assert_equal "https://github.com/login/oauth/authorize", "#{provider.scheme}://#{provider.host}#{provider.path}"
     assert_equal ["code", GITHUB_ID, "#{BASE}/api/auth/callback/github"], query.values_at("response_type", "client_id", "redirect_uri")
     assert_empty query.keys & %w[scope nonce prompt]
-    assert_equal ["/play", "/signin", nil], [data.callback_url, data.error_url, data.id_token_nonce]
+    assert_equal ["/play", "/signin"], [data.callback_url, data.error_url]
     # The value is JSON.stringify's: the keys in generateState's order.
     assert_equal %({"callbackURL":"/play","codeVerifier":"#{data.code_verifier}","errorURL":"/signin","expiresAt":#{data.expires_at},) +
                  %("oauthState":"#{data.oauth_state}"}), value
@@ -106,62 +102,6 @@ class AuthSocialTest < ActiveSupport::TestCase
     assert answer.body.end_with?('","redirect":false}'), answer.body
     assert_nil answer.headers["location"]
     assert_equal 1, store.rows.size
-  end
-
-  # A Sparklingstadt ID whose discovery document can be broken.
-  def sid_server
-    broken = [false]
-    server = FakeHttp.new do |request|
-      if request.path != "/.well-known/openid-configuration" || broken[0]
-        [503, {}, ""]
-      else
-        [200, { "Content-Type" => "application/json" },
-         %({"issuer":"#{server.url}","authorization_endpoint":"#{server.url}/authorize","token_endpoint":"#{server.url}/token",) +
-           %("jwks_uri":"#{server.url}/jwks","id_token_signing_alg_values_supported":["RS256"]})]
-      end
-    end
-    @servers << server
-    ENV.update("AUTH_SID_ISSUER" => server.url, "AUTH_SID_ID" => "sid-client", "AUTH_SID_SECRET" => "sid-secret")
-    [server, broken]
-  end
-
-  test "a Sparklingstadt ID login starts with a nonce, and asks for the password after a sign-out" do
-    server, broken = sid_server
-
-    # A Sparklingstadt ID that cannot be reached is no provider (genericOAuth skips it), and it is asked again next time.
-    broken[0] = true
-    store = FakeVerifications.new
-    answer = social_login(store, '{"provider":"sid","callbackURL":"/play"}')
-    expect_auth_error(answer, 404, NOT_FOUND)
-    assert_empty store.rows
-    assert_empty answer.set_cookies
-    assert_equal ["auth.sign-in.social.discovery"], @reports
-    broken[0] = false
-
-    answer = social_login(store, '{"provider":"sid","callbackURL":"/play","errorCallbackURL":"/signin"}')
-    provider, query, data, = started_login(answer, store)
-    assert_equal "#{server.url}/authorize", "#{provider.scheme}://#{provider.host}:#{provider.port}#{provider.path}"
-    assert_equal ["sid-client", "openid email profile", "#{BASE}/api/auth/callback/sid"], query.values_at("client_id", "scope", "redirect_uri")
-    assert_not query.key?("prompt")
-    assert_equal 32, data.id_token_nonce.length
-    assert_equal data.id_token_nonce, query["nonce"]
-
-    # After a sign-out the relogin cookie is there (any value), and the login asks for the password.
-    store = FakeVerifications.new
-    answer = social_login(store, '{"provider":"sid","callbackURL":"/play"}', cookies: { "typle-sid-relogin" => "1" })
-    _, query, = started_login(answer, store)
-    assert_equal "login", query["prompt"]
-    # An additionalParams the relogin hook spreads: its prompt replaced in its place.
-    store = FakeVerifications.new
-    answer = social_login(store, '{"provider":"sid","additionalParams":{"prompt":"none","ui_locales":"ja"}}', cookies: { "typle-sid-relogin" => "" })
-    url = JSON.parse(answer.body)["url"]
-    assert url.end_with?("&prompt=login&ui_locales=ja"), url
-    # GitHub is not asked for it.
-    with_github
-    store = FakeVerifications.new
-    answer = social_login(store, '{"provider":"github"}', cookies: { "typle-sid-relogin" => "1" })
-    _, query, = started_login(answer, store)
-    assert_not query.key?("prompt")
   end
 
   # originCheckMiddleware: callbackURL (of the body, or else of the query), redirectTo, errorCallbackURL and
@@ -212,8 +152,9 @@ class AuthSocialTest < ActiveSupport::TestCase
   test "an unknown provider is not found" do
     with_github
     expect_auth_error(social_login(FakeVerifications.new, '{"provider":"google"}'), 404, NOT_FOUND)
-    # A provider that is not configured is none.
+    # The Sparklingstadt ID login was removed in typle-r v2.72.0.
     expect_auth_error(social_login(FakeVerifications.new, '{"provider":"sid"}'), 404, NOT_FOUND)
+    # A provider that is not configured is none.
     ENV.delete("AUTH_GITHUB_SECRET")
     expect_auth_error(social_login(FakeVerifications.new, '{"provider":"github"}'), 404, NOT_FOUND)
   end
@@ -255,10 +196,6 @@ class AuthSocialTest < ActiveSupport::TestCase
       assert_equal [400, validation_answer(message)], [answer.status, answer.body], body
       assert_empty store.rows
     end
-    # The relogin hook spreads what additionalParams is before the schema reads it: an array's elements by their index.
-    sid_server
-    answer = social_login(FakeVerifications.new, '{"provider":"sid","additionalParams":[1]}', cookies: { "typle-sid-relogin" => "1" })
-    assert_equal [400, validation_answer("[body.additionalParams.0] Invalid input: expected string, received number")], [answer.status, answer.body]
   end
 
   test "the failures of a login start" do

@@ -89,7 +89,6 @@ class SignOutEverywhereTest {
             listOf(
                 "better-auth.session_token=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax",
                 "better-auth.session_data=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax",
-                "typle-sid-relogin=1; Path=/; HttpOnly; SameSite=Lax; Max-Age=2592000",
             ),
             allSetCookies(response),
         )
@@ -104,7 +103,6 @@ class SignOutEverywhereTest {
             listOf(
                 "__Secure-better-auth.session_token=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax",
                 "__Secure-better-auth.session_data=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax",
-                "typle-sid-relogin=1; Path=/; HttpOnly; SameSite=Lax; Secure; Max-Age=2592000",
             ),
             allSetCookies(response),
         )
@@ -204,7 +202,7 @@ class SignOutEverywhereDatabaseTest {
             assertNull(store.findSession(mine.token))
             assertNull(store.findSession(other.token))
             assertNotNull(store.findSession(theirs.token))
-            assertEquals(3, allSetCookies(response).size)
+            assertEquals(2, allSetCookies(response).size)
         } finally {
             db.withConnection { c ->
                 c.execute("DELETE FROM typle_auth_users WHERE id = ANY(?)", c.createArrayOf("text", arrayOf(owner, bystander)))

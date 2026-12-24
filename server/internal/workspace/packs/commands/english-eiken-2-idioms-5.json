@@ -1,0 +1,256 @@
+{
+  "id": "english-eiken-2-idioms-5",
+  "name": "英検2級レベル（熟語5）",
+  "category": "語学",
+  "tags": [
+    "英語"
+  ],
+  "group": "英語：英検2級レベル熟語",
+  "levels": [
+    "熟語5"
+  ],
+  "words": [
+    {
+      "display": "put forward",
+      "input": "put forward",
+      "annotation": "put forward / 提案する",
+      "input_type": "word"
+    },
+    {
+      "display": "put out",
+      "input": "put out",
+      "annotation": "put out / 消す",
+      "input_type": "word"
+    },
+    {
+      "display": "put up with",
+      "input": "put up with",
+      "annotation": "put up with / 〜を我慢する",
+      "input_type": "word"
+    },
+    {
+      "display": "refer to",
+      "input": "refer to",
+      "annotation": "refer to / 〜に言及する",
+      "input_type": "word"
+    },
+    {
+      "display": "regardless of",
+      "input": "regardless of",
+      "annotation": "regardless of / 〜に関係なく",
+      "input_type": "word"
+    },
+    {
+      "display": "rely on",
+      "input": "rely on",
+      "annotation": "rely on / 〜に頼る",
+      "input_type": "word"
+    },
+    {
+      "display": "result from",
+      "input": "result from",
+      "annotation": "result from / 〜から生じる",
+      "input_type": "word"
+    },
+    {
+      "display": "result in",
+      "input": "result in",
+      "annotation": "result in / 〜という結果になる",
+      "input_type": "word"
+    },
+    {
+      "display": "run into",
+      "input": "run into",
+      "annotation": "run into / 偶然出会う",
+      "input_type": "word"
+    },
+    {
+      "display": "run short of",
+      "input": "run short of",
+      "annotation": "run short of / 〜が不足する",
+      "input_type": "word"
+    },
+    {
+      "display": "see through",
+      "input": "see through",
+      "annotation": "see through / 見抜く",
+      "input_type": "word"
+    },
+    {
+      "display": "set aside",
+      "input": "set aside",
+      "annotation": "set aside / 取っておく",
+      "input_type": "word"
+    },
+    {
+      "display": "set off",
+      "input": "set off",
+      "annotation": "set off / 出発する",
+      "input_type": "word"
+    },
+    {
+      "display": "settle down",
+      "input": "settle down",
+      "annotation": "settle down / 落ち着く",
+      "input_type": "word"
+    },
+    {
+      "display": "show off",
+      "input": "show off",
+      "annotation": "show off / 見せびらかす",
+      "input_type": "word"
+    },
+    {
+      "display": "side by side",
+      "input": "side by side",
+      "annotation": "side by side / 並んで",
+      "input_type": "word"
+    },
+    {
+      "display": "sooner or later",
+      "input": "sooner or later",
+      "annotation": "sooner or later / 遅かれ早かれ",
+      "input_type": "word"
+    },
+    {
+      "display": "stand out",
+      "input": "stand out",
+      "annotation": "stand out / 目立つ",
+      "input_type": "word"
+    },
+    {
+      "display": "stick to",
+      "input": "stick to",
+      "annotation": "stick to / 〜を貫く",
+      "input_type": "word"
+    },
+    {
+      "display": "sum up",
+      "input": "sum up",
+      "annotation": "sum up / 要約する",
+      "input_type": "word"
+    },
+    {
+      "display": "take action",
+      "input": "take action",
+      "annotation": "take action / 行動を起こす",
+      "input_type": "word"
+    },
+    {
+      "display": "take advantage of",
+      "input": "take advantage of",
+      "annotation": "take advantage of / 〜を利用する",
+      "input_type": "word"
+    },
+    {
+      "display": "take after",
+      "input": "take after",
+      "annotation": "take after / 〜に似ている",
+      "input_type": "word"
+    },
+    {
+      "display": "take for granted",
+      "input": "take for granted",
+      "annotation": "take for granted / 当然と思う",
+      "input_type": "word"
+    },
+    {
+      "display": "take into account",
+      "input": "take into account",
+      "annotation": "take into account / 考慮に入れる",
+      "input_type": "word"
+    },
+    {
+      "display": "take over",
+      "input": "take over",
+      "annotation": "take over / 引き継ぐ",
+      "input_type": "word"
+    },
+    {
+      "display": "take turns",
+      "input": "take turns",
+      "annotation": "take turns / 交代でする",
+      "input_type": "word"
+    },
+    {
+      "display": "take up",
+      "input": "take up",
+      "annotation": "take up / 始める、占める",
+      "input_type": "word"
+    },
+    {
+      "display": "tell apart",
+      "input": "tell apart",
+      "annotation": "tell apart / 見分ける",
+      "input_type": "word"
+    },
+    {
+      "display": "think over",
+      "input": "think over",
+      "annotation": "think over / よく考える",
+      "input_type": "word"
+    },
+    {
+      "display": "to some extent",
+      "input": "to some extent",
+      "annotation": "to some extent / ある程度",
+      "input_type": "word"
+    },
+    {
+      "display": "to the point",
+      "input": "to the point",
+      "annotation": "to the point / 的を射た",
+      "input_type": "word"
+    },
+    {
+      "display": "turn into",
+      "input": "turn into",
+      "annotation": "turn into / 〜に変わる",
+      "input_type": "word"
+    },
+    {
+      "display": "turn out",
+      "input": "turn out",
+      "annotation": "turn out / 〜だと判明する",
+      "input_type": "word"
+    },
+    {
+      "display": "under construction",
+      "input": "under construction",
+      "annotation": "under construction / 建設中で",
+      "input_type": "word"
+    },
+    {
+      "display": "up to",
+      "input": "up to",
+      "annotation": "up to / 〜次第で",
+      "input_type": "word"
+    },
+    {
+      "display": "use up",
+      "input": "use up",
+      "annotation": "use up / 使い果たす",
+      "input_type": "word"
+    },
+    {
+      "display": "with regard to",
+      "input": "with regard to",
+      "annotation": "with regard to / 〜に関して",
+      "input_type": "word"
+    },
+    {
+      "display": "without fail",
+      "input": "without fail",
+      "annotation": "without fail / 必ず",
+      "input_type": "word"
+    },
+    {
+      "display": "work out",
+      "input": "work out",
+      "annotation": "work out / 解決する、運動する",
+      "input_type": "word"
+    }
+  ],
+  "records": [],
+  "createdAt": "2026-11-28T00:00:00.000Z"
+}

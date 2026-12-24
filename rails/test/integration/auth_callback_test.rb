@@ -1,15 +1,12 @@
 require "test_helper"
 require_relative "../auth_helper"
 require_relative "../fake_http"
-require_relative "../jwt_helper"
 require_relative "../fake_providers"
 
-# GET /api/auth/callback/github and /api/auth/callback/sid as server/internal/web/auth_callback_test.go checks them,
-# against the test database (the rows they make are the point) and fake providers: a GitHub whose token endpoint and
-# /user answer what the test sets, and a Sparklingstadt ID like tests/e2e/fakeSid.cjs of typle-r (FakeProviders).
+# GET /api/auth/callback/github as server/internal/web/auth_callback_test.go checks it, against the test database (the
+# rows it makes are the point) and a fake GitHub whose token endpoint and /user answer what the test sets (FakeProviders).
 class AuthCallbackTest < ActiveSupport::TestCase
   include AuthHelper
-  include JwtHelper
   include FakeProviders
 
   SIGNIN_PAGE = "#{BASE}/signin".freeze
@@ -22,7 +19,6 @@ class AuthCallbackTest < ActiveSupport::TestCase
     @servers = []
     @users = []
     @states = []
-    Typle::IdToken.clear_remote
   end
 
   teardown do
@@ -30,7 +26,6 @@ class AuthCallbackTest < ActiveSupport::TestCase
     AuthUser.where(id: @users).delete_all if @users
     @states&.each { |state| AuthVerification.delete_identifier(Typle::OAuthState.identifier(state)) }
     Typle::Social.github_endpoints = nil
-    Typle::IdToken.clear_remote
   end
 
   def at_now(&) = travel_to(@now, with_usec: true, &)
@@ -234,107 +229,24 @@ class AuthCallbackTest < ActiveSupport::TestCase
     assert_nil account("github", "abc#{id}")
   end
 
-  # A Sparklingstadt ID login as typle-r's E2E makes it, coming back from the fake with its code and iss.
-  def sid_login(sid, cookies = {})
-    login = start('{"provider":"sid","callbackURL":"/home","errorCallbackURL":"/signin"}')
-    sid.expect(login.query)
-    back("sid", "code=good&state=#{login.state}&iss=#{CGI.escape(sid.url)}", login, cookies)
+  # The Sparklingstadt ID login was removed in typle-r v2.72.0; the links made for it stay in the database, and the
+  # account opens with GitHub as before.
+  test "a GitHub callback of an account linked to a Sparklingstadt ID opens it" do
+    github = fake_github
+    id = random_github_id
+    user_id = user("github:#{id}")
+    AuthUser.create_row(Typle::CookieCache::UserRow.new(id: user_id, name: "Old", email: "#{user_id}@users.invalid", email_verified: true))
+    AuthAccount.create_row(user_id, "github", id, nil)
+    AuthAccount.create_row(user_id, "sid", "t#{id}", nil)
+    github.profile = %({"id":#{id},"login":"ann"})
+    login = start('{"provider":"github","callbackURL":"/home"}')
+    expect_signed_in(back("github", "code=c&state=#{login.state}", login), "/home", user_id)
+    assert_equal user_id, account("sid", "t#{id}").first
   end
 
-  test "a Sparklingstadt ID callback makes sid:<sub>" do
-    sid = fake_sid
-    sub = random_sub
-    user_id = user("sid:#{sub}")
-    sid.identity = { "sub" => sub, "email" => "#{sub}@example.test", "email_verified" => true, "name" => "Ann" }
-
-    payload = expect_signed_in(sid_login(sid), "/home", user_id)
-    assert_equal ["Ann", nil], [payload.user.name, payload.user.image]
-    # The client is in HTTP Basic, not in the body.
-    form = sid.token_requests.first.body
-    verifier = URI.decode_www_form(form).to_h["code_verifier"]
-    assert_equal "grant_type=authorization_code&code=good&code_verifier=#{verifier}&redirect_uri=#{CGI.escape("#{BASE}/api/auth/callback/sid")}", form
-    # The real address is not kept: the user has the one made up from its ID, and no image.
-    assert_equal ["Ann", "#{user_id}@users.invalid", true, nil], user_row(user_id)
-    assert_equal [user_id, 0], account("sid", sub).first(2)
-    assert_equal 1, sessions(user_id)
-
-    # A blank name: sidUser names it after the address, which the user's name then follows.
-    sid.identity["name"] = " "
-    expect_signed_in(sid_login(sid), "/home", user_id)
-    assert_equal sub, user_row(user_id).first
-  end
-
-  test "a Sparklingstadt ID callback of a linked sub opens that user" do
-    sid = fake_sid
-    sub = random_sub
-    linked = user("github:#{random_github_id}")
-    user("sid:#{sub}")
-    # As migration 0043 imports the owner: no name yet.
-    AuthUser.create_row(Typle::CookieCache::UserRow.new(id: linked, name: "", email: "#{linked}@users.invalid", email_verified: true))
-    AuthAccount.create_row(linked, "github", linked.delete_prefix("github:"), nil)
-    AuthAccount.create_row(linked, "sid", sub, nil)
-    sid.identity = { "sub" => sub, "email" => "#{sub}@example.test", "email_verified" => true, "name" => "Ann" }
-
-    expect_signed_in(sid_login(sid), "/home", linked)
-    assert_equal ["Ann", "#{linked}@users.invalid", true], user_row(linked).first(3)
-    assert_equal 0, account("sid", sub)[1]
-    assert_nil user_row("sid:#{sub}"), "sid:<sub> was made"
-  end
-
-  test "a Sparklingstadt ID callback refuses bad ID tokens" do
-    sid = fake_sid
-    sub = random_sub
-    user_id = user("sid:#{sub}")
-    sid.identity = { "sub" => sub, "email" => "#{sub}@example.test", "email_verified" => true, "name" => "Ann" }
-    other = new_ec_key
-
-    {
-      "signed by another key" => [other, nil],
-      "another iss" => [nil, ->(c) { c["iss"] = "https://evil.example" }],
-      "another aud" => [nil, ->(c) { c["aud"] = "other-client" }],
-      "exp passed" => [nil, ->(c) { c["exp"] = Time.now.to_i - 60 }],
-      "another nonce" => [nil, ->(c) { c["nonce"] = "another" }],
-      "no ID token" => [nil, ->(c) { c.clear }],
-      "address not confirmed" => [nil, ->(c) { c["email_verified"] = false }],
-      "sub of another form" => [nil, ->(c) { c["sub"] = "Not-A-Sub" }],
-    }.each do |name, (signer, change)|
-      sid.signer = signer || sid.key
-      sid.change = change
-      # A refused login keeps the relogin cookie.
-      expect_redirect(sid_login(sid, { "typle-sid-relogin" => "1" }), "/signin?error=unable_to_get_user_info", [STATE_EXPIRED])
-      assert_nil user_row(user_id), name
-      assert_nil account("sid", sub), name
-      assert_equal 0, sessions(user_id), name
-    end
-
-    # The iss the ID server sends back must be its issuer (RFC 9207); the code is not even exchanged.
-    sid.signer = sid.key
-    sid.change = nil
-    sid.token_requests.clear
-    login = start('{"provider":"sid","callbackURL":"/home","errorCallbackURL":"/signin"}')
-    sid.expect(login.query)
-    expect_redirect(back("sid", "code=good&state=#{login.state}&iss=https%3A%2F%2Fevil.example", login), "/signin?error=issuer_mismatch",
-                    [STATE_EXPIRED])
-    # A code the ID server refuses: invalid_code.
-    login = start('{"provider":"sid","callbackURL":"/home","errorCallbackURL":"/signin"}')
-    sid.expect(login.query)
-    expect_redirect(back("sid", "code=bad&state=#{login.state}", login), "/signin?error=invalid_code", [STATE_EXPIRED])
-    assert_equal [1, 0], [sid.token_requests.size, sessions(user_id)]
-  end
-
-  test "a Sparklingstadt ID callback removes the relogin cookie" do
-    sid = fake_sid
-    sub = random_sub
-    user_id = user("sid:#{sub}")
-    sid.identity = { "sub" => sub, "email" => "#{sub}@example.test", "email_verified" => true, "name" => "Ann" }
-
-    answer = sid_login(sid, { "typle-sid-relogin" => "1" })
-    expect_signed_in(answer, "/home", user_id)
-    assert_equal "typle-sid-relogin=; Max-Age=0; Path=/; HttpOnly; SameSite=Lax", answer.set_cookies.last
-    # Without the cookie nothing is removed.
-    answer = sid_login(sid)
-    expect_signed_in(answer, "/home", user_id)
-    assert_empty answer.set_cookies("typle-sid-relogin")
+  test "the Sparklingstadt ID callback is not found" do
+    answer = back("sid", "code=c&state=s")
+    assert_equal [404, '{"error":"notFound"}'], [answer.status, answer.body.strip]
   end
 
   # The callback needs Better Auth started and a database; a GET by another method is no callback.

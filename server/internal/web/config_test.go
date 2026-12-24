@@ -33,15 +33,14 @@ func TestLocalLoginAllowed(t *testing.T) {
 }
 
 func TestLoginFromEnvProviders(t *testing.T) {
-	env := map[string]string{"AUTH_URL": "http://localhost:3000", "AUTH_GITHUB_ID": "id", "AUTH_GITHUB_SECRET": "s", "AUTH_SID_ISSUER": "https://sid", "AUTH_SID_ID": "x", "AUTH_SID_SECRET": "y", "CRON_SECRET": "c", "COOKIE_CACHE_SECONDS": "3"}
+	env := map[string]string{"AUTH_URL": "http://localhost:3000", "AUTH_GITHUB_ID": "id", "AUTH_GITHUB_SECRET": "s", "CRON_SECRET": "c", "COOKIE_CACHE_SECONDS": "3"}
 	l := LoginFromEnv(func(k string) string { return env[k] })
-	if l.GitHub == nil || l.GitHub.ID != "id" || l.SID == nil || l.SID.Issuer != "https://sid" || l.CronSecret != "c" || l.CookieCacheSeconds != 3 {
+	if l.GitHub == nil || l.GitHub.ID != "id" || l.CronSecret != "c" || l.CookieCacheSeconds != 3 {
 		t.Fatalf("unexpected %+v", l)
 	}
 	delete(env, "AUTH_GITHUB_SECRET")
-	delete(env, "AUTH_SID_SECRET")
 	l = LoginFromEnv(func(k string) string { return env[k] })
-	if l.GitHub != nil || l.SID != nil {
+	if l.GitHub != nil {
 		t.Fatalf("providers should be off: %+v", l)
 	}
 }

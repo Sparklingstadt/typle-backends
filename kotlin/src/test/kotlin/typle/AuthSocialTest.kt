@@ -1,6 +1,5 @@
 package typle
 
-import typle.auth.SID_RELOGIN_COOKIE
 import typle.auth.codeChallenge
 import typle.lib.JsObject
 import typle.lib.JsonParser
@@ -11,14 +10,12 @@ import java.net.URI
 import java.net.URLDecoder
 import java.time.Duration
 import java.time.Instant
-import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-// server/internal/web/auth_social_test.go: POST /api/auth/sign-in/social, the start of a GitHub or Sparklingstadt ID
-// login.
+// server/internal/web/auth_social_test.go: POST /api/auth/sign-in/social, the start of a GitHub login.
 
 /** A database that keeps the verification rows a login start makes. */
 class VerificationStore : RowStore() {
@@ -37,8 +34,6 @@ private const val STATE_COOKIE = "better-auth.state"
 private const val GITHUB_ID = "github-client"
 private const val NOT_FOUND = """{"message":"Provider not found","code":"PROVIDER_NOT_FOUND"}"""
 private val withGitHub = mapOf("AUTH_GITHUB_ID" to GITHUB_ID, "AUTH_GITHUB_SECRET" to "github-secret")
-
-private fun withSid(server: FakeServer) = mapOf("AUTH_SID_ISSUER" to server.base, "AUTH_SID_ID" to "sid-client", "AUTH_SID_SECRET" to "sid-secret")
 
 private fun AuthHarness.socialLogin(body: String, headers: Map<String, String?> = emptyMap()) = post("sign-in/social", "application/json", body, headers)
 
@@ -87,22 +82,10 @@ private fun startedLogin(response: Response, store: VerificationStore): Started 
     return Started(url, query, data)
 }
 
-/** A Sparklingstadt ID whose discovery document (at the issuer's root) can be broken. */
-private fun sidServer() = FakeServer { path, base ->
-    if (path != "/.well-known/openid-configuration") Triple(503, null, "")
-    else Triple(200, "application/json", """{"issuer":"$base","authorization_endpoint":"$base/authorize","token_endpoint":"$base/token",""" +
-        """"jwks_uri":"$base/jwks","id_token_signing_alg_values_supported":["RS256"]}""")
-}
-
 /** better-call's 400 for a body its schema refuses. */
 private fun validationAnswer(message: String) = JsonWriter.stringify(JsObject().apply { put("message", message); put("code", "VALIDATION_ERROR") })
 
 class AuthSocialTest {
-    private val servers = ArrayList<FakeServer>()
-
-    @AfterTest
-    fun stop() = servers.forEach { it.stop() }
-
     @Test
     fun `TestGithubLoginStarts`() {
         val store = VerificationStore()
@@ -168,61 +151,6 @@ class AuthSocialTest {
         assertTrue(store.rows[0].value.startsWith("""{"1":true,"n":1,"e":100,"s":"é","callbackURL":"""), store.rows[0].value)
     }
 
-    @Test
-    fun `TestSidLoginStartsWithNonceAndAsksForThePasswordAfterASignOut`() {
-        val server = sidServer().also { servers += it }
-
-        // A Sparklingstadt ID that cannot be reached is no provider (genericOAuth skips it), and it is asked again next time.
-        server.broken.set(true)
-        var store = VerificationStore()
-        var response = AuthHarness(store, env = withSid(server)).socialLogin("""{"provider":"sid","callbackURL":"/play"}""")
-        expectAuthError(response, 404, NOT_FOUND)
-        assertTrue(store.rows.isEmpty() && allSetCookies(response).isEmpty(), "rows ${store.rows}, cookies ${allSetCookies(response)}")
-        server.broken.set(false)
-
-        response = AuthHarness(store, env = withSid(server)).socialLogin("""{"provider":"sid","callbackURL":"/play","errorCallbackURL":"/signin"}""")
-        var started = startedLogin(response, store)
-        assertEquals("${server.base}/authorize", started.endpoint)
-        assertEquals("sid-client", started.query["client_id"])
-        assertEquals("openid email profile", started.query["scope"])
-        assertEquals("$testBase/api/auth/callback/sid", started.query["redirect_uri"])
-        assertFalse("prompt" in started.query)
-        val nonce = started.data["idTokenNonce"] as String
-        assertEquals(32, nonce.length)
-        assertEquals(nonce, started.query["nonce"])
-
-        // After a sign-out the relogin cookie is there (any value), and the login asks for the password.
-        store = VerificationStore()
-        response = AuthHarness(store, env = withSid(server)).socialLogin("""{"provider":"sid","callbackURL":"/play"}""", mapOf("Cookie" to "$SID_RELOGIN_COOKIE=1"))
-        started = startedLogin(response, store)
-        assertEquals("login", started.query["prompt"])
-        // GitHub is not asked for it.
-        store = VerificationStore()
-        response = AuthHarness(store, env = withSid(server) + withGitHub).socialLogin("""{"provider":"github"}""", mapOf("Cookie" to "$SID_RELOGIN_COOKIE=1"))
-        assertFalse("prompt" in startedLogin(response, store).query)
-    }
-
-    // The relogin hook spreads additionalParams ({...additionalParams, prompt: "login"}) before the schema reads them: a
-    // prompt of the body is replaced in its place, and what is no record becomes one.
-    @Test
-    fun `the relogin hook spreads additionalParams`() {
-        val server = sidServer().also { servers += it }
-        val relogin = mapOf("Cookie" to "x=1; $SID_RELOGIN_COOKIE=")
-        for ((params, query) in listOf(
-            """{"prompt":"none","ui":"ja"}""" to "&prompt=login&ui=ja",
-            """["a"]""" to "&0=a&prompt=login",
-            "null" to "&prompt=login",
-        )) {
-            val store = VerificationStore()
-            val response = AuthHarness(store, env = withSid(server)).socialLogin("""{"provider":"sid","additionalParams":$params}""", relogin)
-            val url = startedLogin(response, store).url
-            assertTrue(url.endsWith(query), "$params: $url")
-        }
-        // Without the cookie the same array is no record.
-        val response = AuthHarness(VerificationStore(), env = withSid(server)).socialLogin("""{"provider":"sid","additionalParams":["a"]}""")
-        expectAuthError(response, 400, validationAnswer("[body.additionalParams] Invalid input: expected record, received array"))
-    }
-
     // originCheckMiddleware: callbackURL (of the body, or else of the query), redirectTo, errorCallbackURL and
     // newUserCallbackURL must be a safe path of this site or a URL at AUTH_URL's origin.
     @Test
@@ -272,6 +200,7 @@ class AuthSocialTest {
         expectAuthError(AuthHarness(VerificationStore(), env = withGitHub).socialLogin("""{"provider":"google"}"""), 404, NOT_FOUND)
         // A provider that is not configured is none.
         expectAuthError(AuthHarness(VerificationStore()).socialLogin("""{"provider":"github"}"""), 404, NOT_FOUND)
+        // The Sparklingstadt ID login was removed in typle-r v2.72.0.
         expectAuthError(AuthHarness(VerificationStore(), env = withGitHub).socialLogin("""{"provider":"sid"}"""), 404, NOT_FOUND)
     }
 

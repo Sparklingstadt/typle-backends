@@ -17,7 +17,7 @@ module Typle
     DEMO_SESSION = 2 * 24 * 60 * 60
 
     # ACCOUNT_ID of src/server/authUser.ts: the forms of an account ID.
-    ACCOUNT_ID = /\A(?:github:[0-9]+|sid:[a-z0-9]{1,64}|demo:shared)\z/
+    ACCOUNT_ID = /\A(?:github:[0-9]+|demo:shared)\z/
     EMAIL_SUFFIX = "@users.invalid".freeze
 
     module_function

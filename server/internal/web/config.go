@@ -20,9 +20,6 @@ type Login struct {
 	// GitHub is the GitHub login's client, nil unless AUTH_GITHUB_ID and AUTH_GITHUB_SECRET are both set (githubConfigured
 	// of src/lib/githubLogin.ts).
 	GitHub *auth.OAuthClient
-	// SID is the Sparklingstadt ID login's settings, nil unless AUTH_SID_ISSUER, AUTH_SID_ID and AUTH_SID_SECRET are all set
-	// (sidConfigured of src/lib/sidLogin.ts).
-	SID *auth.SIDConfig
 	// CronSecret is CRON_SECRET, with which Vercel Cron calls /api/demo/reset.
 	CronSecret string
 	// CookieCacheSeconds is COOKIE_CACHE_SECONDS read by auth.CookieCacheSeconds.
@@ -43,9 +40,6 @@ func LoginFromEnv(getenv func(string) string) Login {
 	login.LocalLogin = LocalLoginAllowed(getenv, login.BaseURL)
 	if id, secret := getenv("AUTH_GITHUB_ID"), getenv("AUTH_GITHUB_SECRET"); id != "" && secret != "" {
 		login.GitHub = &auth.OAuthClient{ID: id, Secret: secret}
-	}
-	if issuer, id, secret := getenv("AUTH_SID_ISSUER"), getenv("AUTH_SID_ID"), getenv("AUTH_SID_SECRET"); issuer != "" && id != "" && secret != "" {
-		login.SID = &auth.SIDConfig{Issuer: issuer, ID: id, Secret: secret}
 	}
 	login.CronSecret = getenv("CRON_SECRET")
 	login.CookieCacheSeconds = auth.CookieCacheSeconds(getenv("COOKIE_CACHE_SECONDS"))

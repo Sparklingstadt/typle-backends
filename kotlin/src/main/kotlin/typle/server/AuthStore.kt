@@ -14,10 +14,10 @@ import java.util.concurrent.atomic.AtomicReference
 
 // server/internal/store/auth.go: the rows Better Auth's internal adapter (better-auth/dist/db/internal-adapter.mjs) reads
 // and writes for the login, users, sessions and OAuth states (typle_auth_users, typle_auth_sessions, typle_auth_verifications). A user's id is the account ID
-// (github:<n>, sid:<sub>), the owner_id of its data. The account rows (typle_auth_accounts) say which provider account
-// (provider_id, account_id: GitHub's numeric id, or Sparklingstadt ID's sub) belongs to which user; typle-r keeps none of
-// the provider's tokens on them (NO_TOKENS of databaseHooks.account in src/server/betterAuth.ts), so the token columns
-// are always NULL.
+// (github:<n>), the owner_id of its data. The account rows (typle_auth_accounts) say which provider account
+// (provider_id, account_id: GitHub's numeric id; the Sparklingstadt ID rows made before typle-r v2.72.0 are left as they
+// are) belongs to which user; typle-r keeps none of the provider's tokens on them (NO_TOKENS of databaseHooks.account in
+// src/server/betterAuth.ts), so the token columns are always NULL.
 
 /** A session row and its user's, as findSession of the internal adapter gives them. */
 data class SessionAndUser(val session: SessionRow, val user: UserRow)

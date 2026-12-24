@@ -1,0 +1,256 @@
+{
+  "id": "japanese-kanyouku-5",
+  "name": "日本語：慣用句（その5）",
+  "category": "語学",
+  "tags": [
+    "日本語"
+  ],
+  "group": "日本語：慣用句",
+  "levels": [
+    "その5"
+  ],
+  "words": [
+    {
+      "display": "らちが明かない",
+      "input": "らちがあかない",
+      "annotation": "らちがあかない / 物事が進まない",
+      "input_type": "word"
+    },
+    {
+      "display": "我を忘れる",
+      "input": "われをわすれる",
+      "annotation": "われをわすれる / 夢中になる",
+      "input_type": "word"
+    },
+    {
+      "display": "足が棒になる",
+      "input": "あしがぼうになる",
+      "annotation": "あしがぼうになる / 歩き疲れる",
+      "input_type": "word"
+    },
+    {
+      "display": "頭を抱える",
+      "input": "あたまをかかえる",
+      "annotation": "あたまをかかえる / 困り果てる",
+      "input_type": "word"
+    },
+    {
+      "display": "一矢を報いる",
+      "input": "いっしをむくいる",
+      "annotation": "いっしをむくいる / 反撃する",
+      "input_type": "word"
+    },
+    {
+      "display": "顔から火が出る",
+      "input": "かおからひがでる",
+      "annotation": "かおからひがでる / とても恥ずかしい",
+      "input_type": "word"
+    },
+    {
+      "display": "顔に泥を塗る",
+      "input": "かおにどろをぬる",
+      "annotation": "かおにどろをぬる / 恥をかかせる",
+      "input_type": "word"
+    },
+    {
+      "display": "肩の荷が下りる",
+      "input": "かたのにがおりる",
+      "annotation": "かたのにがおりる / 責任から解放される",
+      "input_type": "word"
+    },
+    {
+      "display": "口車に乗る",
+      "input": "くちぐるまにのる",
+      "annotation": "くちぐるまにのる / うまい話にだまされる",
+      "input_type": "word"
+    },
+    {
+      "display": "首が回らない",
+      "input": "くびがまわらない",
+      "annotation": "くびがまわらない / 借金でどうにもならない",
+      "input_type": "word"
+    },
+    {
+      "display": "首を縦に振る",
+      "input": "くびをたてにふる",
+      "annotation": "くびをたてにふる / 承知する",
+      "input_type": "word"
+    },
+    {
+      "display": "首を長くする",
+      "input": "くびをながくする",
+      "annotation": "くびをながくする / 待ち焦がれる",
+      "input_type": "word"
+    },
+    {
+      "display": "首を横に振る",
+      "input": "くびをよこにふる",
+      "annotation": "くびをよこにふる / 断る",
+      "input_type": "word"
+    },
+    {
+      "display": "舌鼓を打つ",
+      "input": "したつづみをうつ",
+      "annotation": "したつづみをうつ / おいしく味わう",
+      "input_type": "word"
+    },
+    {
+      "display": "白羽の矢が立つ",
+      "input": "しらはのやがたつ",
+      "annotation": "しらはのやがたつ / 選ばれる",
+      "input_type": "word"
+    },
+    {
+      "display": "太鼓判を押す",
+      "input": "たいこばんをおす",
+      "annotation": "たいこばんをおす / 確かだと保証する",
+      "input_type": "word"
+    },
+    {
+      "display": "竹を割ったよう",
+      "input": "たけをわったよう",
+      "annotation": "たけをわったよう / さっぱりした性格",
+      "input_type": "word"
+    },
+    {
+      "display": "手に汗を握る",
+      "input": "てにあせをにぎる",
+      "annotation": "てにあせをにぎる / はらはらする",
+      "input_type": "word"
+    },
+    {
+      "display": "手も足も出ない",
+      "input": "てもあしもでない",
+      "annotation": "てもあしもでない / どうにもできない",
+      "input_type": "word"
+    },
+    {
+      "display": "喉から手が出る",
+      "input": "のどからてがでる",
+      "annotation": "のどからてがでる / とても欲しい",
+      "input_type": "word"
+    },
+    {
+      "display": "拍車をかける",
+      "input": "はくしゃをかける",
+      "annotation": "はくしゃをかける / 勢いを強める",
+      "input_type": "word"
+    },
+    {
+      "display": "額を集める",
+      "input": "ひたいをあつめる",
+      "annotation": "ひたいをあつめる / 集まって相談する",
+      "input_type": "word"
+    },
+    {
+      "display": "懐が深い",
+      "input": "ふところがふかい",
+      "annotation": "ふところがふかい / 心が広い",
+      "input_type": "word"
+    },
+    {
+      "display": "耳を傾ける",
+      "input": "みみをかたむける",
+      "annotation": "みみをかたむける / 熱心に聞く",
+      "input_type": "word"
+    },
+    {
+      "display": "胸をなで下ろす",
+      "input": "むねをなでおろす",
+      "annotation": "むねをなでおろす / ほっとする",
+      "input_type": "word"
+    },
+    {
+      "display": "横やりを入れる",
+      "input": "よこやりをいれる",
+      "annotation": "よこやりをいれる / 口を出して邪魔する",
+      "input_type": "word"
+    },
+    {
+      "display": "足が地に着かない",
+      "input": "あしがちにつかない",
+      "annotation": "あしがちにつかない / 落ち着かない",
+      "input_type": "word"
+    },
+    {
+      "display": "頭が上がらない",
+      "input": "あたまがあがらない",
+      "annotation": "あたまがあがらない / 対等にふるまえない",
+      "input_type": "word"
+    },
+    {
+      "display": "腕によりをかける",
+      "input": "うでによりをかける",
+      "annotation": "うでによりをかける / 張り切って腕を振るう",
+      "input_type": "word"
+    },
+    {
+      "display": "顔色をうかがう",
+      "input": "かおいろをうかがう",
+      "annotation": "かおいろをうかがう / 機嫌を探る",
+      "input_type": "word"
+    },
+    {
+      "display": "狐につままれる",
+      "input": "きつねにつままれる",
+      "annotation": "きつねにつままれる / 訳がわからずぼんやりする",
+      "input_type": "word"
+    },
+    {
+      "display": "二の舞を演じる",
+      "input": "にのまいをえんじる",
+      "annotation": "にのまいをえんじる / 同じ失敗をする",
+      "input_type": "word"
+    },
+    {
+      "display": "火に油を注ぐ",
+      "input": "ひにあぶらをそそぐ",
+      "annotation": "ひにあぶらをそそぐ / 勢いをさらに強める",
+      "input_type": "word"
+    },
+    {
+      "display": "へそで茶を沸かす",
+      "input": "へそでちゃをわかす",
+      "annotation": "へそでちゃをわかす / おかしくてたまらない",
+      "input_type": "word"
+    },
+    {
+      "display": "骨身を惜しまない",
+      "input": "ほねみをおしまない",
+      "annotation": "ほねみをおしまない / 苦労をいとわない",
+      "input_type": "word"
+    },
+    {
+      "display": "耳にたこができる",
+      "input": "みみにたこができる",
+      "annotation": "みみにたこができる / 何度も聞いてうんざりする",
+      "input_type": "word"
+    },
+    {
+      "display": "胸がいっぱいになる",
+      "input": "むねがいっぱいになる",
+      "annotation": "むねがいっぱいになる / 感動する",
+      "input_type": "word"
+    },
+    {
+      "display": "目から鱗が落ちる",
+      "input": "めからうろこがおちる",
+      "annotation": "めからうろこがおちる / 急に理解できる",
+      "input_type": "word"
+    },
+    {
+      "display": "目に入れても痛くない",
+      "input": "めにいれてもいたくない",
+      "annotation": "めにいれてもいたくない / とてもかわいい",
+      "input_type": "word"
+    },
+    {
+      "display": "腹の虫が治まらない",
+      "input": "はらのむしがおさまらない",
+      "annotation": "はらのむしがおさまらない / 怒りが収まらない",
+      "input_type": "word"
+    }
+  ],
+  "records": [],
+  "createdAt": "2026-11-28T00:00:00.000Z"
+}

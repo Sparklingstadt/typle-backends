@@ -6,7 +6,6 @@ import typle.auth.CookieCache
 import typle.auth.chunkedCookieNames
 import typle.auth.expireCookie
 import typle.auth.readChunkedCookie
-import typle.auth.reloginSetCookie
 import typle.auth.setCookie
 
 // server/internal/web/auth_getsession.go and auth_signout.go: GET /api/auth/get-session and POST /api/auth/sign-out, as
@@ -68,11 +67,10 @@ internal fun AuthRoutes.getSession(request: Request): Response {
 }
 
 /**
- * POST /api/auth/sign-out (sign-out.mjs and the sign-out hook of sidRelogin in src/server/sidLogin.ts): the body is read
+ * POST /api/auth/sign-out (sign-out.mjs): the body is read
  * and checked (post, then signOutBodySchema), the row of the session_token cookie is deleted (a database that fails is
- * told and the sign-out goes on, as Better Auth logs it), and the login cookies are removed. typle-r's providers have no
- * RP-initiated logout (disableProviderLogout), so the answer is {"success":true}, and the relogin cookie is left so that
- * the next Sparklingstadt ID login asks for the password.
+ * told and the sign-out goes on, as Better Auth logs it), and the login cookies are removed. typle-r's provider has no
+ * RP-initiated logout, so the answer is {"success":true}.
  */
 internal fun AuthRoutes.signOut(request: Request): Response {
     val answer = AuthAnswer()
@@ -91,7 +89,6 @@ internal fun AuthRoutes.signOut(request: Request): Response {
         }
     }
     deleteSessionCookie(answer, header, settings)
-    answer.set(reloginSetCookie(settings.secure))
     return answer.json(200, """{"success":true}""")
 }
 

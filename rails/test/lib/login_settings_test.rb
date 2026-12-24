@@ -27,17 +27,14 @@ class LoginSettingsTest < ActiveSupport::TestCase
     end
   end
 
-  test "the providers are on only with every one of their settings" do
-    env = { "AUTH_URL" => "http://localhost:3000", "AUTH_GITHUB_ID" => "id", "AUTH_GITHUB_SECRET" => "s", "AUTH_SID_ISSUER" => "https://sid",
-            "AUTH_SID_ID" => "x", "AUTH_SID_SECRET" => "y", "CRON_SECRET" => "c", "COOKIE_CACHE_SECONDS" => "3" }
+  test "GitHub is on only with both of its settings" do
+    env = { "AUTH_URL" => "http://localhost:3000", "AUTH_GITHUB_ID" => "id", "AUTH_GITHUB_SECRET" => "s", "CRON_SECRET" => "c", "COOKIE_CACHE_SECONDS" => "3" }
     settings = read(env)
     assert_equal Typle::LoginSettings::OAuthClient.new("id", "s"), settings.github
-    assert_equal Typle::LoginSettings::SidConfig.new("https://sid", "x", "y"), settings.sid
     assert_equal "c", settings.cron_secret
     assert_equal 3, settings.cookie_cache_seconds
-    settings = read(env.except("AUTH_GITHUB_SECRET", "AUTH_SID_SECRET"))
+    settings = read(env.except("AUTH_GITHUB_SECRET"))
     assert_nil settings.github
-    assert_nil settings.sid
     assert_equal 300, read({}).cookie_cache_seconds
     assert_equal "", read({}).cron_secret
   end

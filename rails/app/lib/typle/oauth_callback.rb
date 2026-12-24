@@ -12,9 +12,7 @@ module Typle
     INVALID_CALLBACK_REQUEST = "invalid_callback_request".freeze
     NO_CODE = "no_code".freeze
     PROVIDER_NOT_FOUND = "oauth_provider_not_found".freeze
-    ISSUER_MISMATCH = "issuer_mismatch".freeze
     INVALID_CODE = "invalid_code".freeze
-    NONCE_BINDING_MISSING = "nonce_binding_missing".freeze
     UNABLE_TO_GET_USER_INFO = "unable_to_get_user_info".freeze
     NO_CALLBACK_URL = "no_callback_url".freeze
     ACCOUNT_NOT_LINKED = "account_not_linked".freeze # "account not linked"

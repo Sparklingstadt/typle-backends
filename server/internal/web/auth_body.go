@@ -8,7 +8,6 @@ import (
 	"sort"
 	"strconv"
 	"strings"
-	"unicode/utf16"
 
 	"github.com/sparklingstadt/typle-backends/server/internal/auth"
 )
@@ -380,33 +379,4 @@ func arrayIndex(key string) (uint64, bool) {
 	}
 	n, err := strconv.ParseUint(key, 10, 64)
 	return n, err == nil && n < 1<<32-1
-}
-
-// jsSpread is the members {...value} gives of a JSON value: an object's (jsEntries), an array's elements under their
-// indices, a string's UTF-16 code units under theirs, and nothing of anything else.
-func jsSpread(raw json.RawMessage) []auth.Param {
-	if entries, ok := jsEntries(raw); ok {
-		return entries
-	}
-	var value any
-	decoder := json.NewDecoder(bytes.NewReader(raw))
-	decoder.UseNumber()
-	if decoder.Decode(&value) != nil {
-		return nil
-	}
-	var spread []auth.Param
-	switch value := value.(type) {
-	case []any:
-		var elements []json.RawMessage
-		_ = json.Unmarshal(raw, &elements)
-		for i, element := range elements {
-			spread = append(spread, auth.Param{Name: strconv.Itoa(i), Value: string(element)})
-		}
-	case string:
-		for i, unit := range utf16.Encode([]rune(value)) {
-			encoded, _ := marshalJS(string(utf16.Decode([]uint16{unit})))
-			spread = append(spread, auth.Param{Name: strconv.Itoa(i), Value: encoded})
-		}
-	}
-	return spread
 }

@@ -8,9 +8,9 @@ class OAuthCallbackTest < ActiveSupport::TestCase
   test "the state is read back" do
     data = Typle::OAuthState.parse('{"from":"menu","callbackURL":"/play","codeVerifier":"v","errorURL":"/signin","newUserURL":"/new",' \
                                    '"expiresAt":1764331200000.5,"requestSignUp":true,"idTokenNonce":"n","oauthState":"s"}', "s")
-    assert_equal ["/play", "v", "/signin", "/new", 1_764_331_200_000, true, "n", "s"],
+    assert_equal ["/play", "v", "/signin", "/new", 1_764_331_200_000, true, "s"],
                  [data.callback_url, data.code_verifier, data.error_url, data.new_user_url, data.expires_at, data.request_sign_up,
-                  data.id_token_nonce, data.oauth_state]
+                  data.oauth_state]
     # Without an oauthState the state is not compared.
     assert Typle::OAuthState.parse('{"callbackURL":"/","codeVerifier":"v","expiresAt":1}', "s")
     # Another state: state_security_mismatch, with the data (its errorURL) read.
@@ -73,7 +73,7 @@ class OAuthCallbackTest < ActiveSupport::TestCase
   end
 
   test "the account ID of a made-up address" do
-    { "github:42@users.invalid" => "github:42", "sid:abc1@users.invalid" => "sid:abc1", "demo:shared@users.invalid" => "demo:shared",
+    { "github:42@users.invalid" => "github:42", "sid:abc1@users.invalid" => nil, "demo:shared@users.invalid" => "demo:shared",
       "github:abc42@users.invalid" => nil, "sid:ABC@users.invalid" => nil, "github:42@example.test" => nil,
       "github:42@users.invalid\n" => nil }.each do |email, id|
       id.nil? ? assert_nil(Typle::MadeUpLogins.account_id_from_email(email), email) : assert_equal(id, Typle::MadeUpLogins.account_id_from_email(email), email)
@@ -110,21 +110,5 @@ class OAuthCallbackTest < ActiveSupport::TestCase
     ['{"login":"ann"}', '{"id":null,"login":"ann"}', '{"id":" ","login":"ann"}'].each do |body|
       assert_raises(Typle::Github::NoAccountId, body) { Typle::Github.decode_profile(body) }
     end
-  end
-
-  # sidUser of src/server/sidLogin.ts.
-  test "the Sparklingstadt ID user" do
-    [
-      [{ "sub" => "abc", "email_verified" => true, "name" => " Ann ", "email" => "a@x" }, ["sid:abc", "Ann"]],
-      [{ "sub" => "abc", "email_verified" => true, "name" => " ", "email" => "ann@example.test" }, ["sid:abc", "ann"]],
-      [{ "sub" => "abc", "email_verified" => true, "name" => 5 }, ["sid:abc", ""]],
-      [{ "sub" => "a1", "email_verified" => true }, ["sid:a1", ""]],
-    ].each { |claims, want| assert_equal want, Typle::Sid.user(claims), claims.inspect }
-    [
-      { "sub" => "abc", "email_verified" => false }, { "sub" => "abc", "email_verified" => "true" }, { "sub" => "abc" },
-      { "sub" => "ABC", "email_verified" => true }, { "sub" => "a-b", "email_verified" => true }, { "sub" => "", "email_verified" => true },
-      { "sub" => 5.0, "email_verified" => true }, { "email_verified" => true },
-    ].each { |claims| assert_raises(Typle::Sid::Refused, claims.inspect) { Typle::Sid.user(claims) } }
-    assert_equal "Basic #{Base64.strict_encode64("a+b%3A:s%26")}", Typle::Sid.basic_credentials("a b:", "s&")
   end
 end

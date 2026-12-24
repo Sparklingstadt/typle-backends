@@ -1,0 +1,256 @@
+{
+  "id": "japanese-kanyouku-3",
+  "name": "日本語：慣用句（その3）",
+  "category": "語学",
+  "tags": [
+    "日本語"
+  ],
+  "group": "日本語：慣用句",
+  "levels": [
+    "その3"
+  ],
+  "words": [
+    {
+      "display": "けりをつける",
+      "input": "けりをつける",
+      "annotation": "けりをつける / 決着をつける",
+      "input_type": "word"
+    },
+    {
+      "display": "心を打つ",
+      "input": "こころをうつ",
+      "annotation": "こころをうつ / 感動させる",
+      "input_type": "word"
+    },
+    {
+      "display": "腰が低い",
+      "input": "こしがひくい",
+      "annotation": "こしがひくい / 謙虚である",
+      "input_type": "word"
+    },
+    {
+      "display": "腰を据える",
+      "input": "こしをすえる",
+      "annotation": "こしをすえる / 落ち着いて取り組む",
+      "input_type": "word"
+    },
+    {
+      "display": "腰を抜かす",
+      "input": "こしをぬかす",
+      "annotation": "こしをぬかす / ひどく驚く",
+      "input_type": "word"
+    },
+    {
+      "display": "さじを投げる",
+      "input": "さじをなげる",
+      "annotation": "さじをなげる / あきらめる",
+      "input_type": "word"
+    },
+    {
+      "display": "尻尾を出す",
+      "input": "しっぽをだす",
+      "annotation": "しっぽをだす / 正体を現す",
+      "input_type": "word"
+    },
+    {
+      "display": "筋が通る",
+      "input": "すじがとおる",
+      "annotation": "すじがとおる / 道理に合う",
+      "input_type": "word"
+    },
+    {
+      "display": "背中を押す",
+      "input": "せなかをおす",
+      "annotation": "せなかをおす / 励まして後押しする",
+      "input_type": "word"
+    },
+    {
+      "display": "高をくくる",
+      "input": "たかをくくる",
+      "annotation": "たかをくくる / 甘く見る",
+      "input_type": "word"
+    },
+    {
+      "display": "棚に上げる",
+      "input": "たなにあげる",
+      "annotation": "たなにあげる / 都合の悪いことに触れない",
+      "input_type": "word"
+    },
+    {
+      "display": "宙に浮く",
+      "input": "ちゅうにうく",
+      "annotation": "ちゅうにうく / 物事が決まらない",
+      "input_type": "word"
+    },
+    {
+      "display": "手が足りない",
+      "input": "てがたりない",
+      "annotation": "てがたりない / 人手が不足している",
+      "input_type": "word"
+    },
+    {
+      "display": "手に負えない",
+      "input": "てにおえない",
+      "annotation": "てにおえない / どうにもならない",
+      "input_type": "word"
+    },
+    {
+      "display": "手を広げる",
+      "input": "てをひろげる",
+      "annotation": "てをひろげる / 仕事の範囲を広げる",
+      "input_type": "word"
+    },
+    {
+      "display": "涙を呑む",
+      "input": "なみだをのむ",
+      "annotation": "なみだをのむ / 悔しさをこらえる",
+      "input_type": "word"
+    },
+    {
+      "display": "猫の額",
+      "input": "ねこのひたい",
+      "annotation": "ねこのひたい / とても狭い",
+      "input_type": "word"
+    },
+    {
+      "display": "猫をかぶる",
+      "input": "ねこをかぶる",
+      "annotation": "ねこをかぶる / 本性を隠しておとなしくする",
+      "input_type": "word"
+    },
+    {
+      "display": "根掘り葉掘り",
+      "input": "ねほりはほり",
+      "annotation": "ねほりはほり / 何から何まで",
+      "input_type": "word"
+    },
+    {
+      "display": "歯が立たない",
+      "input": "はがたたない",
+      "annotation": "はがたたない / かなわない",
+      "input_type": "word"
+    },
+    {
+      "display": "鼻が高い",
+      "input": "はながたかい",
+      "annotation": "はながたかい / 得意である",
+      "input_type": "word"
+    },
+    {
+      "display": "鼻にかける",
+      "input": "はなにかける",
+      "annotation": "はなにかける / 自慢する",
+      "input_type": "word"
+    },
+    {
+      "display": "鼻を明かす",
+      "input": "はなをあかす",
+      "annotation": "はなをあかす / 出し抜く",
+      "input_type": "word"
+    },
+    {
+      "display": "羽を伸ばす",
+      "input": "はねをのばす",
+      "annotation": "はねをのばす / のびのびする",
+      "input_type": "word"
+    },
+    {
+      "display": "羽目を外す",
+      "input": "はめをはずす",
+      "annotation": "はめをはずす / 度を越して騒ぐ",
+      "input_type": "word"
+    },
+    {
+      "display": "腹を決める",
+      "input": "はらをきめる",
+      "annotation": "はらをきめる / 決心する",
+      "input_type": "word"
+    },
+    {
+      "display": "腹をくくる",
+      "input": "はらをくくる",
+      "annotation": "はらをくくる / 覚悟を決める",
+      "input_type": "word"
+    },
+    {
+      "display": "へそを曲げる",
+      "input": "へそをまげる",
+      "annotation": "へそをまげる / すねる",
+      "input_type": "word"
+    },
+    {
+      "display": "骨が折れる",
+      "input": "ほねがおれる",
+      "annotation": "ほねがおれる / 苦労する",
+      "input_type": "word"
+    },
+    {
+      "display": "水に流す",
+      "input": "みずにながす",
+      "annotation": "みずにながす / 過去をなかったことにする",
+      "input_type": "word"
+    },
+    {
+      "display": "耳が痛い",
+      "input": "みみがいたい",
+      "annotation": "みみがいたい / 指摘がこたえる",
+      "input_type": "word"
+    },
+    {
+      "display": "耳が早い",
+      "input": "みみがはやい",
+      "annotation": "みみがはやい / 情報を知るのが早い",
+      "input_type": "word"
+    },
+    {
+      "display": "耳に挟む",
+      "input": "みみにはさむ",
+      "annotation": "みみにはさむ / ちらりと聞く",
+      "input_type": "word"
+    },
+    {
+      "display": "耳を澄ます",
+      "input": "みみをすます",
+      "annotation": "みみをすます / 注意して聞く",
+      "input_type": "word"
+    },
+    {
+      "display": "身を粉にする",
+      "input": "みをこにする",
+      "annotation": "みをこにする / 懸命に働く",
+      "input_type": "word"
+    },
+    {
+      "display": "虫の知らせ",
+      "input": "むしのしらせ",
+      "annotation": "むしのしらせ / 何となく予感がする",
+      "input_type": "word"
+    },
+    {
+      "display": "胸が躍る",
+      "input": "むねがおどる",
+      "annotation": "むねがおどる / わくわくする",
+      "input_type": "word"
+    },
+    {
+      "display": "胸に刻む",
+      "input": "むねにきざむ",
+      "annotation": "むねにきざむ / しっかり覚えておく",
+      "input_type": "word"
+    },
+    {
+      "display": "胸を借りる",
+      "input": "むねをかりる",
+      "annotation": "むねをかりる / 強い相手に稽古をつけてもらう",
+      "input_type": "word"
+    },
+    {
+      "display": "目鼻がつく",
+      "input": "めはながつく",
+      "annotation": "めはながつく / 見通しが立つ",
+      "input_type": "word"
+    }
+  ],
+  "records": [],
+  "createdAt": "2026-11-28T00:00:00.000Z"
+}

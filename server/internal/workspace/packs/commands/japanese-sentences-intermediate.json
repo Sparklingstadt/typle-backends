@@ -1,0 +1,256 @@
+{
+  "id": "japanese-sentences-intermediate",
+  "name": "日本語：日常の短い文（中級）",
+  "category": "語学",
+  "tags": [
+    "日本語"
+  ],
+  "group": "日本語：日常の短い文",
+  "levels": [
+    "中級"
+  ],
+  "words": [
+    {
+      "display": "楽しかったです。",
+      "input": "たのしかったです。",
+      "annotation": "たのしかったです。 / 感想を伝える",
+      "input_type": "word"
+    },
+    {
+      "display": "どういたしまして。",
+      "input": "どういたしまして。",
+      "annotation": "どういたしまして。 / お礼への返事",
+      "input_type": "word"
+    },
+    {
+      "display": "また会いましょう。",
+      "input": "またあいましょう。",
+      "annotation": "またあいましょう。 / 別れのあいさつ",
+      "input_type": "word"
+    },
+    {
+      "display": "もうすぐ着きます。",
+      "input": "もうすぐつきます。",
+      "annotation": "もうすぐつきます。 / 到着を知らせる",
+      "input_type": "word"
+    },
+    {
+      "display": "頭が痛いです。",
+      "input": "あたまがいたいです。",
+      "annotation": "あたまがいたいです。 / 体調を伝える",
+      "input_type": "word"
+    },
+    {
+      "display": "犬を飼っています。",
+      "input": "いぬをかっています。",
+      "annotation": "いぬをかっています。 / 自己紹介",
+      "input_type": "word"
+    },
+    {
+      "display": "遅れてすみません。",
+      "input": "おくれてすみません。",
+      "annotation": "おくれてすみません。 / 遅れを謝る",
+      "input_type": "word"
+    },
+    {
+      "display": "お腹がすきました。",
+      "input": "おなかがすきました。",
+      "annotation": "おなかがすきました。 / 空腹を伝える",
+      "input_type": "word"
+    },
+    {
+      "display": "家族は四人です。",
+      "input": "かぞくはよにんです。",
+      "annotation": "かぞくはよにんです。 / 自己紹介",
+      "input_type": "word"
+    },
+    {
+      "display": "具合が悪いです。",
+      "input": "ぐあいがわるいです。",
+      "annotation": "ぐあいがわるいです。 / 体調を伝える",
+      "input_type": "word"
+    },
+    {
+      "display": "薬を飲みました。",
+      "input": "くすりをのみました。",
+      "annotation": "くすりをのみました。 / 体調の話",
+      "input_type": "word"
+    },
+    {
+      "display": "ごちそうさまでした。",
+      "input": "ごちそうさまでした。",
+      "annotation": "ごちそうさまでした。 / 食事の後に",
+      "input_type": "word"
+    },
+    {
+      "display": "これはいくらですか？",
+      "input": "これはいくらですか？",
+      "annotation": "これはいくらですか？ / 買い物で値段をたずねる",
+      "input_type": "word"
+    },
+    {
+      "display": "趣味は何ですか？",
+      "input": "しゅみはなんですか？",
+      "annotation": "しゅみはなんですか？ / 趣味をたずねる",
+      "input_type": "word"
+    },
+    {
+      "display": "少し寒いですね。",
+      "input": "すこしさむいですね。",
+      "annotation": "すこしさむいですね。 / 天気の話",
+      "input_type": "word"
+    },
+    {
+      "display": "少し疲れました。",
+      "input": "すこしつかれました。",
+      "annotation": "すこしつかれました。 / 様子を伝える",
+      "input_type": "word"
+    },
+    {
+      "display": "手伝いましょうか？",
+      "input": "てつだいましょうか？",
+      "annotation": "てつだいましょうか？ / 手助けを申し出る",
+      "input_type": "word"
+    },
+    {
+      "display": "トイレはどこですか？",
+      "input": "といれはどこですか？",
+      "annotation": "といれはどこですか？ / 場所をたずねる",
+      "input_type": "word"
+    },
+    {
+      "display": "とてもおいしいです。",
+      "input": "とてもおいしいです。",
+      "annotation": "とてもおいしいです。 / 食事の感想",
+      "input_type": "word"
+    },
+    {
+      "display": "喉が渇きました。",
+      "input": "のどがかわきました。",
+      "annotation": "のどがかわきました。 / のどの渇きを伝える",
+      "input_type": "word"
+    },
+    {
+      "display": "袋はいりません。",
+      "input": "ふくろはいりません。",
+      "annotation": "ふくろはいりません。 / 買い物で断る",
+      "input_type": "word"
+    },
+    {
+      "display": "道に迷いました。",
+      "input": "みちにまよいました。",
+      "annotation": "みちにまよいました。 / 困っていると伝える",
+      "input_type": "word"
+    },
+    {
+      "display": "よく眠れましたか？",
+      "input": "よくねむれましたか？",
+      "annotation": "よくねむれましたか？ / 様子をたずねる",
+      "input_type": "word"
+    },
+    {
+      "display": "予約をしています。",
+      "input": "よやくをしています。",
+      "annotation": "よやくをしています。 / 店やホテルで伝える",
+      "input_type": "word"
+    },
+    {
+      "display": "あとで連絡します。",
+      "input": "あとでれんらくします。",
+      "annotation": "あとでれんらくします。 / 連絡を約束する",
+      "input_type": "word"
+    },
+    {
+      "display": "ありがとうございます。",
+      "input": "ありがとうございます。",
+      "annotation": "ありがとうございます。 / お礼",
+      "input_type": "word"
+    },
+    {
+      "display": "おすすめは何ですか？",
+      "input": "おすすめはなんですか？",
+      "annotation": "おすすめはなんですか？ / 店でたずねる",
+      "input_type": "word"
+    },
+    {
+      "display": "お名前は何ですか？",
+      "input": "おなまえはなんですか？",
+      "annotation": "おなまえはなんですか？ / 名前をたずねる",
+      "input_type": "word"
+    },
+    {
+      "display": "おめでとうございます。",
+      "input": "おめでとうございます。",
+      "annotation": "おめでとうございます。 / 祝う",
+      "input_type": "word"
+    },
+    {
+      "display": "カードで払えますか？",
+      "input": "かーどではらえますか？",
+      "annotation": "かーどではらえますか？ / 支払い方をたずねる",
+      "input_type": "word"
+    },
+    {
+      "display": "確認しておきます。",
+      "input": "かくにんしておきます。",
+      "annotation": "かくにんしておきます。 / 仕事の返事",
+      "input_type": "word"
+    },
+    {
+      "display": "気にしないでください。",
+      "input": "きにしないでください。",
+      "annotation": "きにしないでください。 / 相手を気づかう",
+      "input_type": "word"
+    },
+    {
+      "display": "財布をなくしました。",
+      "input": "さいふをなくしました。",
+      "annotation": "さいふをなくしました。 / 困りごと",
+      "input_type": "word"
+    },
+    {
+      "display": "静かにしてください。",
+      "input": "しずかにしてください。",
+      "annotation": "しずかにしてください。 / 頼みごと",
+      "input_type": "word"
+    },
+    {
+      "display": "メールを送りました。",
+      "input": "めーるをおくりました。",
+      "annotation": "めーるをおくりました。 / 連絡の報告",
+      "input_type": "word"
+    },
+    {
+      "display": "忘れ物をしました。",
+      "input": "わすれものをしました。",
+      "annotation": "わすれものをしました。 / 困りごと",
+      "input_type": "word"
+    },
+    {
+      "display": "お先に失礼します。",
+      "input": "おさきにしつれいします。",
+      "annotation": "おさきにしつれいします。 / 先に帰るとき",
+      "input_type": "word"
+    },
+    {
+      "display": "お大事にしてください。",
+      "input": "おだいじにしてください。",
+      "annotation": "おだいじにしてください。 / 病気の人に",
+      "input_type": "word"
+    },
+    {
+      "display": "今日は忙しいです。",
+      "input": "きょうはいそがしいです。",
+      "annotation": "きょうはいそがしいです。 / 様子を伝える",
+      "input_type": "word"
+    },
+    {
+      "display": "出身はどこですか？",
+      "input": "しゅっしんはどこですか？",
+      "annotation": "しゅっしんはどこですか？ / 出身をたずねる",
+      "input_type": "word"
+    }
+  ],
+  "records": [],
+  "createdAt": "2026-11-28T00:00:00.000Z"
+}

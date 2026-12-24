@@ -1,0 +1,256 @@
+{
+  "id": "english-eiken-2-idioms-3",
+  "name": "英検2級レベル（熟語3）",
+  "category": "語学",
+  "tags": [
+    "英語"
+  ],
+  "group": "英語：英検2級レベル熟語",
+  "levels": [
+    "熟語3"
+  ],
+  "words": [
+    {
+      "display": "die out",
+      "input": "die out",
+      "annotation": "die out / 絶滅する",
+      "input_type": "word"
+    },
+    {
+      "display": "do away with",
+      "input": "do away with",
+      "annotation": "do away with / 〜を廃止する",
+      "input_type": "word"
+    },
+    {
+      "display": "drop out",
+      "input": "drop out",
+      "annotation": "drop out / 脱落する、中退する",
+      "input_type": "word"
+    },
+    {
+      "display": "due to",
+      "input": "due to",
+      "annotation": "due to / 〜が原因で",
+      "input_type": "word"
+    },
+    {
+      "display": "fall apart",
+      "input": "fall apart",
+      "annotation": "fall apart / ばらばらになる",
+      "input_type": "word"
+    },
+    {
+      "display": "fall behind",
+      "input": "fall behind",
+      "annotation": "fall behind / 遅れをとる",
+      "input_type": "word"
+    },
+    {
+      "display": "feel free to",
+      "input": "feel free to",
+      "annotation": "feel free to / 自由に〜する",
+      "input_type": "word"
+    },
+    {
+      "display": "figure out",
+      "input": "figure out",
+      "annotation": "figure out / 理解する",
+      "input_type": "word"
+    },
+    {
+      "display": "for good",
+      "input": "for good",
+      "annotation": "for good / 永久に",
+      "input_type": "word"
+    },
+    {
+      "display": "for instance",
+      "input": "for instance",
+      "annotation": "for instance / たとえば",
+      "input_type": "word"
+    },
+    {
+      "display": "for sure",
+      "input": "for sure",
+      "annotation": "for sure / 確かに",
+      "input_type": "word"
+    },
+    {
+      "display": "for the sake of",
+      "input": "for the sake of",
+      "annotation": "for the sake of / 〜のために",
+      "input_type": "word"
+    },
+    {
+      "display": "for the time being",
+      "input": "for the time being",
+      "annotation": "for the time being / 当分の間",
+      "input_type": "word"
+    },
+    {
+      "display": "get across",
+      "input": "get across",
+      "annotation": "get across / 理解させる",
+      "input_type": "word"
+    },
+    {
+      "display": "get around",
+      "input": "get around",
+      "annotation": "get around / 動き回る、避ける",
+      "input_type": "word"
+    },
+    {
+      "display": "get in the way",
+      "input": "get in the way",
+      "annotation": "get in the way / 邪魔になる",
+      "input_type": "word"
+    },
+    {
+      "display": "get in touch with",
+      "input": "get in touch with",
+      "annotation": "get in touch with / 〜と連絡を取る",
+      "input_type": "word"
+    },
+    {
+      "display": "give away",
+      "input": "give away",
+      "annotation": "give away / 無料で配る",
+      "input_type": "word"
+    },
+    {
+      "display": "give in",
+      "input": "give in",
+      "annotation": "give in / 屈する",
+      "input_type": "word"
+    },
+    {
+      "display": "give off",
+      "input": "give off",
+      "annotation": "give off / 発する",
+      "input_type": "word"
+    },
+    {
+      "display": "go over",
+      "input": "go over",
+      "annotation": "go over / 見直す",
+      "input_type": "word"
+    },
+    {
+      "display": "hand out",
+      "input": "hand out",
+      "annotation": "hand out / 配る",
+      "input_type": "word"
+    },
+    {
+      "display": "have nothing to do with",
+      "input": "have nothing to do with",
+      "annotation": "have nothing to do with / 〜と関係がない",
+      "input_type": "word"
+    },
+    {
+      "display": "hold back",
+      "input": "hold back",
+      "annotation": "hold back / 抑える",
+      "input_type": "word"
+    },
+    {
+      "display": "in a hurry",
+      "input": "in a hurry",
+      "annotation": "in a hurry / 急いで",
+      "input_type": "word"
+    },
+    {
+      "display": "in accordance with",
+      "input": "in accordance with",
+      "annotation": "in accordance with / 〜に従って",
+      "input_type": "word"
+    },
+    {
+      "display": "in charge of",
+      "input": "in charge of",
+      "annotation": "in charge of / 〜を担当して",
+      "input_type": "word"
+    },
+    {
+      "display": "in common",
+      "input": "in common",
+      "annotation": "in common / 共通して",
+      "input_type": "word"
+    },
+    {
+      "display": "in contrast",
+      "input": "in contrast",
+      "annotation": "in contrast / 対照的に",
+      "input_type": "word"
+    },
+    {
+      "display": "in detail",
+      "input": "in detail",
+      "annotation": "in detail / 詳しく",
+      "input_type": "word"
+    },
+    {
+      "display": "in favor of",
+      "input": "in favor of",
+      "annotation": "in favor of / 〜に賛成して",
+      "input_type": "word"
+    },
+    {
+      "display": "in general",
+      "input": "in general",
+      "annotation": "in general / 一般に",
+      "input_type": "word"
+    },
+    {
+      "display": "in person",
+      "input": "in person",
+      "annotation": "in person / 直接",
+      "input_type": "word"
+    },
+    {
+      "display": "in place of",
+      "input": "in place of",
+      "annotation": "in place of / 〜の代わりに",
+      "input_type": "word"
+    },
+    {
+      "display": "in practice",
+      "input": "in practice",
+      "annotation": "in practice / 実際には",
+      "input_type": "word"
+    },
+    {
+      "display": "in return",
+      "input": "in return",
+      "annotation": "in return / お返しに",
+      "input_type": "word"
+    },
+    {
+      "display": "in short",
+      "input": "in short",
+      "annotation": "in short / 要するに",
+      "input_type": "word"
+    },
+    {
+      "display": "in spite of",
+      "input": "in spite of",
+      "annotation": "in spite of / 〜にもかかわらず",
+      "input_type": "word"
+    },
+    {
+      "display": "in terms of",
+      "input": "in terms of",
+      "annotation": "in terms of / 〜の観点から",
+      "input_type": "word"
+    },
+    {
+      "display": "in the long run",
+      "input": "in the long run",
+      "annotation": "in the long run / 長い目で見れば",
+      "input_type": "word"
+    }
+  ],
+  "records": [],
+  "createdAt": "2026-11-28T00:00:00.000Z"
+}

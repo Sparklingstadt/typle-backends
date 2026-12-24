@@ -27,7 +27,7 @@ val LOCAL_SESSION: Duration = Duration.ofDays(30)
 val DEMO_SESSION: Duration = Duration.ofDays(2)
 
 /** ACCOUNT_ID of src/server/authUser.ts: the forms of an account ID. */
-private val ACCOUNT_ID = Regex("^(github:\\d+|sid:[a-z0-9]{1,64}|demo:shared)$")
+private val ACCOUNT_ID = Regex("^(github:\\d+|demo:shared)$")
 
 /**
  * accountIdFromEmail of src/server/authUser.ts: the account ID an address made by accountEmail stands for, or null for

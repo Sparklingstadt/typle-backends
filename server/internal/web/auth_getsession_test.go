@@ -340,3 +340,15 @@ func TestGetSessionOfARealRow(t *testing.T) {
 		t.Fatalf("after sign-out = %s", gone.Body)
 	}
 }
+
+// The Sparklingstadt ID login was removed in typle-r v2.72.0; a session made with it before is read until it ends.
+func TestGetSessionOfASidAccountStillAnswers(t *testing.T) {
+	rows := rowsOf("token", time.Hour)
+	row := rows.sessions["token"]
+	row.session.UserID, row.user.ID, row.user.Email = "sid:abc123", "sid:abc123", "sid:abc123@users.invalid"
+	rows.sessions["token"] = row
+	response := authHarness(t, rows).authRequest(http.MethodGet, "get-session", signedToken("token"))
+	if response.Code != http.StatusOK || !strings.Contains(response.Body.String(), `"id":"sid:abc123"`) {
+		t.Fatalf("response = %d %q", response.Code, response.Body)
+	}
+}

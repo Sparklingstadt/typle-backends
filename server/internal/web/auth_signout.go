@@ -5,7 +5,6 @@ import (
 	"net/url"
 	"strings"
 
-	"github.com/sparklingstadt/typle-backends/server/internal/auth"
 	"github.com/sparklingstadt/typle-backends/server/internal/session"
 )
 
@@ -68,11 +67,10 @@ func (s *server) checkOrigin(w http.ResponseWriter, r *http.Request, force bool)
 	return true
 }
 
-// signOut is POST /api/auth/sign-out (better-auth/dist/api/routes/sign-out.mjs and the sign-out hook of sidRelogin in
-// src/server/sidLogin.ts): the body is read and checked (authPost, signOutBodySchema), the origin is checked, the row of the session_token cookie is deleted (a database that fails
-// is recorded and the sign-out goes on), and the login cookies are removed. typle-r's providers have no RP-initiated
-// logout (disableProviderLogout), so the answer is {"success":true}, and the relogin cookie is left so that the next
-// Sparklingstadt ID login asks for the password.
+// signOut is POST /api/auth/sign-out (better-auth/dist/api/routes/sign-out.mjs): the body is read and checked
+// (authPost, signOutBodySchema), the origin is checked, the row of the session_token cookie is deleted (a database that
+// fails is recorded and the sign-out goes on), and the login cookies are removed. GitHub has no RP-initiated logout, so
+// the answer is {"success":true}.
 func (s *server) signOut(w http.ResponseWriter, r *http.Request) {
 	if !s.authReady(w, r) {
 		return
@@ -96,6 +94,5 @@ func (s *server) signOut(w http.ResponseWriter, r *http.Request) {
 		answer.set(session.Expire(dataCookie))
 	}
 	answer.set(session.Expire(dontCookie))
-	answer.set(auth.ReloginSetCookie(s.secure()))
 	answer.write(w, http.StatusOK, `{"success":true}`)
 }

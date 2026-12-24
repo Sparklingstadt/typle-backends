@@ -1,0 +1,256 @@
+{
+  "id": "english-eiken-pre2-idioms-4",
+  "name": "英検準2級レベル（熟語4）",
+  "category": "語学",
+  "tags": [
+    "英語"
+  ],
+  "group": "英語：英検準2級レベル熟語",
+  "levels": [
+    "熟語4"
+  ],
+  "words": [
+    {
+      "display": "instead of",
+      "input": "instead of",
+      "annotation": "instead of / 〜の代わりに",
+      "input_type": "word"
+    },
+    {
+      "display": "just in case",
+      "input": "just in case",
+      "annotation": "just in case / 念のため",
+      "input_type": "word"
+    },
+    {
+      "display": "keep in touch",
+      "input": "keep in touch",
+      "annotation": "keep in touch / 連絡を保つ",
+      "input_type": "word"
+    },
+    {
+      "display": "keep on",
+      "input": "keep on",
+      "annotation": "keep on / 〜し続ける",
+      "input_type": "word"
+    },
+    {
+      "display": "keep up with",
+      "input": "keep up with",
+      "annotation": "keep up with / 〜についていく",
+      "input_type": "word"
+    },
+    {
+      "display": "laugh at",
+      "input": "laugh at",
+      "annotation": "laugh at / 〜を笑う",
+      "input_type": "word"
+    },
+    {
+      "display": "leave for",
+      "input": "leave for",
+      "annotation": "leave for / 〜へ向けて出発する",
+      "input_type": "word"
+    },
+    {
+      "display": "look after",
+      "input": "look after",
+      "annotation": "look after / 〜の世話をする",
+      "input_type": "word"
+    },
+    {
+      "display": "look for",
+      "input": "look for",
+      "annotation": "look for / 〜を探す",
+      "input_type": "word"
+    },
+    {
+      "display": "look forward to",
+      "input": "look forward to",
+      "annotation": "look forward to / 〜を楽しみに待つ",
+      "input_type": "word"
+    },
+    {
+      "display": "look into",
+      "input": "look into",
+      "annotation": "look into / 調べる",
+      "input_type": "word"
+    },
+    {
+      "display": "look up",
+      "input": "look up",
+      "annotation": "look up / 調べる",
+      "input_type": "word"
+    },
+    {
+      "display": "look up to",
+      "input": "look up to",
+      "annotation": "look up to / 〜を尊敬する",
+      "input_type": "word"
+    },
+    {
+      "display": "make a mistake",
+      "input": "make a mistake",
+      "annotation": "make a mistake / 間違える",
+      "input_type": "word"
+    },
+    {
+      "display": "make friends with",
+      "input": "make friends with",
+      "annotation": "make friends with / 〜と友達になる",
+      "input_type": "word"
+    },
+    {
+      "display": "make money",
+      "input": "make money",
+      "annotation": "make money / お金を稼ぐ",
+      "input_type": "word"
+    },
+    {
+      "display": "make noise",
+      "input": "make noise",
+      "annotation": "make noise / 騒ぐ",
+      "input_type": "word"
+    },
+    {
+      "display": "make sure",
+      "input": "make sure",
+      "annotation": "make sure / 確かめる",
+      "input_type": "word"
+    },
+    {
+      "display": "more and more",
+      "input": "more and more",
+      "annotation": "more and more / ますます",
+      "input_type": "word"
+    },
+    {
+      "display": "most of",
+      "input": "most of",
+      "annotation": "most of / 〜の大部分",
+      "input_type": "word"
+    },
+    {
+      "display": "no longer",
+      "input": "no longer",
+      "annotation": "no longer / もはや〜ない",
+      "input_type": "word"
+    },
+    {
+      "display": "not at all",
+      "input": "not at all",
+      "annotation": "not at all / まったく〜ない",
+      "input_type": "word"
+    },
+    {
+      "display": "not only",
+      "input": "not only",
+      "annotation": "not only / 〜だけでなく",
+      "input_type": "word"
+    },
+    {
+      "display": "on business",
+      "input": "on business",
+      "annotation": "on business / 仕事で",
+      "input_type": "word"
+    },
+    {
+      "display": "on foot",
+      "input": "on foot",
+      "annotation": "on foot / 歩いて",
+      "input_type": "word"
+    },
+    {
+      "display": "on purpose",
+      "input": "on purpose",
+      "annotation": "on purpose / わざと",
+      "input_type": "word"
+    },
+    {
+      "display": "on sale",
+      "input": "on sale",
+      "annotation": "on sale / 特売中で",
+      "input_type": "word"
+    },
+    {
+      "display": "on the other hand",
+      "input": "on the other hand",
+      "annotation": "on the other hand / 一方で",
+      "input_type": "word"
+    },
+    {
+      "display": "on the way",
+      "input": "on the way",
+      "annotation": "on the way / 途中で",
+      "input_type": "word"
+    },
+    {
+      "display": "on time",
+      "input": "on time",
+      "annotation": "on time / 時間どおりに",
+      "input_type": "word"
+    },
+    {
+      "display": "one another",
+      "input": "one another",
+      "annotation": "one another / お互い",
+      "input_type": "word"
+    },
+    {
+      "display": "out of order",
+      "input": "out of order",
+      "annotation": "out of order / 故障して",
+      "input_type": "word"
+    },
+    {
+      "display": "pass by",
+      "input": "pass by",
+      "annotation": "pass by / 通り過ぎる",
+      "input_type": "word"
+    },
+    {
+      "display": "pay for",
+      "input": "pay for",
+      "annotation": "pay for / 〜の代金を払う",
+      "input_type": "word"
+    },
+    {
+      "display": "pick up",
+      "input": "pick up",
+      "annotation": "pick up / 拾う、迎えに行く",
+      "input_type": "word"
+    },
+    {
+      "display": "plenty of",
+      "input": "plenty of",
+      "annotation": "plenty of / たくさんの",
+      "input_type": "word"
+    },
+    {
+      "display": "point out",
+      "input": "point out",
+      "annotation": "point out / 指摘する",
+      "input_type": "word"
+    },
+    {
+      "display": "put away",
+      "input": "put away",
+      "annotation": "put away / 片付ける",
+      "input_type": "word"
+    },
+    {
+      "display": "put off",
+      "input": "put off",
+      "annotation": "put off / 延期する",
+      "input_type": "word"
+    },
+    {
+      "display": "put on",
+      "input": "put on",
+      "annotation": "put on / 身に着ける",
+      "input_type": "word"
+    }
+  ],
+  "records": [],
+  "createdAt": "2026-11-28T00:00:00.000Z"
+}

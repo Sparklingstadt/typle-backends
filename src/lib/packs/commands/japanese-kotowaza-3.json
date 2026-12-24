@@ -1,0 +1,256 @@
+{
+  "id": "japanese-kotowaza-3",
+  "name": "日本語：ことわざ（その3）",
+  "category": "語学",
+  "tags": [
+    "日本語"
+  ],
+  "group": "日本語：ことわざ",
+  "levels": [
+    "その3"
+  ],
+  "words": [
+    {
+      "display": "雨垂れ石を穿つ",
+      "input": "あまだれいしをうがつ",
+      "annotation": "あまだれいしをうがつ / 小さな努力も続ければ成果が出る",
+      "input_type": "word"
+    },
+    {
+      "display": "雨降って地固まる",
+      "input": "あめふってじかたまる",
+      "annotation": "あめふってじかたまる / もめごとの後かえって良くなる",
+      "input_type": "word"
+    },
+    {
+      "display": "医者の不養生",
+      "input": "いしゃのふようじょう",
+      "annotation": "いしゃのふようじょう / 人に説くことを自分は実行しない",
+      "input_type": "word"
+    },
+    {
+      "display": "馬の耳に念仏",
+      "input": "うまのみみにねんぶつ",
+      "annotation": "うまのみみにねんぶつ / 意見を言っても効き目がない",
+      "input_type": "word"
+    },
+    {
+      "display": "老いては子に従え",
+      "input": "おいてはこにしたがえ",
+      "annotation": "おいてはこにしたがえ / 年を取ったら子に任せよ",
+      "input_type": "word"
+    },
+    {
+      "display": "親の心子知らず",
+      "input": "おやのこころこしらず",
+      "annotation": "おやのこころこしらず / 子は親の思いを知らない",
+      "input_type": "word"
+    },
+    {
+      "display": "口は災いの元",
+      "input": "くちはわざわいのもと",
+      "annotation": "くちはわざわいのもと / うかつな発言は災いを招く",
+      "input_type": "word"
+    },
+    {
+      "display": "継続は力なり",
+      "input": "けいぞくはちからなり",
+      "annotation": "けいぞくはちからなり / 続けることが力になる",
+      "input_type": "word"
+    },
+    {
+      "display": "後悔先に立たず",
+      "input": "こうかいさきにたたず",
+      "annotation": "こうかいさきにたたず / 後で悔やんでも遅い",
+      "input_type": "word"
+    },
+    {
+      "display": "三度目の正直",
+      "input": "さんどめのしょうじき",
+      "annotation": "さんどめのしょうじき / 三度目は期待どおりになる",
+      "input_type": "word"
+    },
+    {
+      "display": "背に腹は代えられぬ",
+      "input": "せにはらはかえられぬ",
+      "annotation": "せにはらはかえられぬ / 大事のためには小事を犠牲にする",
+      "input_type": "word"
+    },
+    {
+      "display": "大は小を兼ねる",
+      "input": "だいはしょうをかねる",
+      "annotation": "だいはしょうをかねる / 大きいものは小さいものの代わりになる",
+      "input_type": "word"
+    },
+    {
+      "display": "虎の威を借る狐",
+      "input": "とらのいをかるきつね",
+      "annotation": "とらのいをかるきつね / 他人の力を借りていばる",
+      "input_type": "word"
+    },
+    {
+      "display": "笛吹けども踊らず",
+      "input": "ふえふけどもおどらず",
+      "annotation": "ふえふけどもおどらず / 誘っても人が動かない",
+      "input_type": "word"
+    },
+    {
+      "display": "仏の顔も三度",
+      "input": "ほとけのかおもさんど",
+      "annotation": "ほとけのかおもさんど / 温和な人も何度もされれば怒る",
+      "input_type": "word"
+    },
+    {
+      "display": "昔取った杵柄",
+      "input": "むかしとったきねづか",
+      "annotation": "むかしとったきねづか / 昔身につけた腕前",
+      "input_type": "word"
+    },
+    {
+      "display": "安かろう悪かろう",
+      "input": "やすかろうわるかろう",
+      "annotation": "やすかろうわるかろう / 安い物は質が悪い",
+      "input_type": "word"
+    },
+    {
+      "display": "寄らば大樹の陰",
+      "input": "よらばたいじゅのかげ",
+      "annotation": "よらばたいじゅのかげ / 頼るなら力のある者に",
+      "input_type": "word"
+    },
+    {
+      "display": "六十の手習い",
+      "input": "ろくじゅうのてならい",
+      "annotation": "ろくじゅうのてならい / 年を取ってから学び始める",
+      "input_type": "word"
+    },
+    {
+      "display": "石の上にも三年",
+      "input": "いしのうえにもさんねん",
+      "annotation": "いしのうえにもさんねん / 辛抱すれば報われる",
+      "input_type": "word"
+    },
+    {
+      "display": "命あっての物種",
+      "input": "いのちあってのものだね",
+      "annotation": "いのちあってのものだね / 命があってこそ",
+      "input_type": "word"
+    },
+    {
+      "display": "縁の下の力持ち",
+      "input": "えんのしたのちからもち",
+      "annotation": "えんのしたのちからもち / 人の目につかない所で支える人",
+      "input_type": "word"
+    },
+    {
+      "display": "鬼の居ぬ間に洗濯",
+      "input": "おにのいぬまにせんたく",
+      "annotation": "おにのいぬまにせんたく / 怖い人がいない間にくつろぐ",
+      "input_type": "word"
+    },
+    {
+      "display": "飼い犬に手を噛まれる",
+      "input": "かいいぬにてをかまれる",
+      "annotation": "かいいぬにてをかまれる / 面倒を見た者に裏切られる",
+      "input_type": "word"
+    },
+    {
+      "display": "枯れ木も山の賑わい",
+      "input": "かれきもやまのにぎわい",
+      "annotation": "かれきもやまのにぎわい / つまらないものでもないよりよい",
+      "input_type": "word"
+    },
+    {
+      "display": "臭い物に蓋をする",
+      "input": "くさいものにふたをする",
+      "annotation": "くさいものにふたをする / 悪事を一時しのぎに隠す",
+      "input_type": "word"
+    },
+    {
+      "display": "初心忘るべからず",
+      "input": "しょしんわするべからず",
+      "annotation": "しょしんわするべからず / 始めの気持ちを忘れるな",
+      "input_type": "word"
+    },
+    {
+      "display": "備えあれば憂いなし",
+      "input": "そなえあればうれいなし",
+      "annotation": "そなえあればうれいなし / 準備しておけば心配ない",
+      "input_type": "word"
+    },
+    {
+      "display": "立つ鳥跡を濁さず",
+      "input": "たつとりあとをにごさず",
+      "annotation": "たつとりあとをにごさず / 去り際は美しく",
+      "input_type": "word"
+    },
+    {
+      "display": "蓼食う虫も好き好き",
+      "input": "たでくうむしもすきずき",
+      "annotation": "たでくうむしもすきずき / 好みは人それぞれ",
+      "input_type": "word"
+    },
+    {
+      "display": "鉄は熱いうちに打て",
+      "input": "てつはあついうちにうて",
+      "annotation": "てつはあついうちにうて / 機会を逃さず行え",
+      "input_type": "word"
+    },
+    {
+      "display": "天は二物を与えず",
+      "input": "てんはにぶつをあたえず",
+      "annotation": "てんはにぶつをあたえず / 人は多くの長所を持たない",
+      "input_type": "word"
+    },
+    {
+      "display": "隣の芝生は青い",
+      "input": "となりのしばふはあおい",
+      "annotation": "となりのしばふはあおい / 他人の物はよく見える",
+      "input_type": "word"
+    },
+    {
+      "display": "長い物には巻かれろ",
+      "input": "ながいものにはまかれろ",
+      "annotation": "ながいものにはまかれろ / 強い者には従ったほうがよい",
+      "input_type": "word"
+    },
+    {
+      "display": "覆水盆に返らず",
+      "input": "ふくすいぼんにかえらず",
+      "annotation": "ふくすいぼんにかえらず / 一度したことは取り返せない",
+      "input_type": "word"
+    },
+    {
+      "display": "蛇に睨まれた蛙",
+      "input": "へびににらまれたかえる",
+      "annotation": "へびににらまれたかえる / 恐ろしくて身動きできない",
+      "input_type": "word"
+    },
+    {
+      "display": "暑さ寒さも彼岸まで",
+      "input": "あつささむさもひがんまで",
+      "annotation": "あつささむさもひがんまで / 彼岸を過ぎれば過ごしやすい",
+      "input_type": "word"
+    },
+    {
+      "display": "案ずるより産むが易し",
+      "input": "あんずるよりうむがやすし",
+      "annotation": "あんずるよりうむがやすし / 心配するより実行すれば簡単",
+      "input_type": "word"
+    },
+    {
+      "display": "石橋を叩いて渡る",
+      "input": "いしばしをたたいてわたる",
+      "annotation": "いしばしをたたいてわたる / 非常に用心深い",
+      "input_type": "word"
+    },
+    {
+      "display": "一を聞いて十を知る",
+      "input": "いちをきいてじゅうをしる",
+      "annotation": "いちをきいてじゅうをしる / 理解が早い",
+      "input_type": "word"
+    }
+  ],
+  "records": [],
+  "createdAt": "2026-11-28T00:00:00.000Z"
+}

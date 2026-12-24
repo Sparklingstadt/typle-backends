@@ -19,7 +19,6 @@ var allowed = map[string]bool{
 	"POST /sign-out":       true,
 	"POST /sign-in/social": true,
 	"GET /callback/github": true,
-	"GET /callback/sid":    true,
 }
 
 // PathAllowed reports whether method and path (the URL's, as received) are one /api/auth answers: authPathAllowed of
@@ -60,9 +59,6 @@ func CookieCacheSeconds(value string) int {
 
 // OAuthClient is the client ID and secret of an OAuth provider (the GitHub login).
 type OAuthClient struct{ ID, Secret string }
-
-// SIDConfig is the Sparklingstadt ID login's OpenID Connect settings.
-type SIDConfig struct{ Issuer, ID, Secret string }
 
 // GitHubEndpoints are the URLs of the GitHub login, replaced by the tests.
 type GitHubEndpoints struct{ Authorize, Token, User string }

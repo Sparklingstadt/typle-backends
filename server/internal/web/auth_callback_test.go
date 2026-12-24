@@ -2,14 +2,10 @@ package web
 
 import (
 	"context"
-	"crypto/ecdsa"
-	"crypto/elliptic"
 	"crypto/rand"
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/binary"
-	"encoding/hex"
-	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
@@ -26,10 +22,8 @@ import (
 	"github.com/sparklingstadt/typle-backends/server/internal/store"
 )
 
-// The callbacks of the GitHub and Sparklingstadt ID logins run against the test database (the rows they make are the
-// point) and fake providers: a GitHub whose token endpoint and /user answer what the test sets, and a Sparklingstadt ID
-// like tests/e2e/fakeSid.cjs of typle-r (discovery, an ES256 key set, a token endpoint that checks the client
-// (client_secret_basic) and the PKCE verifier and answers an ID token with the login's nonce).
+// The callback of the GitHub login runs against the test database (the rows it makes are the point) and a fake GitHub
+// whose token endpoint and /user answer what the test sets.
 
 const signinPage = testBase + "/signin"
 
@@ -263,12 +257,6 @@ func randomGithubID() string {
 	return fmt.Sprint(binary.BigEndian.Uint64(random) >> 12)
 }
 
-func randomSub() string {
-	random := make([]byte, 8)
-	_, _ = rand.Read(random)
-	return "e2e" + hex.EncodeToString(random)
-}
-
 func TestGithubCallbackMakesTheUserWithoutTheAddress(t *testing.T) {
 	github := newFakeGithub(t)
 	w := newCallbackWorld(t, withFakeGithub(github))
@@ -457,240 +445,33 @@ func TestCallbackDoesNotLinkAnExistingUser(t *testing.T) {
 	}
 }
 
-// fakeSIDServer is a Sparklingstadt ID: discovery, an ES256 key set, and a token endpoint for the client sid-client.
-type fakeSIDServer struct {
-	*httptest.Server
-	mu        sync.Mutex
-	key       *ecdsa.PrivateKey // the key set's
-	signer    *ecdsa.PrivateKey // what signs the ID tokens
-	identity  map[string]any
-	change    func(claims map[string]any)
-	nonce     string
-	challenge string
-	forms     []string
-	auths     []string
-}
-
-func newFakeSID(t *testing.T) *fakeSIDServer {
-	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
-	if err != nil {
+// The Sparklingstadt ID login was removed in typle-r v2.72.0; the links made for it stay in the database, and the
+// account opens with GitHub as before.
+func TestGithubCallbackOfAnAccountLinkedToASidOpensIt(t *testing.T) {
+	github := newFakeGithub(t)
+	w := newCallbackWorld(t, withFakeGithub(github))
+	id := randomGithubID()
+	userID := w.user("github:" + id)
+	if _, err := w.conn.Exec(context.Background(), `INSERT INTO typle_auth_users (id, name, email, email_verified) VALUES ($1, 'Old', $2, true)`,
+		userID, userID+"@users.invalid"); err != nil {
 		t.Fatal(err)
 	}
-	f := &fakeSIDServer{key: key, signer: key}
-	f.Server = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		f.mu.Lock()
-		defer f.mu.Unlock()
-		issuer := f.URL
-		answer := func(status int, value any) {
-			w.Header().Set("Content-Type", "application/json")
-			w.WriteHeader(status)
-			_ = json.NewEncoder(w).Encode(value)
-		}
-		switch r.URL.Path {
-		case "/.well-known/openid-configuration":
-			answer(200, map[string]any{"issuer": issuer, "authorization_endpoint": issuer + "/authorize", "token_endpoint": issuer + "/token",
-				"jwks_uri": issuer + "/jwks", "userinfo_endpoint": issuer + "/userinfo", "id_token_signing_alg_values_supported": []string{"ES256"}})
-		case "/jwks":
-			answer(200, map[string]any{"keys": []any{map[string]any{"kty": "EC", "crv": "P-256", "kid": "e2e", "alg": "ES256", "use": "sig",
-				"x": b64url(f.key.X.FillBytes(make([]byte, 32))), "y": b64url(f.key.Y.FillBytes(make([]byte, 32)))}}})
-		case "/token":
-			body, _ := io.ReadAll(r.Body)
-			f.forms = append(f.forms, string(body))
-			f.auths = append(f.auths, r.Header.Get("Authorization"))
-			form, _ := url.ParseQuery(string(body))
-			sum := sha256.Sum256([]byte(form.Get("code_verifier")))
-			if r.Header.Get("Authorization") != "Basic "+base64.StdEncoding.EncodeToString([]byte("sid-client:sid-secret")) {
-				answer(401, map[string]any{"error": "invalid_client"})
-				return
-			}
-			if form.Get("code") != "good" || base64.RawURLEncoding.EncodeToString(sum[:]) != f.challenge ||
-				form.Get("redirect_uri") != testBase+"/api/auth/callback/sid" {
-				answer(400, map[string]any{"error": "invalid_grant"})
-				return
-			}
-			now := time.Now().Unix()
-			claims := map[string]any{"iss": issuer, "aud": "sid-client", "iat": now, "exp": now + 300, "auth_time": now, "nonce": f.nonce}
-			for k, v := range f.identity {
-				claims[k] = v
-			}
-			if f.change != nil {
-				f.change(claims)
-			}
-			answer(200, map[string]any{"access_token": "at", "token_type": "Bearer", "expires_in": 300, "id_token": signES256(t, f.signer, claims)})
-		default:
-			answer(404, map[string]any{"error": "not_found"})
-		}
-	}))
-	t.Cleanup(f.Close)
-	return f
-}
-
-// expect makes the fake answer the login l: its nonce and PKCE challenge.
-func (f *fakeSIDServer) expect(l login) {
-	f.mu.Lock()
-	f.nonce, f.challenge = l.query.Get("nonce"), l.query.Get("code_challenge")
-	f.mu.Unlock()
-}
-
-func b64url(b []byte) string { return base64.RawURLEncoding.EncodeToString(b) }
-
-func signES256(t *testing.T, key *ecdsa.PrivateKey, claims map[string]any) string {
-	header, _ := json.Marshal(map[string]any{"alg": "ES256", "kid": "e2e", "typ": "JWT"})
-	payload, _ := json.Marshal(claims)
-	input := b64url(header) + "." + b64url(payload)
-	sum := sha256.Sum256([]byte(input))
-	r, s, err := ecdsa.Sign(rand.Reader, key, sum[:])
-	if err != nil {
-		t.Error(err)
-	}
-	return input + "." + b64url(append(r.FillBytes(make([]byte, 32)), s.FillBytes(make([]byte, 32))...))
-}
-
-// sidLogin starts a Sparklingstadt ID login as typle-r's E2E does, and comes back from the fake with its code and iss.
-func (w *callbackWorld) sidLogin(f *fakeSIDServer, cookies map[string]string) *httptest.ResponseRecorder {
-	w.t.Helper()
-	l := w.start(w.h, `{"provider":"sid","callbackURL":"/home","errorCallbackURL":"/signin"}`)
-	f.expect(l)
-	return w.h.back("sid", "code=good&state="+l.state+"&iss="+url.QueryEscape(f.URL), &l, cookies)
-}
-
-func TestSidCallbackMakesSidSub(t *testing.T) {
-	f := newFakeSID(t)
-	w := newCallbackWorld(t, withSID(f.Server))
-	sub := randomSub()
-	userID := w.user("sid:" + sub)
-	f.identity = map[string]any{"sub": sub, "email": sub + "@example.test", "email_verified": true, "name": "Ann"}
-
-	response := w.sidLogin(f, nil)
-	payload := expectSignedIn(t, response, "/home", userID)
-	if payload.User.Name != "Ann" || payload.User.Image != nil {
-		t.Fatalf("cached user = %+v", payload.User)
-	}
-	// The client is in HTTP Basic, not in the body.
-	form, _ := url.ParseQuery(f.forms[0])
-	if f.forms[0] != "grant_type=authorization_code&code=good&code_verifier="+form.Get("code_verifier")+"&redirect_uri="+
-		url.QueryEscape(testBase+"/api/auth/callback/sid") {
-		t.Fatalf("token request = %q", f.forms[0])
-	}
-	// The real address is not kept: the user has the one made up from its ID, and no image.
-	u, ok := w.userRow(userID)
-	if !ok || u.name != "Ann" || u.email != userID+"@users.invalid" || !u.verified || u.image != nil {
-		t.Fatalf("user = %+v, %v", u, ok)
-	}
-	if owner, tokens, _ := w.account("sid", sub); owner != userID || tokens != 0 || w.sessions(userID) != 1 {
-		t.Fatalf("account %q, %d tokens, %d sessions", owner, tokens, w.sessions(userID))
-	}
-
-	// A blank name keeps the user's on the next login; the address before @ names a new one.
-	f.identity["name"] = " "
-	expectSignedIn(t, w.sidLogin(f, nil), "/home", userID)
-	if u, _ := w.userRow(userID); u.name != sub {
-		// sidUser names it after the address, which is not blank: the name follows it.
-		t.Fatalf("user = %+v", u)
-	}
-}
-
-func TestSidCallbackOfALinkedSubOpensThatUser(t *testing.T) {
-	f := newFakeSID(t)
-	w := newCallbackWorld(t, withSID(f.Server))
-	sub := randomSub()
-	linked := w.user("github:" + randomGithubID())
-	w.user("sid:" + sub)
-	ctx := context.Background()
-	// As migration 0043 imports the owner: no name yet.
-	if _, err := w.conn.Exec(ctx, `INSERT INTO typle_auth_users (id, name, email, email_verified) VALUES ($1, '', $2, true)`,
-		linked, linked+"@users.invalid"); err != nil {
+	if _, err := w.conn.Exec(context.Background(), `INSERT INTO typle_auth_accounts (id, account_id, provider_id, user_id) VALUES
+		($1, $2, 'github', $4), ($3, $5, 'sid', $4)`, "go-gh-"+id, id, "go-sid-"+id, userID, "t"+id); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := w.conn.Exec(ctx, `INSERT INTO typle_auth_accounts (id, account_id, provider_id, user_id) VALUES
-		($1, $2, 'github', $4), ($3, $5, 'sid', $4)`, "go-gh-"+sub, strings.TrimPrefix(linked, "github:"), "go-sid-"+sub, linked, sub); err != nil {
-		t.Fatal(err)
-	}
-	f.identity = map[string]any{"sub": sub, "email": sub + "@example.test", "email_verified": true, "name": "Ann"}
-
-	expectSignedIn(t, w.sidLogin(f, nil), "/home", linked)
-	u, _ := w.userRow(linked)
-	if u.name != "Ann" || u.email != linked+"@users.invalid" || !u.verified {
-		t.Fatalf("user = %+v", u)
-	}
-	if _, tokens, _ := w.account("sid", sub); tokens != 0 {
-		t.Fatalf("tokens = %d", tokens)
-	}
-	if _, made := w.userRow("sid:" + sub); made {
-		t.Fatal("sid:<sub> was made")
+	github.profile = `{"id":` + id + `,"login":"ann"}`
+	l := w.start(w.h, `{"provider":"github","callbackURL":"/home"}`)
+	expectSignedIn(t, w.h.back("github", "code=c&state="+l.state, &l, nil), "/home", userID)
+	if owner, _, _ := w.account("sid", "t"+id); owner != userID {
+		t.Fatalf("the link's user = %q", owner)
 	}
 }
 
-func TestSidCallbackRefusesBadIDTokens(t *testing.T) {
-	f := newFakeSID(t)
-	w := newCallbackWorld(t, withSID(f.Server))
-	sub := randomSub()
-	userID := w.user("sid:" + sub)
-	f.identity = map[string]any{"sub": sub, "email": sub + "@example.test", "email_verified": true, "name": "Ann"}
-	other, _ := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
-
-	for name, c := range map[string]struct {
-		signer *ecdsa.PrivateKey
-		change func(map[string]any)
-		error  string
-	}{
-		"signed by another key": {other, nil, "unable_to_get_user_info"},
-		"another iss":           {nil, func(c map[string]any) { c["iss"] = "https://evil.example" }, "unable_to_get_user_info"},
-		"another aud":           {nil, func(c map[string]any) { c["aud"] = "other-client" }, "unable_to_get_user_info"},
-		"exp passed":            {nil, func(c map[string]any) { c["exp"] = time.Now().Unix() - 60 }, "unable_to_get_user_info"},
-		"another nonce":         {nil, func(c map[string]any) { c["nonce"] = "another" }, "unable_to_get_user_info"},
-		"address not confirmed": {nil, func(c map[string]any) { c["email_verified"] = false }, "unable_to_get_user_info"},
-		"sub of another form":   {nil, func(c map[string]any) { c["sub"] = "Not-A-Sub" }, "unable_to_get_user_info"},
-	} {
-		f.mu.Lock()
-		f.signer, f.change = f.key, c.change
-		if c.signer != nil {
-			f.signer = c.signer
-		}
-		f.mu.Unlock()
-		response := w.sidLogin(f, map[string]string{auth.SIDReloginCookie: "1"})
-		// A refused login keeps the relogin cookie.
-		expectRedirect(t, response, "/signin?error="+c.error, stateExpired)
-		if _, made := w.userRow(userID); made || w.count(`SELECT count(*) FROM typle_auth_accounts WHERE provider_id = 'sid' AND account_id = $1`, sub) != 0 ||
-			w.sessions(userID) != 0 {
-			t.Fatalf("%s: rows were made", name)
-		}
-	}
-
-	// The iss the ID server sends back must be its issuer (RFC 9207); the code is not even exchanged.
-	f.mu.Lock()
-	f.signer, f.change = f.key, nil
-	f.forms = nil
-	f.mu.Unlock()
-	l := w.start(w.h, `{"provider":"sid","callbackURL":"/home","errorCallbackURL":"/signin"}`)
-	f.expect(l)
-	expectRedirect(t, w.h.back("sid", "code=good&state="+l.state+"&iss=https%3A%2F%2Fevil.example", &l, nil), "/signin?error=issuer_mismatch", stateExpired)
-	// A code the ID server refuses: invalid_code.
-	l = w.start(w.h, `{"provider":"sid","callbackURL":"/home","errorCallbackURL":"/signin"}`)
-	f.expect(l)
-	expectRedirect(t, w.h.back("sid", "code=bad&state="+l.state, &l, nil), "/signin?error=invalid_code", stateExpired)
-	if len(f.forms) != 1 || w.sessions(userID) != 0 {
-		t.Fatalf("token requests %d, sessions %d", len(f.forms), w.sessions(userID))
-	}
-}
-
-func TestSidCallbackRemovesTheReloginCookie(t *testing.T) {
-	f := newFakeSID(t)
-	w := newCallbackWorld(t, withSID(f.Server))
-	sub := randomSub()
-	userID := w.user("sid:" + sub)
-	f.identity = map[string]any{"sub": sub, "email": sub + "@example.test", "email_verified": true, "name": "Ann"}
-
-	response := w.sidLogin(f, map[string]string{auth.SIDReloginCookie: "1"})
-	expectSignedIn(t, response, "/home", userID)
-	cookies := response.Header().Values("Set-Cookie")
-	if cookies[len(cookies)-1] != auth.ReloginExpire(false) || auth.ReloginExpire(false) != "typle-sid-relogin=; Max-Age=0; Path=/; HttpOnly; SameSite=Lax" {
-		t.Fatalf("Set-Cookie = %q", cookies)
-	}
-	// Without the cookie nothing is removed.
-	response = w.sidLogin(f, nil)
-	expectSignedIn(t, response, "/home", userID)
-	if len(setCookies(response, auth.SIDReloginCookie)) != 0 {
-		t.Fatalf("Set-Cookie = %q", response.Header().Values("Set-Cookie"))
+// Its callback is not found, as any /api/auth path the logins do not use.
+func TestSidCallbackIsNotFound(t *testing.T) {
+	response := authHarness(t, &verificationStore{}, withGitHub).authRequest(http.MethodGet, "callback/sid?code=c&state=s", nil)
+	if response.Code != http.StatusNotFound || strings.TrimSpace(response.Body.String()) != `{"error":"notFound"}` {
+		t.Fatalf("response = %d %q", response.Code, response.Body)
 	}
 }

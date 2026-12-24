@@ -18,8 +18,9 @@ module Typle
     # The stateData of generateState with the oauthState generateGenericState adds: what the verification row holds.
     # extra are the body's additionalData members, [[name, value], ...] in JavaScript's order (JsObject.entries), spread
     # before the rest ({...additionalData, callbackURL, ...}). request_sign_up and the optional texts are nil when
-    # undefined. link and serverContext are never set in typle-r (no account linking, no addOAuthServerContext).
-    Data = Struct.new(:callback_url, :code_verifier, :error_url, :new_user_url, :expires_at, :request_sign_up, :id_token_nonce,
+    # undefined. link, serverContext and idTokenNonce are never set in typle-r (no account linking, no
+    # addOAuthServerContext, no provider that binds an ID token to the login).
+    Data = Struct.new(:callback_url, :code_verifier, :error_url, :new_user_url, :expires_at, :request_sign_up,
                       :oauth_state, :extra, keyword_init: true) do
       # JSON.stringify({...additionalData, callbackURL, codeVerifier, errorURL, newUserURL, link, serverContext, expiresAt,
       # requestSignUp, idTokenNonce, oauthState}): a member of additionalData of a state key keeps its place with the
@@ -46,7 +47,7 @@ module Typle
         put.("serverContext", nil)
         put.("expiresAt", expires_at)
         put.("requestSignUp", request_sign_up)
-        put.("idTokenNonce", id_token_nonce.to_s.empty? ? nil : id_token_nonce)
+        put.("idTokenNonce", nil)
         put.("oauthState", oauth_state.to_s.empty? ? nil : oauth_state)
         "{#{members.map { |name, value| "#{CookieCache.js_string(name)}:#{value}" }.join(",")}}"
       end
@@ -82,14 +83,13 @@ module Typle
     end
 
     # generateState and generateGenericState less their writes: a state of 32 random characters, a PKCE code verifier of
-    # 128, the ID token nonce of 32 when nonce (a provider that binds its ID token to the login: Sparklingstadt ID), and
-    # the state's end 10 minutes after now. [state, Data]; the caller sets the signed state cookie, then stores
+    # 128, and the state's end 10 minutes after now. [state, Data]; the caller sets the signed state cookie, then stores
     # data.to_json as the verification row identifier(state).
-    def generate(callback_url:, error_url: nil, new_user_url: nil, request_sign_up: nil, additional_data: [], nonce: false, now: Time.now)
+    def generate(callback_url:, error_url: nil, new_user_url: nil, request_sign_up: nil, additional_data: [], now: Time.now)
       data = Data.new(
         callback_url: callback_url, code_verifier: random_string(128), error_url: error_url, new_user_url: new_user_url,
         expires_at: CookieCache.millis(now) + (LIFETIME * 1000), request_sign_up: request_sign_up,
-        id_token_nonce: nonce ? random_string(32) : nil, extra: additional_data,
+        extra: additional_data,
       )
       state = random_string(32)
       data.oauth_state = state
@@ -112,8 +112,8 @@ module Typle
       data = Data.new(
         callback_url: text.("callbackURL", required: true), code_verifier: text.("codeVerifier", required: true),
         error_url: text.("errorURL"), new_user_url: text.("newUserURL"), oauth_state: text.("oauthState"),
-        id_token_nonce: text.("idTokenNonce"),
       )
+      text.("idTokenNonce") # only its type is checked
       expires_at = fields["expiresAt"]
       raise Unreadable, "the state's expiresAt is not a number" unless expires_at.is_a?(Numeric) && expires_at.to_f.finite?
 

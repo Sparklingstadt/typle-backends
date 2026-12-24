@@ -8,7 +8,6 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"strings"
-	"sync/atomic"
 	"testing"
 	"time"
 
@@ -118,7 +117,7 @@ func TestGithubLoginStarts(t *testing.T) {
 		query.Get("redirect_uri") != testBase+"/api/auth/callback/github" || query.Has("scope") || query.Has("nonce") || query.Has("prompt") {
 		t.Fatalf("query = %v", query)
 	}
-	if data.CallbackURL != "/play" || data.ErrorURL != "/signin" || data.IDTokenNonce != "" {
+	if data.CallbackURL != "/play" || data.ErrorURL != "/signin" {
 		t.Fatalf("state data = %+v", data)
 	}
 	// The value is JSON.stringify's: the keys in generateState's order.
@@ -155,76 +154,6 @@ func TestGithubLoginTakesTheBodysParameters(t *testing.T) {
 	if response.Code != http.StatusOK || !strings.HasSuffix(response.Body.String(), `","redirect":false}`) || response.Header().Get("Location") != "" ||
 		len(store.rows) != 1 {
 		t.Fatalf("response = %d %q %v", response.Code, response.Body, response.Header())
-	}
-}
-
-// sidServer is a Sparklingstadt ID whose discovery document can be broken.
-func sidServer(t *testing.T) (*httptest.Server, *atomic.Bool) {
-	t.Helper()
-	var broken atomic.Bool
-	var server *httptest.Server
-	server = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path != "/.well-known/openid-configuration" || broken.Load() {
-			w.WriteHeader(http.StatusServiceUnavailable)
-			return
-		}
-		w.Header().Set("Content-Type", "application/json")
-		_, _ = w.Write([]byte(`{"issuer":"` + server.URL + `","authorization_endpoint":"` + server.URL + `/authorize","token_endpoint":"` +
-			server.URL + `/token","jwks_uri":"` + server.URL + `/jwks","id_token_signing_alg_values_supported":["RS256"]}`))
-	}))
-	t.Cleanup(server.Close)
-	return server, &broken
-}
-
-func withSID(server *httptest.Server) func(*Config) {
-	return func(c *Config) {
-		c.SID = &auth.SIDConfig{Issuer: server.URL, ID: "sid-client", Secret: "sid-secret"}
-		c.HTTPClient = server.Client()
-	}
-}
-
-func TestSidLoginStartsWithNonceAndAsksForThePasswordAfterASignOut(t *testing.T) {
-	server, broken := sidServer(t)
-
-	// A Sparklingstadt ID that cannot be reached is no provider (genericOAuth skips it), and it is asked again next time.
-	broken.Store(true)
-	store := &verificationStore{}
-	response := authHarness(t, store, withSID(server)).socialLogin(`{"provider":"sid","callbackURL":"/play"}`)
-	expectAuthError(t, response, http.StatusNotFound, `{"message":"Provider not found","code":"PROVIDER_NOT_FOUND"}`)
-	if len(store.rows) != 0 || len(response.Header().Values("Set-Cookie")) != 0 {
-		t.Fatalf("rows %v, cookies %q", store.rows, response.Header().Values("Set-Cookie"))
-	}
-	broken.Store(false)
-
-	response = authHarness(t, store, withSID(server)).socialLogin(`{"provider":"sid","callbackURL":"/play","errorCallbackURL":"/signin"}`)
-	provider, query, data := startedLogin(t, response, store)
-	if provider.Scheme+"://"+provider.Host+provider.Path != server.URL+"/authorize" {
-		t.Fatalf("provider = %s", provider)
-	}
-	if query.Get("client_id") != "sid-client" || query.Get("scope") != "openid email profile" ||
-		query.Get("redirect_uri") != testBase+"/api/auth/callback/sid" || query.Has("prompt") {
-		t.Fatalf("query = %v", query)
-	}
-	if len(data.IDTokenNonce) != 32 || query.Get("nonce") != data.IDTokenNonce {
-		t.Fatalf("nonce = %q, state %+v", query.Get("nonce"), data)
-	}
-
-	// After a sign-out the relogin cookie is there (any value), and the login asks for the password.
-	store = &verificationStore{}
-	response = authHarness(t, store, withSID(server)).socialLogin(`{"provider":"sid","callbackURL":"/play"}`, func(r *http.Request) {
-		r.AddCookie(&http.Cookie{Name: auth.SIDReloginCookie, Value: "1"})
-	})
-	_, query, _ = startedLogin(t, response, store)
-	if query.Get("prompt") != "login" {
-		t.Fatalf("query = %v", query)
-	}
-	// GitHub is not asked for it.
-	store = &verificationStore{}
-	response = authHarness(t, store, withSID(server), withGitHub).socialLogin(`{"provider":"github"}`, func(r *http.Request) {
-		r.AddCookie(&http.Cookie{Name: auth.SIDReloginCookie, Value: "1"})
-	})
-	if _, query, _ = startedLogin(t, response, store); query.Has("prompt") {
-		t.Fatalf("query = %v", query)
 	}
 }
 
@@ -284,6 +213,7 @@ func TestUnknownProviderIsNotFound(t *testing.T) {
 	expectAuthError(t, authHarness(t, &verificationStore{}, withGitHub).socialLogin(`{"provider":"google"}`), http.StatusNotFound, notFound)
 	// A provider that is not configured is none.
 	expectAuthError(t, authHarness(t, &verificationStore{}).socialLogin(`{"provider":"github"}`), http.StatusNotFound, notFound)
+	// The Sparklingstadt ID login was removed in typle-r v2.72.0.
 	expectAuthError(t, authHarness(t, &verificationStore{}, withGitHub).socialLogin(`{"provider":"sid"}`), http.StatusNotFound, notFound)
 }
 

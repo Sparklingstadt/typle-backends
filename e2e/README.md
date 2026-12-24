@@ -32,22 +32,31 @@ DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:55450/typle_e2e \
 
 - `docker build -f kotlin/Dockerfile`（ビルドの文脈はリポジトリのルート。2回目からはキャッシュで速い）→ `docker rm -f typle-e2e-kotlin` → `docker run --rm --init --name typle-e2e-kotlin …`。ネットワークは Docker によって2通り（下）。
 - 環境変数は Go と同じもの（`playwright.config.cjs` の `appEnv` と `NODE_ENV=production`）に `TYPLE_BACKEND_COMPARE=1`（これがないと Kotlin は答えない）を足す。
-- バックエンドは、ホストの PostgreSQL と、ホストのループバック（`127.0.0.1:3197`）だけで受ける偽の Sparklingstadt ID に届かなければならない。
-  - Linux の Docker（GitHub Actions のランナー。`docker info` の OS が Docker Desktop でないとき）: `--network host -e PORT=<port>`。コンテナーはホストのネットワークをそのまま使うので、`DATABASE_URL` も `AUTH_SID_ISSUER` もそのまま届く。`--add-host=host.docker.internal:host-gateway` ではブリッジのアドレスに着くだけで、ループバックだけで受ける偽の ID には届かないので使わない。この道は手元では試せず、CI で初めて走る。
-  - Docker Desktop（macOS）: `-p 127.0.0.1:<port>:8080 --add-host=host.docker.internal:host-gateway`。`DATABASE_URL` の `@127.0.0.1` / `@localhost` は `@host.docker.internal` に書き換え、偽の ID には下の転送役で届かせる。
+- バックエンドは、ホストの PostgreSQL に届かなければならない。
+  - Linux の Docker（GitHub Actions のランナー。`docker info` の OS が Docker Desktop でないとき）: `--network host -e PORT=<port>`。コンテナーはホストのネットワークをそのまま使うので、`DATABASE_URL` がそのまま届く。この道は手元では試せず、CI で走る。
+  - Docker Desktop（macOS）: `-p 127.0.0.1:<port>:8080 --add-host=host.docker.internal:host-gateway`。`DATABASE_URL` の `@127.0.0.1` / `@localhost` は `@host.docker.internal` に書き換える。
 - 止め方は三重: webServer の `gracefulShutdown`（SIGTERM。`exec docker run` が転送し、`--rm` でコンテナーが消える）、globalTeardown の `teardown.cjs`、`run.sh` の EXIT トラップ（起動に失敗して globalTeardown が走らないときや Ctrl-C も含む）。後ろ二つは `e2e/kotlin.sh stop`（`docker rm -f`）を流す。コンテナー名は `kotlin.sh` だけにある。走らせたあとの `docker ps` に残らないことを確かめてある。
 - 初回はイメージのビルドがあるので、Kotlin の行だけ webServer の timeout を 600 秒にしてある（`startTimeout`）。
 - ポート 3111 が別のプロセスで塞がっているときは `TYPLE_E2E_KOTLIN_PORT=3113` のように変えられる（プロキシの行き先とコンテナーの公開ポートが一緒に変わる）。
-- （Docker Desktop のとき）偽の Sparklingstadt ID（`AUTH_SID_ISSUER=http://127.0.0.1:3197`）はホストのループバックにいて、コンテナーの `127.0.0.1` からは見えない（Docker Desktop の `--network host` は VM のネットワークで、ホストのループバックには届かない。確かめてある）。そこで `kotlin.sh` は、`AUTH_SID_ISSUER` が `http://127.0.0.1:<port>`（か `localhost`）のとき、コンテナーの中で転送役 `e2e/Forward.java` を先に起こす: コンテナーの `127.0.0.1:<port>` で受けて `host.docker.internal:<port>` へつなぐ。これでバックエンドは、ID サーバーが discovery に書くのと同じ URL（`/authorize` 以外の token・jwks・userinfo も）に届く。アプリには E2E のためのコードを足さない。ブラウザーと Next.js が使う `AUTH_SID_ISSUER` も変えない。転送役は実行用のイメージに JDK がないので、ビルド用の `gradle:8.14-jdk21` の `javac` でボリューム `typle-e2e-forward` にコンパイルし、`--entrypoint sh -c 'java … Forward … & exec /app/bin/typle-kotlin'` で起こす（`--init` の下なので、止めるときはコンテナーごと消える）。
 
-## Go の結果
+## v2.72.0 の結果
+
+2026-12-24、typle v2.72.0（`8da56c8`）に対して、Linux（4 workers）で走らせた。376 件のうち 47 件は `screenshots.spec.ts` で、Linux では自分で skip する。残りは 329 件。
+
+- Go・Kotlin: 327 件が通り、2 件が落ちた（下のロケール）。落ちた2件は、ロケールを直して単独で走らせると通った。
+- Rails: 1回目は 326 件が通り、3 件が落ちた（ロケールの2件と、`list-labels.spec.ts` の「the pack editor chooses the category and tags …」。後ろのものはゲストの画面の選択欄が閉じたもので、走らせ直すと通った）。ロケールを直した2回目は 329 件すべてが通った。
+- ロケール: どの実装でも `practice.spec.ts` の「word list CSV download and reimport …」の2件が落ちた。ロケールが UTF-8 でない環境では、Chromium が `中国語.csv` というファイル名を `download` にするため。`LANG=C.UTF-8` を付けると3つとも通る。
+- Kotlin は、この環境に Docker がないので `e2e/kotlin.sh` を通さず、`./gradlew installDist` の起動スクリプトを直に走らせた。コンテナーで走らせるのは CI の `e2e-kotlin`。Rails は Ruby 3.3.6 で走らせた（`.ruby-version` の 3.4.13 は CI）。
+- `sid-login.spec.ts` は、Sparklingstadt ID のログインと一緒に typle からなくなった。偽の ID サーバー（`fakeSid.cjs`）も、コンテナーの中の転送役（`Forward.java`）も、もう要らない。
+
+## Go の結果（v2.68.2）
 
 2026-11-28、typle-r v2.68.2（`400c716a`）に対して、Go（`/api/*` の全部の経路）で 364 件すべてが通った（macOS、6 workers、`screenshots.spec.ts` を含む）。下の出発点で落ちていた 40 件と走らなかった 8 件も含む。
 
 - CI（`.github/workflows/ci.yml` の `e2e-go`）は、同じ commit の typle-r を取ってきて Linux で走らせる。`screenshots.spec.ts` は Linux では自分で skip する。
 - 同じ DB を Go の DB テストと使い回すときの注意: `demo:shared` のユーザーがすでにあると、E2E のデモのログインはユーザーを作る道（と、そのときの見本の書き込み）を通らない。Go の `TestDemoReset` は、デモのログインが作るのと同じ行（名前「デモアカウント」、`demo:shared@users.invalid`）を入れる。作る道を確かめたいときは、走らせる前に `typle_auth_users`・`typle_workspaces`・`typle_records` の `demo:shared` の行を消す。
 
-## Kotlin の結果
+## Kotlin の結果（v2.68.2）
 
 2026-11-29、typle-r v2.68.2（`400c716a`）に対して、Kotlin（`/api/*` の全部の経路）で 364 件すべてが通った（macOS、6 workers、`screenshots.spec.ts` を含む。`demo:shared` の行を消してから走らせ、デモのログインがユーザーを作る道を通る形で）。同じハーネスで Go も 364 件すべてが通った。
 
@@ -55,7 +64,7 @@ DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:55450/typle_e2e \
 - Kotlin の経路が typle-r と違うために落ちた spec はなかった。最初の2回の全体の実行で落ちたもの（`screenshots.spec.ts`・`welcome.spec.ts` などの 9〜16 件）は、どれも上のプロキシのポートの使い切り（`EADDRNOTAVAIL`・`net::ERR_ADDRESS_INVALID` と、その巻き添えの待ちの timeout）で、Go でも同じだけ落ちた。単独では通った。
 - CI（`e2e-kotlin`）は `e2e-go` と同じ形で、Linux で走らせる。
 
-## Rails の結果
+## Rails の結果（v2.68.2）
 
 2026-11-29、typle-r v2.68.2（`400c716a`）に対して、Rails（`/api/*` の全部の経路）で 364 件すべてが通った（macOS、`TYPLE_E2E_WORKERS=4`、`screenshots.spec.ts` を含む）。
 

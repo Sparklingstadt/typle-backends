@@ -57,8 +57,8 @@ type Param struct{ Name, Value string }
 
 // StateData is the stateData of generateState with the oauthState generateGenericState adds: what the verification row
 // holds, as JSON. Extra is the body's additionalData, members of JSON in their order, spread before the rest
-// ({...additionalData, callbackURL, ...}). link and serverContext are never set in typle-r (no account linking, no
-// addOAuthServerContext), so they are not here.
+// ({...additionalData, callbackURL, ...}). link, serverContext and idTokenNonce are never set in typle-r (no account linking, no
+// addOAuthServerContext, no provider that binds an ID token to the login), so they are not here.
 type StateData struct {
 	CallbackURL   string  `json:"callbackURL"`
 	CodeVerifier  string  `json:"codeVerifier"`
@@ -66,7 +66,6 @@ type StateData struct {
 	NewUserURL    string  `json:"newUserURL,omitempty"`
 	ExpiresAt     int64   `json:"expiresAt"`
 	RequestSignUp *bool   `json:"requestSignUp,omitempty"`
-	IDTokenNonce  string  `json:"idTokenNonce,omitempty"`
 	OAuthState    string  `json:"oauthState,omitempty"`
 	Extra         []Param `json:"-"`
 }
@@ -106,7 +105,7 @@ func (d StateData) MarshalJSON() ([]byte, error) {
 	put("serverContext", nil, false)
 	put("expiresAt", d.ExpiresAt, true)
 	put("requestSignUp", d.RequestSignUp, d.RequestSignUp != nil)
-	put("idTokenNonce", d.IDTokenNonce, d.IDTokenNonce != "")
+	put("idTokenNonce", nil, false)
 	put("oauthState", d.OAuthState, d.OAuthState != "")
 
 	var out bytes.Buffer
@@ -136,25 +135,20 @@ func marshal(v any) (string, error) {
 }
 
 // StateRequest is what a login start asks of its state: the body's callbackURL (already defaulted to AUTH_URL),
-// errorCallbackURL, newUserCallbackURL, requestSignUp and additionalData, and whether the provider binds its ID token
-// to the login with a nonce (generateIdTokenNonce: Sparklingstadt ID does, GitHub does not).
+// errorCallbackURL, newUserCallbackURL, requestSignUp and additionalData.
 type StateRequest struct {
 	CallbackURL, ErrorURL, NewUserURL string
 	RequestSignUp                     *bool
 	AdditionalData                    []Param
-	Nonce                             bool
 }
 
 // NewState is generateState and generateGenericState less their writes: a state of 32 random characters, a PKCE code
-// verifier of 128, the ID token nonce of 32 when asked, and the state's end 10 minutes from now. The caller stores the
+// verifier of 128, and the state's end 10 minutes from now. The caller stores the
 // data as the verification row StateIdentifier(state) and sets StateCookie to the signed state.
 func NewState(request StateRequest, now time.Time) (state string, data StateData) {
 	data = StateData{
 		CallbackURL: request.CallbackURL, CodeVerifier: randomString(128), ErrorURL: request.ErrorURL, NewUserURL: request.NewUserURL,
 		ExpiresAt: now.Add(StateLifetime).UnixMilli(), RequestSignUp: request.RequestSignUp, Extra: request.AdditionalData,
-	}
-	if request.Nonce {
-		data.IDTokenNonce = randomString(32)
 	}
 	state = randomString(32)
 	data.OAuthState = state

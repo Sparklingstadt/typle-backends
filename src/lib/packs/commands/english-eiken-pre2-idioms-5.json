@@ -1,0 +1,256 @@
+{
+  "id": "english-eiken-pre2-idioms-5",
+  "name": "英検準2級レベル（熟語5）",
+  "category": "語学",
+  "tags": [
+    "英語"
+  ],
+  "group": "英語：英検準2級レベル熟語",
+  "levels": [
+    "熟語5"
+  ],
+  "words": [
+    {
+      "display": "right away",
+      "input": "right away",
+      "annotation": "right away / すぐに",
+      "input_type": "word"
+    },
+    {
+      "display": "run away",
+      "input": "run away",
+      "annotation": "run away / 逃げる",
+      "input_type": "word"
+    },
+    {
+      "display": "run out of",
+      "input": "run out of",
+      "annotation": "run out of / 〜を使い果たす",
+      "input_type": "word"
+    },
+    {
+      "display": "say hello to",
+      "input": "say hello to",
+      "annotation": "say hello to / 〜によろしく伝える",
+      "input_type": "word"
+    },
+    {
+      "display": "see off",
+      "input": "see off",
+      "annotation": "see off / 見送る",
+      "input_type": "word"
+    },
+    {
+      "display": "set up",
+      "input": "set up",
+      "annotation": "set up / 設立する",
+      "input_type": "word"
+    },
+    {
+      "display": "show up",
+      "input": "show up",
+      "annotation": "show up / 現れる",
+      "input_type": "word"
+    },
+    {
+      "display": "slow down",
+      "input": "slow down",
+      "annotation": "slow down / 速度を落とす",
+      "input_type": "word"
+    },
+    {
+      "display": "so far",
+      "input": "so far",
+      "annotation": "so far / 今までのところ",
+      "input_type": "word"
+    },
+    {
+      "display": "sold out",
+      "input": "sold out",
+      "annotation": "sold out / 売り切れの",
+      "input_type": "word"
+    },
+    {
+      "display": "spend time",
+      "input": "spend time",
+      "annotation": "spend time / 時間を過ごす",
+      "input_type": "word"
+    },
+    {
+      "display": "stand for",
+      "input": "stand for",
+      "annotation": "stand for / 〜を表す",
+      "input_type": "word"
+    },
+    {
+      "display": "stay up",
+      "input": "stay up",
+      "annotation": "stay up / 夜更かしする",
+      "input_type": "word"
+    },
+    {
+      "display": "stop by",
+      "input": "stop by",
+      "annotation": "stop by / 立ち寄る",
+      "input_type": "word"
+    },
+    {
+      "display": "such as",
+      "input": "such as",
+      "annotation": "such as / 〜のような",
+      "input_type": "word"
+    },
+    {
+      "display": "take a break",
+      "input": "take a break",
+      "annotation": "take a break / 休憩する",
+      "input_type": "word"
+    },
+    {
+      "display": "take a look",
+      "input": "take a look",
+      "annotation": "take a look / 見る",
+      "input_type": "word"
+    },
+    {
+      "display": "take a picture",
+      "input": "take a picture",
+      "annotation": "take a picture / 写真を撮る",
+      "input_type": "word"
+    },
+    {
+      "display": "take a seat",
+      "input": "take a seat",
+      "annotation": "take a seat / 座る",
+      "input_type": "word"
+    },
+    {
+      "display": "take care of",
+      "input": "take care of",
+      "annotation": "take care of / 〜の世話をする",
+      "input_type": "word"
+    },
+    {
+      "display": "take off",
+      "input": "take off",
+      "annotation": "take off / 脱ぐ、離陸する",
+      "input_type": "word"
+    },
+    {
+      "display": "take part in",
+      "input": "take part in",
+      "annotation": "take part in / 〜に参加する",
+      "input_type": "word"
+    },
+    {
+      "display": "take place",
+      "input": "take place",
+      "annotation": "take place / 行われる",
+      "input_type": "word"
+    },
+    {
+      "display": "thanks to",
+      "input": "thanks to",
+      "annotation": "thanks to / 〜のおかげで",
+      "input_type": "word"
+    },
+    {
+      "display": "these days",
+      "input": "these days",
+      "annotation": "these days / 近ごろ",
+      "input_type": "word"
+    },
+    {
+      "display": "think of",
+      "input": "think of",
+      "annotation": "think of / 〜を思いつく",
+      "input_type": "word"
+    },
+    {
+      "display": "throw away",
+      "input": "throw away",
+      "annotation": "throw away / 捨てる",
+      "input_type": "word"
+    },
+    {
+      "display": "try on",
+      "input": "try on",
+      "annotation": "try on / 試着する",
+      "input_type": "word"
+    },
+    {
+      "display": "turn down",
+      "input": "turn down",
+      "annotation": "turn down / 断る、音を小さくする",
+      "input_type": "word"
+    },
+    {
+      "display": "turn off",
+      "input": "turn off",
+      "annotation": "turn off / 消す",
+      "input_type": "word"
+    },
+    {
+      "display": "turn on",
+      "input": "turn on",
+      "annotation": "turn on / つける",
+      "input_type": "word"
+    },
+    {
+      "display": "up to date",
+      "input": "up to date",
+      "annotation": "up to date / 最新の",
+      "input_type": "word"
+    },
+    {
+      "display": "used to",
+      "input": "used to",
+      "annotation": "used to / 以前は〜した",
+      "input_type": "word"
+    },
+    {
+      "display": "wait for",
+      "input": "wait for",
+      "annotation": "wait for / 〜を待つ",
+      "input_type": "word"
+    },
+    {
+      "display": "wait in line",
+      "input": "wait in line",
+      "annotation": "wait in line / 列に並んで待つ",
+      "input_type": "word"
+    },
+    {
+      "display": "wake up",
+      "input": "wake up",
+      "annotation": "wake up / 目を覚ます",
+      "input_type": "word"
+    },
+    {
+      "display": "work on",
+      "input": "work on",
+      "annotation": "work on / 〜に取り組む",
+      "input_type": "word"
+    },
+    {
+      "display": "worry about",
+      "input": "worry about",
+      "annotation": "worry about / 〜を心配する",
+      "input_type": "word"
+    },
+    {
+      "display": "would like to",
+      "input": "would like to",
+      "annotation": "would like to / 〜したい",
+      "input_type": "word"
+    },
+    {
+      "display": "write down",
+      "input": "write down",
+      "annotation": "write down / 書き留める",
+      "input_type": "word"
+    }
+  ],
+  "records": [],
+  "createdAt": "2026-11-28T00:00:00.000Z"
+}

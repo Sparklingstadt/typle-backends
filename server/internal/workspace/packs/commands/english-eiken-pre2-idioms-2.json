@@ -1,0 +1,256 @@
+{
+  "id": "english-eiken-pre2-idioms-2",
+  "name": "英検準2級レベル（熟語2）",
+  "category": "語学",
+  "tags": [
+    "英語"
+  ],
+  "group": "英語：英検準2級レベル熟語",
+  "levels": [
+    "熟語2"
+  ],
+  "words": [
+    {
+      "display": "be tired of",
+      "input": "be tired of",
+      "annotation": "be tired of / 〜に飽きている",
+      "input_type": "word"
+    },
+    {
+      "display": "be used to",
+      "input": "be used to",
+      "annotation": "be used to / 〜に慣れている",
+      "input_type": "word"
+    },
+    {
+      "display": "be worried about",
+      "input": "be worried about",
+      "annotation": "be worried about / 〜を心配している",
+      "input_type": "word"
+    },
+    {
+      "display": "because of",
+      "input": "because of",
+      "annotation": "because of / 〜のために",
+      "input_type": "word"
+    },
+    {
+      "display": "believe in",
+      "input": "believe in",
+      "annotation": "believe in / 〜の存在を信じる",
+      "input_type": "word"
+    },
+    {
+      "display": "belong to",
+      "input": "belong to",
+      "annotation": "belong to / 〜に所属する",
+      "input_type": "word"
+    },
+    {
+      "display": "break down",
+      "input": "break down",
+      "annotation": "break down / 故障する",
+      "input_type": "word"
+    },
+    {
+      "display": "bring back",
+      "input": "bring back",
+      "annotation": "bring back / 持ち帰る",
+      "input_type": "word"
+    },
+    {
+      "display": "by accident",
+      "input": "by accident",
+      "annotation": "by accident / 偶然に",
+      "input_type": "word"
+    },
+    {
+      "display": "by mistake",
+      "input": "by mistake",
+      "annotation": "by mistake / 誤って",
+      "input_type": "word"
+    },
+    {
+      "display": "by the way",
+      "input": "by the way",
+      "annotation": "by the way / ところで",
+      "input_type": "word"
+    },
+    {
+      "display": "call back",
+      "input": "call back",
+      "annotation": "call back / 折り返し電話する",
+      "input_type": "word"
+    },
+    {
+      "display": "calm down",
+      "input": "calm down",
+      "annotation": "calm down / 落ち着く",
+      "input_type": "word"
+    },
+    {
+      "display": "care about",
+      "input": "care about",
+      "annotation": "care about / 〜を気にかける",
+      "input_type": "word"
+    },
+    {
+      "display": "carry out",
+      "input": "carry out",
+      "annotation": "carry out / 実行する",
+      "input_type": "word"
+    },
+    {
+      "display": "catch up with",
+      "input": "catch up with",
+      "annotation": "catch up with / 〜に追いつく",
+      "input_type": "word"
+    },
+    {
+      "display": "check in",
+      "input": "check in",
+      "annotation": "check in / チェックインする",
+      "input_type": "word"
+    },
+    {
+      "display": "cheer up",
+      "input": "cheer up",
+      "annotation": "cheer up / 元気づける",
+      "input_type": "word"
+    },
+    {
+      "display": "come back",
+      "input": "come back",
+      "annotation": "come back / 戻る",
+      "input_type": "word"
+    },
+    {
+      "display": "come true",
+      "input": "come true",
+      "annotation": "come true / 実現する",
+      "input_type": "word"
+    },
+    {
+      "display": "come up with",
+      "input": "come up with",
+      "annotation": "come up with / 〜を思いつく",
+      "input_type": "word"
+    },
+    {
+      "display": "cut down",
+      "input": "cut down",
+      "annotation": "cut down / 切り倒す、減らす",
+      "input_type": "word"
+    },
+    {
+      "display": "deal with",
+      "input": "deal with",
+      "annotation": "deal with / 〜を扱う",
+      "input_type": "word"
+    },
+    {
+      "display": "depend on",
+      "input": "depend on",
+      "annotation": "depend on / 〜に頼る",
+      "input_type": "word"
+    },
+    {
+      "display": "do without",
+      "input": "do without",
+      "annotation": "do without / 〜なしで済ませる",
+      "input_type": "word"
+    },
+    {
+      "display": "drop by",
+      "input": "drop by",
+      "annotation": "drop by / 立ち寄る",
+      "input_type": "word"
+    },
+    {
+      "display": "each other",
+      "input": "each other",
+      "annotation": "each other / お互い",
+      "input_type": "word"
+    },
+    {
+      "display": "eat out",
+      "input": "eat out",
+      "annotation": "eat out / 外食する",
+      "input_type": "word"
+    },
+    {
+      "display": "end up",
+      "input": "end up",
+      "annotation": "end up / 結局〜になる",
+      "input_type": "word"
+    },
+    {
+      "display": "fall asleep",
+      "input": "fall asleep",
+      "annotation": "fall asleep / 眠り込む",
+      "input_type": "word"
+    },
+    {
+      "display": "fall down",
+      "input": "fall down",
+      "annotation": "fall down / 倒れる",
+      "input_type": "word"
+    },
+    {
+      "display": "far away",
+      "input": "far away",
+      "annotation": "far away / 遠く離れて",
+      "input_type": "word"
+    },
+    {
+      "display": "far from",
+      "input": "far from",
+      "annotation": "far from / 〜から遠い",
+      "input_type": "word"
+    },
+    {
+      "display": "feel like",
+      "input": "feel like",
+      "annotation": "feel like / 〜したい気がする",
+      "input_type": "word"
+    },
+    {
+      "display": "fill in",
+      "input": "fill in",
+      "annotation": "fill in / 記入する",
+      "input_type": "word"
+    },
+    {
+      "display": "fill out",
+      "input": "fill out",
+      "annotation": "fill out / 記入する",
+      "input_type": "word"
+    },
+    {
+      "display": "find out",
+      "input": "find out",
+      "annotation": "find out / 見つけ出す",
+      "input_type": "word"
+    },
+    {
+      "display": "for a while",
+      "input": "for a while",
+      "annotation": "for a while / しばらくの間",
+      "input_type": "word"
+    },
+    {
+      "display": "for example",
+      "input": "for example",
+      "annotation": "for example / たとえば",
+      "input_type": "word"
+    },
+    {
+      "display": "for free",
+      "input": "for free",
+      "annotation": "for free / 無料で",
+      "input_type": "word"
+    }
+  ],
+  "records": [],
+  "createdAt": "2026-11-28T00:00:00.000Z"
+}

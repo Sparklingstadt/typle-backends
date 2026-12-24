@@ -7,10 +7,8 @@ module Typle
                           :request_sign_up, :login_hint, :additional_params, :additional_data, keyword_init: true) do
     # socialSignInBodySchema, its fields checked in its order: callbackURL, newUserCallbackURL, errorCallbackURL,
     # provider (any string), disableRedirect, scopes, requestSignUp, loginHint, additionalParams (a record of strings
-    # without RESERVED_AUTHORIZATION_PARAMS) and additionalData (a record). relogin is the before hook of sidRelogin
-    # (src/server/sidLogin.ts), which runs ahead of the schema: a Sparklingstadt ID login with the relogin cookie gets
-    # additionalParams {...additionalParams, prompt: "login"}. Raises the 400 VALIDATION_ERROR of a body it refuses.
-    def self.validate(body, relogin)
+    # without RESERVED_AUTHORIZATION_PARAMS) and additionalData (a record). Raises the 400 VALIDATION_ERROR of a body it refuses.
+    def self.validate(body)
       issues = AuthValidation.new
       return issues.check! unless issues.expect_object(body, optional: false)
 
@@ -45,7 +43,7 @@ module Typle
       issues.expect(fields, "loginHint", "string")
       out.login_hint = text(fields["loginHint"])
 
-      params = additional_params(fields, relogin, issues)
+      params = additional_params(fields, issues)
       if params
         valid = true
         params.each do |name, value|
@@ -73,13 +71,7 @@ module Typle
 
     # The additionalParams the schema looks at, [[name, value], ...], or nil when there are none to look at (absent, or
     # not a record: an issue then).
-    def self.additional_params(fields, relogin, issues)
-      if relogin
-        entries = JsObject.spread(fields["additionalParams"])
-        at = entries.index { |name, _| name == "prompt" }
-        at ? entries[at] = ["prompt", "login"] : entries << %w[prompt login]
-        return entries
-      end
+    def self.additional_params(fields, issues)
       return nil unless fields.key?("additionalParams")
 
       params = fields["additionalParams"]

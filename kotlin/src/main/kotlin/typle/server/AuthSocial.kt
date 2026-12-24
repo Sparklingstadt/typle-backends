@@ -2,11 +2,7 @@ package typle.server
 
 import typle.auth.AuthorizationRequest
 import typle.auth.PROVIDER_GITHUB
-import typle.auth.PROVIDER_SID
 import typle.auth.RESERVED_AUTHORIZATION_PARAMS
-import typle.auth.SID_RELOGIN_COOKIE
-import typle.auth.SID_SCOPES
-import typle.auth.SidDiscovery
 import typle.auth.StateRequest
 import typle.auth.authorizationUrl
 import typle.auth.callbackUrl
@@ -21,7 +17,7 @@ import typle.lib.jsKeys
 import typle.lib.jsObject
 
 // server/internal/web/auth_social.go: POST /api/auth/sign-in/social (signInSocial of better-auth/dist/api/routes/
-// sign-in.mjs), the start of a GitHub or Sparklingstadt ID login.
+// sign-in.mjs), the start of a GitHub login.
 
 /** BASE_ERROR_CODES.PROVIDER_NOT_FOUND. */
 const val PROVIDER_NOT_FOUND = """{"message":"Provider not found","code":"PROVIDER_NOT_FOUND"}"""
@@ -44,30 +40,11 @@ internal class SocialBody(
 )
 
 /**
- * hasReloginCookie of src/server/sidLogin.ts: whether the Cookie header has typle-sid-relogin, whatever its value.
- */
-internal fun hasReloginCookie(request: Request): Boolean =
-    (request.header("Cookie") ?: "").split(';').any { it.trim().startsWith("$SID_RELOGIN_COOKIE=") }
-
-/**
- * { ...value } as a JS object literal spreads it: an object's own members, an array's elements and a string's UTF-16 units
- * under their indexes; nothing of any other value.
- */
-private fun jsSpread(value: Any?): JsObject = when (value) {
-    is JsObject -> JsObject(value)
-    is JsArray -> JsObject().apply { value.forEachIndexed { i, item -> put(i.toString(), item) } }
-    is String -> JsObject().apply { value.forEachIndexed { i, unit -> put(i.toString(), unit.toString()) } }
-    else -> JsObject()
-}
-
-/**
  * socialSignInBodySchema, its fields checked in its order: callbackURL, newUserCallbackURL, errorCallbackURL, provider
  * (any string), disableRedirect, scopes, requestSignUp, loginHint, additionalParams (a record of strings without
- * RESERVED_AUTHORIZATION_PARAMS) and additionalData (a record). relogin is the before hook of sidRelogin
- * (src/server/sidLogin.ts), which runs ahead of the schema: a Sparklingstadt ID login with the relogin cookie gets
- * additionalParams {...additionalParams, prompt: "login"}. Answers (throws Answered) the 400 VALIDATION_ERROR.
+ * RESERVED_AUTHORIZATION_PARAMS) and additionalData (a record). Answers (throws Answered) the 400 VALIDATION_ERROR.
  */
-private fun validateSocialBody(body: AuthBody, relogin: Boolean): SocialBody {
+private fun validateSocialBody(body: AuthBody): SocialBody {
     val issues = Validation()
     if (!issues.expectObject(body, false)) issues.answer()
     val fields = body.fields
@@ -92,7 +69,6 @@ private fun validateSocialBody(body: AuthBody, relogin: Boolean): SocialBody {
 
     val additionalParams = ArrayList<Pair<String, String>>()
     val params: JsObject? = when {
-        relogin -> jsSpread(fields["additionalParams"]).apply { put("prompt", "login") }
         !fields.containsKey("additionalParams") -> null
         else -> fields["additionalParams"] as? JsObject
             ?: null.also { issues.add("additionalParams", "Invalid input: expected record, received ${jsType(fields["additionalParams"], true)}") }
@@ -136,15 +112,13 @@ private fun validateSocialBody(body: AuthBody, relogin: Boolean): SocialBody {
 }
 
 /**
- * POST /api/auth/sign-in/social for typle-r's providers, GitHub (github, when AUTH_GITHUB_ID and AUTH_GITHUB_SECRET are
- * set) and Sparklingstadt ID (sid, through genericOAuth, when AUTH_SID_* are set). In Better Auth's order:
+ * POST /api/auth/sign-in/social for typle-r's provider, GitHub (github, when AUTH_GITHUB_ID and AUTH_GITHUB_SECRET are
+ * set). In Better Auth's order:
  *
  *  - the body is read and originCheckMiddleware checks the origin and the redirects (post);
- *  - the before hooks: authPaths (src/server/authPaths.ts) refuses a body with an idToken (400), and sidRelogin asks a
- *    Sparklingstadt ID login with the relogin cookie for the password (prompt=login);
+ *  - the before hook: authPaths (src/server/authPaths.ts) refuses a body with an idToken (400);
  *  - the body schema (400 VALIDATION_ERROR);
- *  - a provider that is not configured, or a Sparklingstadt ID whose discovery document cannot be read, is 404
- *    PROVIDER_NOT_FOUND;
+ *  - a provider that is not configured is 404 PROVIDER_NOT_FOUND;
  *  - the state is made (newState): the signed state cookie, then its verification row (a database that fails is 500
  *    without a body or any cookie, as better-call answers an error that is no APIError);
  *  - the answer is { url, redirect } with the provider's authorization URL, also in Location unless disableRedirect.
@@ -159,47 +133,18 @@ internal fun AuthRoutes.signInSocial(request: Request): Response {
     val body = post(request, settings)
     val fields = body.fields
     if (fields.containsKey("idToken")) return AuthAnswer().json(400, apiError("A login starts at the provider", null))
-    val relogin = fields["provider"] == PROVIDER_SID && hasReloginCookie(request)
-    val input = validateSocialBody(body, relogin)
+    val input = validateSocialBody(body)
 
     val redirectUri = callbackUrl(settings.origin, input.provider)
     val github = settings.github
-    val sid = settings.sid
-    var authorization: AuthorizationRequest
-    var nonce = false
-    when {
-        // disableDefaultScope: only the scopes the body asks for.
-        input.provider == PROVIDER_GITHUB && github != null -> authorization = AuthorizationRequest(
-            endpoint = settings.githubEndpoints.authorize, clientId = github.id, scopes = input.scopes, redirectUri = redirectUri,
-            loginHint = input.loginHint, additionalParams = input.additionalParams,
-        )
-        input.provider == PROVIDER_SID && sid != null -> {
-            val discovery = try {
-                SidDiscovery.load(sid.issuer, http)
-            } catch (error: Exception) {
-                // genericOAuth skips a provider whose discovery fails: it is not found.
-                report(request, error, "auth.sign-in.social.discovery")
-                return AuthAnswer().json(404, PROVIDER_NOT_FOUND)
-            }
-            // The body's scopes, then the provider's; an OpenID provider is always asked for openid.
-            var scopes = input.scopes + SID_SCOPES
-            if (discovery.signingAlgs.isNotEmpty() && "openid" !in scopes) scopes = listOf("openid") + scopes
-            authorization = AuthorizationRequest(
-                endpoint = discovery.authorizationEndpoint, clientId = sid.id, scopes = scopes, redirectUri = redirectUri,
-                loginHint = input.loginHint, additionalParams = input.additionalParams,
-            )
-            // requireIdTokenVerification: the ID token is bound to this login by a nonce.
-            nonce = true
-        }
-        else -> return AuthAnswer().json(404, PROVIDER_NOT_FOUND)
-    }
+    if (input.provider != PROVIDER_GITHUB || github == null) return AuthAnswer().json(404, PROVIDER_NOT_FOUND)
 
     // c.body?.callbackURL || c.context.options.baseURL
     val callbackURL = input.callbackURL?.ifEmpty { null } ?: settings.origin
     val now = now()
     val (state, data) = newState(StateRequest(
         callbackURL = callbackURL, errorURL = input.errorCallbackURL, newUserURL = input.newUserCallbackURL,
-        requestSignUp = input.requestSignUp, additionalData = input.additionalData, nonce = nonce,
+        requestSignUp = input.requestSignUp, additionalData = input.additionalData,
     ), now)
     val answer = AuthAnswer()
     answer.set(setCookie(stateCookie(settings.secure), Sessions.sign(state, settings.secret)))
@@ -213,9 +158,12 @@ internal fun AuthRoutes.signInSocial(request: Request): Response {
         return AuthAnswer().empty(500)
     }
 
-    authorization = authorization.copy(state = state, codeVerifier = data.codeVerifier, nonce = data.idTokenNonce ?: "")
     val location = try {
-        authorizationUrl(authorization)
+        // disableDefaultScope: only the scopes the body asks for.
+        authorizationUrl(AuthorizationRequest(
+            endpoint = settings.githubEndpoints.authorize, clientId = github.id, state = state, scopes = input.scopes, redirectUri = redirectUri,
+            loginHint = input.loginHint, codeVerifier = data.codeVerifier, additionalParams = input.additionalParams,
+        ))
     } catch (error: IllegalArgumentException) {
         // new URL() of a bad endpoint throws a TypeError, which is no APIError: 500 without a body.
         report(request, error, "auth.sign-in.social")

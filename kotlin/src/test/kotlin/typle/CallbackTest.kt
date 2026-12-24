@@ -3,8 +3,6 @@ package typle
 import typle.auth.Github
 import typle.auth.GithubNoAccountId
 import typle.auth.GithubProfileThrows
-import typle.auth.Sid
-import typle.auth.SidRefused
 import typle.auth.StateSecurityMismatch
 import typle.auth.appendQueryParams
 import typle.auth.parseStateData
@@ -15,10 +13,8 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
-import kotlin.test.assertTrue
-import kotlin.test.fail
 
-// server/internal/auth/callback_test.go, github_test.go and sid_test.go: the pure parts of the login callbacks.
+// server/internal/auth/callback_test.go and github_test.go: the pure parts of the login callback.
 
 class CallbackTest {
     // The verification row's value read back as stateDataSchema of better-auth/dist/state.mjs reads it, and checked
@@ -27,8 +23,8 @@ class CallbackTest {
     fun `TestParseStateData`() {
         val data = parseStateData("""{"from":"menu","callbackURL":"/play","codeVerifier":"v","errorURL":"/signin","newUserURL":"/new",""" +
             """"expiresAt":1764331200000.5,"requestSignUp":true,"idTokenNonce":"n","oauthState":"s"}""", "s")
-        assertEquals(listOf("/play", "v", "/signin", "/new", "n", "s"),
-            listOf(data.callbackURL, data.codeVerifier, data.errorURL, data.newUserURL, data.idTokenNonce, data.oauthState))
+        assertEquals(listOf("/play", "v", "/signin", "/new", "s"),
+            listOf(data.callbackURL, data.codeVerifier, data.errorURL, data.newUserURL, data.oauthState))
         assertEquals(1764331200000L, data.expiresAt)
         assertEquals(true, data.requestSignUp)
         // Without an oauthState the state is not compared.
@@ -127,36 +123,5 @@ class CallbackTest {
         for (body in listOf("""{"login":"ann"}""", """{"id":null,"login":"ann"}""", """{"id":" ","login":"ann"}""")) {
             assertFailsWith<GithubNoAccountId>(body) { Github.decodeProfile(body) }
         }
-    }
-
-    // sidUser of src/server/sidLogin.ts.
-    @Test
-    fun `TestSidUser`() {
-        for ((claims, want) in listOf(
-            mapOf("sub" to "abc", "email_verified" to true, "name" to " Ann ", "email" to "a@x") to ("sid:abc" to "Ann"),
-            mapOf("sub" to "abc", "email_verified" to true, "name" to " ", "email" to "ann@example.test") to ("sid:abc" to "ann"),
-            mapOf("sub" to "abc", "email_verified" to true, "name" to 5.0) to ("sid:abc" to ""),
-            mapOf("sub" to "a1", "email_verified" to true) to ("sid:a1" to ""),
-        )) {
-            assertEquals(want, Sid.user(claims), "$claims")
-        }
-        for (claims in listOf(
-            mapOf("sub" to "abc", "email_verified" to false),
-            mapOf("sub" to "abc", "email_verified" to "true"),
-            mapOf("sub" to "abc"),
-            mapOf("sub" to "ABC", "email_verified" to true),
-            mapOf("sub" to "a-b", "email_verified" to true),
-            mapOf("sub" to "", "email_verified" to true),
-            mapOf("sub" to 5.0, "email_verified" to true),
-            mapOf("email_verified" to true),
-        )) {
-            try {
-                fail("$claims: Sid.user = ${Sid.user(claims)}")
-            } catch (_: SidRefused) {
-            }
-        }
-        // encodeBasicCredentials: each part form-urlencoded before base64.
-        assertEquals("Basic " + java.util.Base64.getEncoder().encodeToString("a+b%3A:s%2Fc".toByteArray()), Sid.basicCredentials("a b:", "s/c"))
-        assertTrue(Sid.basicCredentials("sid-client", "sid-secret").endsWith("c2lkLWNsaWVudDpzaWQtc2VjcmV0"))
     }
 }

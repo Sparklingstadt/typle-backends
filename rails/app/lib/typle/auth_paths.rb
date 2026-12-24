@@ -7,7 +7,7 @@ module Typle
     DEMO_LOGIN = "/sign-in/demo".freeze
 
     # Each path the logins use, by its method, as ALLOWED of src/server/authPaths.ts.
-    ALLOWED = Set["GET /get-session", "POST /sign-out", "POST /sign-in/social", "GET /callback/github", "GET /callback/sid"].freeze
+    ALLOWED = Set["GET /get-session", "POST /sign-out", "POST /sign-in/social", "GET /callback/github"].freeze
 
     # A whole number of seconds as COOKIE_CACHE_SECONDS may give it: ASCII digits only (no sign, point or space).
     DIGITS = /\A[0-9]+\z/

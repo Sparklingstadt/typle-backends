@@ -1,0 +1,256 @@
+{
+  "id": "japanese-kanyouku-4",
+  "name": "日本語：慣用句（その4）",
+  "category": "語学",
+  "tags": [
+    "日本語"
+  ],
+  "group": "日本語：慣用句",
+  "levels": [
+    "その4"
+  ],
+  "words": [
+    {
+      "display": "脇が甘い",
+      "input": "わきがあまい",
+      "annotation": "わきがあまい / 守りが弱い",
+      "input_type": "word"
+    },
+    {
+      "display": "揚げ足を取る",
+      "input": "あげあしをとる",
+      "annotation": "あげあしをとる / 言葉尻をとらえて責める",
+      "input_type": "word"
+    },
+    {
+      "display": "足元を見る",
+      "input": "あしもとをみる",
+      "annotation": "あしもとをみる / 弱みにつけこむ",
+      "input_type": "word"
+    },
+    {
+      "display": "足を引っ張る",
+      "input": "あしをひっぱる",
+      "annotation": "あしをひっぱる / 邪魔をする",
+      "input_type": "word"
+    },
+    {
+      "display": "頭が固い",
+      "input": "あたまがかたい",
+      "annotation": "あたまがかたい / 融通がきかない",
+      "input_type": "word"
+    },
+    {
+      "display": "頭が切れる",
+      "input": "あたまがきれる",
+      "annotation": "あたまがきれる / 頭の回転が速い",
+      "input_type": "word"
+    },
+    {
+      "display": "頭が下がる",
+      "input": "あたまがさがる",
+      "annotation": "あたまがさがる / 感心する",
+      "input_type": "word"
+    },
+    {
+      "display": "頭を冷やす",
+      "input": "あたまをひやす",
+      "annotation": "あたまをひやす / 冷静になる",
+      "input_type": "word"
+    },
+    {
+      "display": "油を絞る",
+      "input": "あぶらをしぼる",
+      "annotation": "あぶらをしぼる / 厳しく叱る",
+      "input_type": "word"
+    },
+    {
+      "display": "お茶を濁す",
+      "input": "おちゃをにごす",
+      "annotation": "おちゃをにごす / その場をごまかす",
+      "input_type": "word"
+    },
+    {
+      "display": "肩身が狭い",
+      "input": "かたみがせまい",
+      "annotation": "かたみがせまい / 引け目を感じる",
+      "input_type": "word"
+    },
+    {
+      "display": "肩を並べる",
+      "input": "かたをならべる",
+      "annotation": "かたをならべる / 対等の力を持つ",
+      "input_type": "word"
+    },
+    {
+      "display": "肝に銘じる",
+      "input": "きもにめいじる",
+      "annotation": "きもにめいじる / 心に深く刻む",
+      "input_type": "word"
+    },
+    {
+      "display": "口が減らない",
+      "input": "くちがへらない",
+      "annotation": "くちがへらない / 屁理屈を言う",
+      "input_type": "word"
+    },
+    {
+      "display": "口をそろえる",
+      "input": "くちをそろえる",
+      "annotation": "くちをそろえる / 同じことを言う",
+      "input_type": "word"
+    },
+    {
+      "display": "首をかしげる",
+      "input": "くびをかしげる",
+      "annotation": "くびをかしげる / 疑問に思う",
+      "input_type": "word"
+    },
+    {
+      "display": "首を突っ込む",
+      "input": "くびをつっこむ",
+      "annotation": "くびをつっこむ / 関わる",
+      "input_type": "word"
+    },
+    {
+      "display": "しのぎを削る",
+      "input": "しのぎをけずる",
+      "annotation": "しのぎをけずる / 激しく争う",
+      "input_type": "word"
+    },
+    {
+      "display": "尻に火がつく",
+      "input": "しりにひがつく",
+      "annotation": "しりにひがつく / 切羽詰まる",
+      "input_type": "word"
+    },
+    {
+      "display": "すずめの涙",
+      "input": "すずめのなみだ",
+      "annotation": "すずめのなみだ / ごくわずか",
+      "input_type": "word"
+    },
+    {
+      "display": "手塩にかける",
+      "input": "てしおにかける",
+      "annotation": "てしおにかける / 大切に育てる",
+      "input_type": "word"
+    },
+    {
+      "display": "長い目で見る",
+      "input": "ながいめでみる",
+      "annotation": "ながいめでみる / 将来を考えて見守る",
+      "input_type": "word"
+    },
+    {
+      "display": "二の足を踏む",
+      "input": "にのあしをふむ",
+      "annotation": "にのあしをふむ / ためらう",
+      "input_type": "word"
+    },
+    {
+      "display": "寝た子を起こす",
+      "input": "ねたこをおこす",
+      "annotation": "ねたこをおこす / 収まった問題を蒸し返す",
+      "input_type": "word"
+    },
+    {
+      "display": "歯止めをかける",
+      "input": "はどめをかける",
+      "annotation": "はどめをかける / 行き過ぎを防ぐ",
+      "input_type": "word"
+    },
+    {
+      "display": "鼻であしらう",
+      "input": "はなであしらう",
+      "annotation": "はなであしらう / 冷たく扱う",
+      "input_type": "word"
+    },
+    {
+      "display": "歯に衣着せぬ",
+      "input": "はにきぬきせぬ",
+      "annotation": "はにきぬきせぬ / 遠慮なく言う",
+      "input_type": "word"
+    },
+    {
+      "display": "腹を抱える",
+      "input": "はらをかかえる",
+      "annotation": "はらをかかえる / 大笑いする",
+      "input_type": "word"
+    },
+    {
+      "display": "歯を食いしばる",
+      "input": "はをくいしばる",
+      "annotation": "はをくいしばる / じっと耐える",
+      "input_type": "word"
+    },
+    {
+      "display": "引けを取らない",
+      "input": "ひけをとらない",
+      "annotation": "ひけをとらない / 劣らない",
+      "input_type": "word"
+    },
+    {
+      "display": "膝を交える",
+      "input": "ひざをまじえる",
+      "annotation": "ひざをまじえる / 親しく話し合う",
+      "input_type": "word"
+    },
+    {
+      "display": "袋のねずみ",
+      "input": "ふくろのねずみ",
+      "annotation": "ふくろのねずみ / 逃げ場がない",
+      "input_type": "word"
+    },
+    {
+      "display": "眉をひそめる",
+      "input": "まゆをひそめる",
+      "annotation": "まゆをひそめる / 不快な顔をする",
+      "input_type": "word"
+    },
+    {
+      "display": "耳を疑う",
+      "input": "みみをうたがう",
+      "annotation": "みみをうたがう / 聞いたことが信じられない",
+      "input_type": "word"
+    },
+    {
+      "display": "虫が好かない",
+      "input": "むしがすかない",
+      "annotation": "むしがすかない / 何となく嫌い",
+      "input_type": "word"
+    },
+    {
+      "display": "目と鼻の先",
+      "input": "めとはなのさき",
+      "annotation": "めとはなのさき / とても近い",
+      "input_type": "word"
+    },
+    {
+      "display": "目を光らせる",
+      "input": "めをひからせる",
+      "annotation": "めをひからせる / 厳しく見張る",
+      "input_type": "word"
+    },
+    {
+      "display": "目を丸くする",
+      "input": "めをまるくする",
+      "annotation": "めをまるくする / 驚く",
+      "input_type": "word"
+    },
+    {
+      "display": "元も子もない",
+      "input": "もともこもない",
+      "annotation": "もともこもない / すべてを失う",
+      "input_type": "word"
+    },
+    {
+      "display": "指をくわえる",
+      "input": "ゆびをくわえる",
+      "annotation": "ゆびをくわえる / うらやましく見ている",
+      "input_type": "word"
+    }
+  ],
+  "records": [],
+  "createdAt": "2026-11-28T00:00:00.000Z"
+}

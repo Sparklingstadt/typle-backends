@@ -1,0 +1,256 @@
+{
+  "id": "japanese-yojijukugo-2",
+  "name": "日本語：四字熟語（その2）",
+  "category": "語学",
+  "tags": [
+    "日本語"
+  ],
+  "group": "日本語：四字熟語",
+  "levels": [
+    "その2"
+  ],
+  "words": [
+    {
+      "display": "以心伝心",
+      "input": "いしんでんしん",
+      "annotation": "いしんでんしん / 言葉なしで心が通じ合う",
+      "input_type": "word"
+    },
+    {
+      "display": "一念発起",
+      "input": "いちねんほっき",
+      "annotation": "いちねんほっき / 決心して物事を始める",
+      "input_type": "word"
+    },
+    {
+      "display": "一部始終",
+      "input": "いちぶしじゅう",
+      "annotation": "いちぶしじゅう / 始めから終わりまで全部",
+      "input_type": "word"
+    },
+    {
+      "display": "一網打尽",
+      "input": "いちもうだじん",
+      "annotation": "いちもうだじん / 一度に全部捕らえる",
+      "input_type": "word"
+    },
+    {
+      "display": "一喜一憂",
+      "input": "いっきいちゆう",
+      "annotation": "いっきいちゆう / 状況に喜んだり心配したり",
+      "input_type": "word"
+    },
+    {
+      "display": "一騎当千",
+      "input": "いっきとうせん",
+      "annotation": "いっきとうせん / 一人で千人に匹敵する",
+      "input_type": "word"
+    },
+    {
+      "display": "一心不乱",
+      "input": "いっしんふらん",
+      "annotation": "いっしんふらん / 一つのことに集中する",
+      "input_type": "word"
+    },
+    {
+      "display": "意味深長",
+      "input": "いみしんちょう",
+      "annotation": "いみしんちょう / 深い意味を含む",
+      "input_type": "word"
+    },
+    {
+      "display": "因果応報",
+      "input": "いんがおうほう",
+      "annotation": "いんがおうほう / 行いに応じた報いがある",
+      "input_type": "word"
+    },
+    {
+      "display": "栄枯盛衰",
+      "input": "えいこせいすい",
+      "annotation": "えいこせいすい / 栄えたり衰えたりする",
+      "input_type": "word"
+    },
+    {
+      "display": "傍目八目",
+      "input": "おかめはちもく",
+      "annotation": "おかめはちもく / 第三者のほうが正しく判断できる",
+      "input_type": "word"
+    },
+    {
+      "display": "我田引水",
+      "input": "がでんいんすい",
+      "annotation": "がでんいんすい / 自分に都合よく物事を運ぶ",
+      "input_type": "word"
+    },
+    {
+      "display": "完全無欠",
+      "input": "かんぜんむけつ",
+      "annotation": "かんぜんむけつ / 欠点がまったくない",
+      "input_type": "word"
+    },
+    {
+      "display": "奇想天外",
+      "input": "きそうてんがい",
+      "annotation": "きそうてんがい / 思いもよらない",
+      "input_type": "word"
+    },
+    {
+      "display": "空前絶後",
+      "input": "くうぜんぜつご",
+      "annotation": "くうぜんぜつご / 過去にも未来にもない",
+      "input_type": "word"
+    },
+    {
+      "display": "空理空論",
+      "input": "くうりくうろん",
+      "annotation": "くうりくうろん / 役に立たない理論",
+      "input_type": "word"
+    },
+    {
+      "display": "言行一致",
+      "input": "げんこういっち",
+      "annotation": "げんこういっち / 言葉と行いが同じ",
+      "input_type": "word"
+    },
+    {
+      "display": "公私混同",
+      "input": "こうしこんどう",
+      "annotation": "こうしこんどう / 仕事と私事を混同する",
+      "input_type": "word"
+    },
+    {
+      "display": "広大無辺",
+      "input": "こうだいむへん",
+      "annotation": "こうだいむへん / 限りなく広い",
+      "input_type": "word"
+    },
+    {
+      "display": "荒唐無稽",
+      "input": "こうとうむけい",
+      "annotation": "こうとうむけい / でたらめで根拠がない",
+      "input_type": "word"
+    },
+    {
+      "display": "古今東西",
+      "input": "ここんとうざい",
+      "annotation": "ここんとうざい / いつでもどこでも",
+      "input_type": "word"
+    },
+    {
+      "display": "誇大妄想",
+      "input": "こだいもうそう",
+      "annotation": "こだいもうそう / 自分を過大に思い込む",
+      "input_type": "word"
+    },
+    {
+      "display": "言語道断",
+      "input": "ごんごどうだん",
+      "annotation": "ごんごどうだん / もってのほか",
+      "input_type": "word"
+    },
+    {
+      "display": "再三再四",
+      "input": "さいさんさいし",
+      "annotation": "さいさんさいし / 何度も",
+      "input_type": "word"
+    },
+    {
+      "display": "三寒四温",
+      "input": "さんかんしおん",
+      "annotation": "さんかんしおん / 寒い日と暖かい日が繰り返す",
+      "input_type": "word"
+    },
+    {
+      "display": "山紫水明",
+      "input": "さんしすいめい",
+      "annotation": "さんしすいめい / 自然の景色が美しい",
+      "input_type": "word"
+    },
+    {
+      "display": "三位一体",
+      "input": "さんみいったい",
+      "annotation": "さんみいったい / 三つが一つにまとまる",
+      "input_type": "word"
+    },
+    {
+      "display": "時期尚早",
+      "input": "じきしょうそう",
+      "annotation": "じきしょうそう / まだその時ではない",
+      "input_type": "word"
+    },
+    {
+      "display": "自給自足",
+      "input": "じきゅうじそく",
+      "annotation": "じきゅうじそく / 必要な物を自分で作る",
+      "input_type": "word"
+    },
+    {
+      "display": "七転八起",
+      "input": "しちてんはっき",
+      "annotation": "しちてんはっき / 何度失敗しても立ち上がる",
+      "input_type": "word"
+    },
+    {
+      "display": "七難八苦",
+      "input": "しちなんはっく",
+      "annotation": "しちなんはっく / さまざまな災難",
+      "input_type": "word"
+    },
+    {
+      "display": "四方八方",
+      "input": "しほうはっぽう",
+      "annotation": "しほうはっぽう / あらゆる方向",
+      "input_type": "word"
+    },
+    {
+      "display": "首尾一貫",
+      "input": "しゅびいっかん",
+      "annotation": "しゅびいっかん / 方針が最後まで変わらない",
+      "input_type": "word"
+    },
+    {
+      "display": "枝葉末節",
+      "input": "しようまっせつ",
+      "annotation": "しようまっせつ / 本筋から外れた細かいこと",
+      "input_type": "word"
+    },
+    {
+      "display": "心機一転",
+      "input": "しんきいってん",
+      "annotation": "しんきいってん / 気持ちを新たにする",
+      "input_type": "word"
+    },
+    {
+      "display": "新進気鋭",
+      "input": "しんしんきえい",
+      "annotation": "しんしんきえい / 新しく現れて勢いがある",
+      "input_type": "word"
+    },
+    {
+      "display": "晴耕雨読",
+      "input": "せいこううどく",
+      "annotation": "せいこううどく / のんびりと暮らす",
+      "input_type": "word"
+    },
+    {
+      "display": "誠心誠意",
+      "input": "せいしんせいい",
+      "annotation": "せいしんせいい / 真心をこめて",
+      "input_type": "word"
+    },
+    {
+      "display": "責任転嫁",
+      "input": "せきにんてんか",
+      "annotation": "せきにんてんか / 責任を人に押しつける",
+      "input_type": "word"
+    },
+    {
+      "display": "千差万別",
+      "input": "せんさばんべつ",
+      "annotation": "せんさばんべつ / さまざまな違いがある",
+      "input_type": "word"
+    }
+  ],
+  "records": [],
+  "createdAt": "2026-11-28T00:00:00.000Z"
+}

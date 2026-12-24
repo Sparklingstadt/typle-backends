@@ -1,0 +1,256 @@
+{
+  "id": "japanese-yojijukugo-1",
+  "name": "日本語：四字熟語（その1）",
+  "category": "語学",
+  "tags": [
+    "日本語"
+  ],
+  "group": "日本語：四字熟語",
+  "levels": [
+    "その1"
+  ],
+  "words": [
+    {
+      "display": "是々非々",
+      "input": "ぜぜひひ",
+      "annotation": "ぜぜひひ / 立場によらず公平に判断する",
+      "input_type": "word"
+    },
+    {
+      "display": "自画自賛",
+      "input": "じがじさん",
+      "annotation": "じがじさん / 自分で自分をほめる",
+      "input_type": "word"
+    },
+    {
+      "display": "四苦八苦",
+      "input": "しくはっく",
+      "annotation": "しくはっく / ひどく苦しむ",
+      "input_type": "word"
+    },
+    {
+      "display": "自暴自棄",
+      "input": "じぼうじき",
+      "annotation": "じぼうじき / やけになる",
+      "input_type": "word"
+    },
+    {
+      "display": "美辞麗句",
+      "input": "びじれいく",
+      "annotation": "びじれいく / うわべを飾った言葉",
+      "input_type": "word"
+    },
+    {
+      "display": "不老不死",
+      "input": "ふろうふし",
+      "annotation": "ふろうふし / 年を取らず死なない",
+      "input_type": "word"
+    },
+    {
+      "display": "意気投合",
+      "input": "いきとうごう",
+      "annotation": "いきとうごう / 気持ちがぴったり合う",
+      "input_type": "word"
+    },
+    {
+      "display": "意気揚々",
+      "input": "いきようよう",
+      "annotation": "いきようよう / 得意げで元気がよい",
+      "input_type": "word"
+    },
+    {
+      "display": "異口同音",
+      "input": "いくどうおん",
+      "annotation": "いくどうおん / 皆が同じことを言う",
+      "input_type": "word"
+    },
+    {
+      "display": "一期一会",
+      "input": "いちごいちえ",
+      "annotation": "いちごいちえ / 一生に一度の出会い",
+      "input_type": "word"
+    },
+    {
+      "display": "有為転変",
+      "input": "ういてんぺん",
+      "annotation": "ういてんぺん / 世の中は移り変わる",
+      "input_type": "word"
+    },
+    {
+      "display": "右往左往",
+      "input": "うおうさおう",
+      "annotation": "うおうさおう / うろたえて動き回る",
+      "input_type": "word"
+    },
+    {
+      "display": "温故知新",
+      "input": "おんこちしん",
+      "annotation": "おんこちしん / 昔を学び新しい知識を得る",
+      "input_type": "word"
+    },
+    {
+      "display": "危機一髪",
+      "input": "ききいっぱつ",
+      "annotation": "ききいっぱつ / 非常に危ない瀬戸際",
+      "input_type": "word"
+    },
+    {
+      "display": "起死回生",
+      "input": "きしかいせい",
+      "annotation": "きしかいせい / 危機から立て直す",
+      "input_type": "word"
+    },
+    {
+      "display": "疑心暗鬼",
+      "input": "ぎしんあんき",
+      "annotation": "ぎしんあんき / 疑うと何でも怪しく思える",
+      "input_type": "word"
+    },
+    {
+      "display": "喜怒哀楽",
+      "input": "きどあいらく",
+      "annotation": "きどあいらく / 人のさまざまな感情",
+      "input_type": "word"
+    },
+    {
+      "display": "厚顔無恥",
+      "input": "こうがんむち",
+      "annotation": "こうがんむち / ずうずうしく恥知らず",
+      "input_type": "word"
+    },
+    {
+      "display": "孤立無援",
+      "input": "こりつむえん",
+      "annotation": "こりつむえん / 一人で助けがない",
+      "input_type": "word"
+    },
+    {
+      "display": "五里霧中",
+      "input": "ごりむちゅう",
+      "annotation": "ごりむちゅう / 方針が立たず迷う",
+      "input_type": "word"
+    },
+    {
+      "display": "再起不能",
+      "input": "さいきふのう",
+      "annotation": "さいきふのう / 立ち直れない",
+      "input_type": "word"
+    },
+    {
+      "display": "試行錯誤",
+      "input": "しこうさくご",
+      "annotation": "しこうさくご / 試みと失敗を繰り返す",
+      "input_type": "word"
+    },
+    {
+      "display": "自業自得",
+      "input": "じごうじとく",
+      "annotation": "じごうじとく / 自分の行いの報いを受ける",
+      "input_type": "word"
+    },
+    {
+      "display": "自由自在",
+      "input": "じゆうじざい",
+      "annotation": "じゆうじざい / 思いのまま",
+      "input_type": "word"
+    },
+    {
+      "display": "支離滅裂",
+      "input": "しりめつれつ",
+      "annotation": "しりめつれつ / まとまりがない",
+      "input_type": "word"
+    },
+    {
+      "display": "切磋琢磨",
+      "input": "せっさたくま",
+      "annotation": "せっさたくま / 互いに励まし合い向上する",
+      "input_type": "word"
+    },
+    {
+      "display": "前途多難",
+      "input": "ぜんとたなん",
+      "annotation": "ぜんとたなん / これから先に困難が多い",
+      "input_type": "word"
+    },
+    {
+      "display": "創意工夫",
+      "input": "そういくふう",
+      "annotation": "そういくふう / 新しい考えや方法を考え出す",
+      "input_type": "word"
+    },
+    {
+      "display": "天変地異",
+      "input": "てんぺんちい",
+      "annotation": "てんぺんちい / 自然界の異変",
+      "input_type": "word"
+    },
+    {
+      "display": "馬耳東風",
+      "input": "ばじとうふう",
+      "annotation": "ばじとうふう / 人の意見を聞き流す",
+      "input_type": "word"
+    },
+    {
+      "display": "不撓不屈",
+      "input": "ふとうふくつ",
+      "annotation": "ふとうふくつ / どんな困難にもくじけない",
+      "input_type": "word"
+    },
+    {
+      "display": "付和雷同",
+      "input": "ふわらいどう",
+      "annotation": "ふわらいどう / 考えなく他人に従う",
+      "input_type": "word"
+    },
+    {
+      "display": "平穏無事",
+      "input": "へいおんぶじ",
+      "annotation": "へいおんぶじ / 変わったことがなく穏やか",
+      "input_type": "word"
+    },
+    {
+      "display": "三日坊主",
+      "input": "みっかぼうず",
+      "annotation": "みっかぼうず / 飽きやすく長続きしない",
+      "input_type": "word"
+    },
+    {
+      "display": "無我夢中",
+      "input": "むがむちゅう",
+      "annotation": "むがむちゅう / 我を忘れて熱中する",
+      "input_type": "word"
+    },
+    {
+      "display": "無味乾燥",
+      "input": "むみかんそう",
+      "annotation": "むみかんそう / おもしろみがない",
+      "input_type": "word"
+    },
+    {
+      "display": "無理難題",
+      "input": "むりなんだい",
+      "annotation": "むりなんだい / 無茶な要求",
+      "input_type": "word"
+    },
+    {
+      "display": "唯一無二",
+      "input": "ゆいいつむに",
+      "annotation": "ゆいいつむに / ただ一つだけ",
+      "input_type": "word"
+    },
+    {
+      "display": "理路整然",
+      "input": "りろせいぜん",
+      "annotation": "りろせいぜん / 筋道が通っている",
+      "input_type": "word"
+    },
+    {
+      "display": "悪戦苦闘",
+      "input": "あくせんくとう",
+      "annotation": "あくせんくとう / 困難の中で懸命に努力する",
+      "input_type": "word"
+    }
+  ],
+  "records": [],
+  "createdAt": "2026-11-28T00:00:00.000Z"
+}

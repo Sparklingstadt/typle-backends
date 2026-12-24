@@ -1,0 +1,256 @@
+{
+  "id": "english-eiken-pre2-idioms-1",
+  "name": "英検準2級レベル（熟語1）",
+  "category": "語学",
+  "tags": [
+    "英語"
+  ],
+  "group": "英語：英検準2級レベル熟語",
+  "levels": [
+    "熟語1"
+  ],
+  "words": [
+    {
+      "display": "a number of",
+      "input": "a number of",
+      "annotation": "a number of / いくつかの",
+      "input_type": "word"
+    },
+    {
+      "display": "a variety of",
+      "input": "a variety of",
+      "annotation": "a variety of / さまざまな",
+      "input_type": "word"
+    },
+    {
+      "display": "according to",
+      "input": "according to",
+      "annotation": "according to / 〜によれば",
+      "input_type": "word"
+    },
+    {
+      "display": "after all",
+      "input": "after all",
+      "annotation": "after all / 結局",
+      "input_type": "word"
+    },
+    {
+      "display": "ahead of",
+      "input": "ahead of",
+      "annotation": "ahead of / 〜より先に",
+      "input_type": "word"
+    },
+    {
+      "display": "all day long",
+      "input": "all day long",
+      "annotation": "all day long / 一日中",
+      "input_type": "word"
+    },
+    {
+      "display": "all over",
+      "input": "all over",
+      "annotation": "all over / 〜じゅうに",
+      "input_type": "word"
+    },
+    {
+      "display": "all the way",
+      "input": "all the way",
+      "annotation": "all the way / はるばる",
+      "input_type": "word"
+    },
+    {
+      "display": "apply for",
+      "input": "apply for",
+      "annotation": "apply for / 〜に応募する",
+      "input_type": "word"
+    },
+    {
+      "display": "as a result",
+      "input": "as a result",
+      "annotation": "as a result / 結果として",
+      "input_type": "word"
+    },
+    {
+      "display": "as long as",
+      "input": "as long as",
+      "annotation": "as long as / 〜する限り",
+      "input_type": "word"
+    },
+    {
+      "display": "as soon as",
+      "input": "as soon as",
+      "annotation": "as soon as / 〜するとすぐに",
+      "input_type": "word"
+    },
+    {
+      "display": "as usual",
+      "input": "as usual",
+      "annotation": "as usual / いつものように",
+      "input_type": "word"
+    },
+    {
+      "display": "at first",
+      "input": "at first",
+      "annotation": "at first / 最初は",
+      "input_type": "word"
+    },
+    {
+      "display": "at last",
+      "input": "at last",
+      "annotation": "at last / ついに",
+      "input_type": "word"
+    },
+    {
+      "display": "at least",
+      "input": "at least",
+      "annotation": "at least / 少なくとも",
+      "input_type": "word"
+    },
+    {
+      "display": "at once",
+      "input": "at once",
+      "annotation": "at once / すぐに",
+      "input_type": "word"
+    },
+    {
+      "display": "at the end of",
+      "input": "at the end of",
+      "annotation": "at the end of / 〜の終わりに",
+      "input_type": "word"
+    },
+    {
+      "display": "at the same time",
+      "input": "at the same time",
+      "annotation": "at the same time / 同時に",
+      "input_type": "word"
+    },
+    {
+      "display": "be able to",
+      "input": "be able to",
+      "annotation": "be able to / 〜できる",
+      "input_type": "word"
+    },
+    {
+      "display": "be about to",
+      "input": "be about to",
+      "annotation": "be about to / まさに〜しようとしている",
+      "input_type": "word"
+    },
+    {
+      "display": "be absent from",
+      "input": "be absent from",
+      "annotation": "be absent from / 〜を欠席する",
+      "input_type": "word"
+    },
+    {
+      "display": "be afraid of",
+      "input": "be afraid of",
+      "annotation": "be afraid of / 〜を恐れる",
+      "input_type": "word"
+    },
+    {
+      "display": "be busy with",
+      "input": "be busy with",
+      "annotation": "be busy with / 〜で忙しい",
+      "input_type": "word"
+    },
+    {
+      "display": "be crowded with",
+      "input": "be crowded with",
+      "annotation": "be crowded with / 〜で混雑している",
+      "input_type": "word"
+    },
+    {
+      "display": "be different from",
+      "input": "be different from",
+      "annotation": "be different from / 〜と異なる",
+      "input_type": "word"
+    },
+    {
+      "display": "be famous for",
+      "input": "be famous for",
+      "annotation": "be famous for / 〜で有名だ",
+      "input_type": "word"
+    },
+    {
+      "display": "be filled with",
+      "input": "be filled with",
+      "annotation": "be filled with / 〜でいっぱいだ",
+      "input_type": "word"
+    },
+    {
+      "display": "be full of",
+      "input": "be full of",
+      "annotation": "be full of / 〜でいっぱいだ",
+      "input_type": "word"
+    },
+    {
+      "display": "be good at",
+      "input": "be good at",
+      "annotation": "be good at / 〜が得意だ",
+      "input_type": "word"
+    },
+    {
+      "display": "be interested in",
+      "input": "be interested in",
+      "annotation": "be interested in / 〜に興味がある",
+      "input_type": "word"
+    },
+    {
+      "display": "be known as",
+      "input": "be known as",
+      "annotation": "be known as / 〜として知られている",
+      "input_type": "word"
+    },
+    {
+      "display": "be likely to",
+      "input": "be likely to",
+      "annotation": "be likely to / 〜しそうだ",
+      "input_type": "word"
+    },
+    {
+      "display": "be made from",
+      "input": "be made from",
+      "annotation": "be made from / 〜から作られる",
+      "input_type": "word"
+    },
+    {
+      "display": "be made of",
+      "input": "be made of",
+      "annotation": "be made of / 〜でできている",
+      "input_type": "word"
+    },
+    {
+      "display": "be proud of",
+      "input": "be proud of",
+      "annotation": "be proud of / 〜を誇りに思う",
+      "input_type": "word"
+    },
+    {
+      "display": "be ready for",
+      "input": "be ready for",
+      "annotation": "be ready for / 〜の準備ができている",
+      "input_type": "word"
+    },
+    {
+      "display": "be satisfied with",
+      "input": "be satisfied with",
+      "annotation": "be satisfied with / 〜に満足している",
+      "input_type": "word"
+    },
+    {
+      "display": "be similar to",
+      "input": "be similar to",
+      "annotation": "be similar to / 〜に似ている",
+      "input_type": "word"
+    },
+    {
+      "display": "be sure to",
+      "input": "be sure to",
+      "annotation": "be sure to / 必ず〜する",
+      "input_type": "word"
+    }
+  ],
+  "records": [],
+  "createdAt": "2026-11-28T00:00:00.000Z"
+}

@@ -2,7 +2,6 @@ package typle.server
 
 import typle.auth.GitHubEndpoints
 import typle.auth.OAuthClient
-import typle.auth.SIDConfig
 import typle.auth.cookieCacheSeconds
 import java.io.ByteArrayOutputStream
 import java.net.URI
@@ -30,8 +29,6 @@ class LoginSettings(
     val localLogin: Boolean = false,
     /** The GitHub login's client: null unless AUTH_GITHUB_ID and AUTH_GITHUB_SECRET are both set. */
     val github: OAuthClient? = null,
-    /** The Sparklingstadt ID login: null unless AUTH_SID_ISSUER, AUTH_SID_ID and AUTH_SID_SECRET are all set. */
-    val sid: SIDConfig? = null,
     /** CRON_SECRET, with which Vercel Cron calls /api/demo/reset. */
     val cronSecret: String = "",
     /** COOKIE_CACHE_SECONDS read by cookieCacheSeconds. */
@@ -51,9 +48,6 @@ class LoginSettings(
             val base = WhatwgUrl.origin(env["AUTH_URL"] ?: "") ?: return null
             fun get(name: String) = env[name] ?: ""
             val github = if (get("AUTH_GITHUB_ID") != "" && get("AUTH_GITHUB_SECRET") != "") OAuthClient(get("AUTH_GITHUB_ID"), get("AUTH_GITHUB_SECRET")) else null
-            val sid = if (get("AUTH_SID_ISSUER") != "" && get("AUTH_SID_ID") != "" && get("AUTH_SID_SECRET") != "") {
-                SIDConfig(get("AUTH_SID_ISSUER"), get("AUTH_SID_ID"), get("AUTH_SID_SECRET"))
-            } else null
             return LoginSettings(
                 origin = base.first,
                 secret = get("BETTER_AUTH_SECRET").trim(),
@@ -61,7 +55,6 @@ class LoginSettings(
                 secure = base.second,
                 localLogin = localLoginAllowed(env, base.first),
                 github = github,
-                sid = sid,
                 cronSecret = get("CRON_SECRET"),
                 cookieCacheSeconds = cookieCacheSeconds(get("COOKIE_CACHE_SECONDS")),
                 nodeEnv = get("NODE_ENV"),

@@ -1,0 +1,256 @@
+{
+  "id": "japanese-yojijukugo-3",
+  "name": "日本語：四字熟語（その3）",
+  "category": "語学",
+  "tags": [
+    "日本語"
+  ],
+  "group": "日本語：四字熟語",
+  "levels": [
+    "その3"
+  ],
+  "words": [
+    {
+      "display": "前代未聞",
+      "input": "ぜんだいみもん",
+      "annotation": "ぜんだいみもん / 今までに聞いたことがない",
+      "input_type": "word"
+    },
+    {
+      "display": "前途洋々",
+      "input": "ぜんとようよう",
+      "annotation": "ぜんとようよう / 将来が明るい",
+      "input_type": "word"
+    },
+    {
+      "display": "千変万化",
+      "input": "せんぺんばんか",
+      "annotation": "せんぺんばんか / さまざまに変化する",
+      "input_type": "word"
+    },
+    {
+      "display": "大器晩成",
+      "input": "たいきばんせい",
+      "annotation": "たいきばんせい / 大人物は遅れて大成する",
+      "input_type": "word"
+    },
+    {
+      "display": "大義名分",
+      "input": "たいぎめいぶん",
+      "annotation": "たいぎめいぶん / 行動の正当な理由",
+      "input_type": "word"
+    },
+    {
+      "display": "大言壮語",
+      "input": "たいげんそうご",
+      "annotation": "たいげんそうご / 大げさなことを言う",
+      "input_type": "word"
+    },
+    {
+      "display": "大胆不敵",
+      "input": "だいたんふてき",
+      "annotation": "だいたんふてき / 度胸があり恐れない",
+      "input_type": "word"
+    },
+    {
+      "display": "他力本願",
+      "input": "たりきほんがん",
+      "annotation": "たりきほんがん / 他人に頼る",
+      "input_type": "word"
+    },
+    {
+      "display": "徹頭徹尾",
+      "input": "てっとうてつび",
+      "annotation": "てっとうてつび / 最初から最後まで",
+      "input_type": "word"
+    },
+    {
+      "display": "電光石火",
+      "input": "でんこうせっか",
+      "annotation": "でんこうせっか / 非常に素早い",
+      "input_type": "word"
+    },
+    {
+      "display": "同床異夢",
+      "input": "どうしょういむ",
+      "annotation": "どうしょういむ / 同じ立場で違う考えを持つ",
+      "input_type": "word"
+    },
+    {
+      "display": "二者択一",
+      "input": "にしゃたくいつ",
+      "annotation": "にしゃたくいつ / 二つから一つを選ぶ",
+      "input_type": "word"
+    },
+    {
+      "display": "二束三文",
+      "input": "にそくさんもん",
+      "annotation": "にそくさんもん / 値段がとても安い",
+      "input_type": "word"
+    },
+    {
+      "display": "日進月歩",
+      "input": "にっしんげっぽ",
+      "annotation": "にっしんげっぽ / 絶え間なく進歩する",
+      "input_type": "word"
+    },
+    {
+      "display": "博学多才",
+      "input": "はくがくたさい",
+      "annotation": "はくがくたさい / 知識が広く才能が多い",
+      "input_type": "word"
+    },
+    {
+      "display": "八面六臂",
+      "input": "はちめんろっぴ",
+      "annotation": "はちめんろっぴ / 一人で多方面に活躍する",
+      "input_type": "word"
+    },
+    {
+      "display": "八方美人",
+      "input": "はっぽうびじん",
+      "annotation": "はっぽうびじん / 誰にでもいい顔をする",
+      "input_type": "word"
+    },
+    {
+      "display": "半信半疑",
+      "input": "はんしんはんぎ",
+      "annotation": "はんしんはんぎ / 半分信じて半分疑う",
+      "input_type": "word"
+    },
+    {
+      "display": "不可抗力",
+      "input": "ふかこうりょく",
+      "annotation": "ふかこうりょく / 人の力では防げない",
+      "input_type": "word"
+    },
+    {
+      "display": "不言実行",
+      "input": "ふげんじっこう",
+      "annotation": "ふげんじっこう / 黙ってなすべきことをする",
+      "input_type": "word"
+    },
+    {
+      "display": "不眠不休",
+      "input": "ふみんふきゅう",
+      "annotation": "ふみんふきゅう / 眠らず休まず",
+      "input_type": "word"
+    },
+    {
+      "display": "不要不急",
+      "input": "ふようふきゅう",
+      "annotation": "ふようふきゅう / 必要でも急ぎでもない",
+      "input_type": "word"
+    },
+    {
+      "display": "名誉挽回",
+      "input": "めいよばんかい",
+      "annotation": "めいよばんかい / 失った評判を取り戻す",
+      "input_type": "word"
+    },
+    {
+      "display": "有名無実",
+      "input": "ゆうめいむじつ",
+      "annotation": "ゆうめいむじつ / 名ばかりで中身がない",
+      "input_type": "word"
+    },
+    {
+      "display": "悠々自適",
+      "input": "ゆうゆうじてき",
+      "annotation": "ゆうゆうじてき / のんびり思いのままに暮らす",
+      "input_type": "word"
+    },
+    {
+      "display": "油断大敵",
+      "input": "ゆだんたいてき",
+      "annotation": "ゆだんたいてき / 油断は失敗のもと",
+      "input_type": "word"
+    },
+    {
+      "display": "羊頭狗肉",
+      "input": "ようとうくにく",
+      "annotation": "ようとうくにく / 見かけと中身が違う",
+      "input_type": "word"
+    },
+    {
+      "display": "流言飛語",
+      "input": "りゅうげんひご",
+      "annotation": "りゅうげんひご / 根拠のないうわさ",
+      "input_type": "word"
+    },
+    {
+      "display": "竜頭蛇尾",
+      "input": "りゅうとうだび",
+      "annotation": "りゅうとうだび / 始めは勢いがよく終わりは振るわない",
+      "input_type": "word"
+    },
+    {
+      "display": "臨機応変",
+      "input": "りんきおうへん",
+      "annotation": "りんきおうへん / その場に応じて対応する",
+      "input_type": "word"
+    },
+    {
+      "display": "暗中模索",
+      "input": "あんちゅうもさく",
+      "annotation": "あんちゅうもさく / 手がかりなしに探る",
+      "input_type": "word"
+    },
+    {
+      "display": "一攫千金",
+      "input": "いっかくせんきん",
+      "annotation": "いっかくせんきん / 一度に大もうけする",
+      "input_type": "word"
+    },
+    {
+      "display": "一進一退",
+      "input": "いっしんいったい",
+      "annotation": "いっしんいったい / 進んだり戻ったりする",
+      "input_type": "word"
+    },
+    {
+      "display": "一石二鳥",
+      "input": "いっせきにちょう",
+      "annotation": "いっせきにちょう / 一つのことで二つの得をする",
+      "input_type": "word"
+    },
+    {
+      "display": "開口一番",
+      "input": "かいこういちばん",
+      "annotation": "かいこういちばん / 話し始めてすぐ",
+      "input_type": "word"
+    },
+    {
+      "display": "臥薪嘗胆",
+      "input": "がしんしょうたん",
+      "annotation": "がしんしょうたん / 目的のために苦労に耐える",
+      "input_type": "word"
+    },
+    {
+      "display": "花鳥風月",
+      "input": "かちょうふうげつ",
+      "annotation": "かちょうふうげつ / 自然の美しさ",
+      "input_type": "word"
+    },
+    {
+      "display": "画竜点睛",
+      "input": "がりょうてんせい",
+      "annotation": "がりょうてんせい / 最後の大切な仕上げ",
+      "input_type": "word"
+    },
+    {
+      "display": "起承転結",
+      "input": "きしょうてんけつ",
+      "annotation": "きしょうてんけつ / 文章や物事の組み立て",
+      "input_type": "word"
+    },
+    {
+      "display": "興味津々",
+      "input": "きょうみしんしん",
+      "annotation": "きょうみしんしん / 興味が尽きない",
+      "input_type": "word"
+    }
+  ],
+  "records": [],
+  "createdAt": "2026-11-28T00:00:00.000Z"
+}
