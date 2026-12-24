@@ -184,9 +184,10 @@ func (s *Store) DeleteVerification(ctx context.Context, identifier string) error
 	return err
 }
 
-// The account rows (typle_auth_accounts) say which provider account (provider_id, account_id: GitHub's numeric id, or
-// Sparklingstadt ID's sub) belongs to which user. typle-r keeps none of the provider's tokens on them (NO_TOKENS of
-// databaseHooks.account in src/server/betterAuth.ts), so the token columns are always NULL.
+// The account rows (typle_auth_accounts) say which provider account (provider_id, account_id: GitHub's numeric id; the
+// Sparklingstadt ID rows made before typle-r v2.72.0 are left as they are) belongs to which user. typle-r keeps none of
+// the provider's tokens on them (NO_TOKENS of databaseHooks.account in src/server/betterAuth.ts), so the token columns
+// are always NULL.
 
 // FindAccount is the user of the account row of a provider account (findAccountOwnerByKey); ok is false when there is
 // no row.

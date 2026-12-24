@@ -2,9 +2,7 @@ package typle.server
 
 import typle.auth.Cookie
 import typle.auth.PROVIDER_GITHUB
-import typle.auth.PROVIDER_SID
 import typle.auth.ProviderFetch
-import typle.auth.SidDiscovery
 import typle.auth.expireCookie
 import typle.auth.queryValues
 import typle.auth.trustedUrl
@@ -98,9 +96,7 @@ class AuthRoutes(
     internal val report: (Request, Throwable, String) -> Unit,
     /** Called once, when the demo login makes the demo user (Config.DemoCreated of Go): the demo account gets its sample. */
     internal val demoCreated: (() -> Unit)? = null,
-    /** The client the logins fetch from their providers with (Sparklingstadt ID's discovery); the tests' fakes are local. */
-    internal val http: HttpClient = SidDiscovery.defaultClient,
-    /** The client the callbacks fetch tokens, profiles and key sets with: it follows no redirect. */
+    /** The client the callback fetches the token and the profile with: it follows no redirect; the tests' fakes are local. */
     internal val providerHttp: HttpClient = ProviderFetch.defaultClient,
 ) {
     companion object {
@@ -128,7 +124,6 @@ class AuthRoutes(
             "POST /api/auth/sign-in/demo" -> demoLogin(request)
             "POST /api/auth/sign-in/social" -> signInSocial(request)
             "GET /api/auth/callback/github" -> oauthCallback(request, PROVIDER_GITHUB)
-            "GET /api/auth/callback/sid" -> oauthCallback(request, PROVIDER_SID)
             else -> null
         }
     } catch (answered: Answered) {

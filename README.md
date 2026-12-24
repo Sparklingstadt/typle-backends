@@ -24,13 +24,13 @@
 | `/api/workspace/records` | POST・DELETE | 練習の記録を1件ずつ足す・消す | 4つとも |
 | `/api/auth/get-session` | GET | 今のセッション（Cookie のキャッシュ `session_data` を含む） | Go・Kotlin・Rails |
 | `/api/auth/sign-out` | POST | ログアウト | Go・Kotlin・Rails |
-| `/api/auth/sign-in/social` | POST | GitHub・Sparklingstadt ID のログインを始める | Go・Kotlin・Rails |
-| `/api/auth/callback/github`・`/api/auth/callback/sid` | GET | ログインの戻り（ユーザーとセッションを作る） | Go・Kotlin・Rails |
+| `/api/auth/sign-in/social` | POST | GitHub のログインを始める | Go・Kotlin・Rails |
+| `/api/auth/callback/github` | GET | ログインの戻り（ユーザーとセッションを作る） | Go・Kotlin・Rails |
 | `/api/auth/sign-in/demo`・`/api/auth/sign-in/local` | POST | デモアカウントと、手元の開発用のログイン（設定があるときだけ） | Go・Kotlin・Rails |
 | `/api/account/signout-everywhere` | POST | すべての端末からログアウト | Go・Kotlin・Rails |
 | `/api/demo/reset` | GET | デモアカウントを見本に戻す（cron 用） | Go・Kotlin・Rails |
 
-- Go・Kotlin: 上の全部です。`/api/auth/*` は Better Auth 1.7.28 が typle-r の設定（`src/server/betterAuth.ts`・`authPaths.ts`）で答えるとおりに、状態コード・本文・Cookie・DB の行までそろえています。それ以外の `/api/auth/*` は typle-r と同じく 404 です。細部は [docs/better-auth-contract.md](docs/better-auth-contract.md) にあります。Go と Kotlin で答えが違うのは主に、Better Auth のソースと Go が違うところ（Kotlin はソースに合わせた。同じ文書の「Go が Better Auth と違うところ」）と、GitHub の `/user` のリダイレクトを Kotlin が追わないことです（ほかに、Kotlin は ASCII でないホストを断り、discovery のリダイレクトを 5 回までしか追いません。同じ文書の「Kotlin で引っかかったところ」）。
+- Go・Kotlin: 上の全部です。`/api/auth/*` は Better Auth 1.7.28 が typle-r の設定（`src/server/betterAuth.ts`・`authPaths.ts`）で答えるとおりに、状態コード・本文・Cookie・DB の行までそろえています。それ以外の `/api/auth/*` は typle-r と同じく 404 です。細部は [docs/better-auth-contract.md](docs/better-auth-contract.md) にあります。Go と Kotlin で答えが違うのは主に、Better Auth のソースと Go が違うところ（Kotlin はソースに合わせた。同じ文書の「Go が Better Auth と違うところ」）と、GitHub の `/user` のリダイレクトを Kotlin が追わないことです（ほかに、Kotlin は ASCII でないホストを断ります。同じ文書の「Kotlin で引っかかったところ」）。
 - Rails: Go・Kotlin と同じく上の全部です。Go を手本に移し、Better Auth のソースと Go が違うと分かったところは Better Auth に合わせました（[docs/better-auth-contract.md](docs/better-auth-contract.md) の「Rails で引っかかったところ」）。新しい gem は使わず、暗号は `openssl`、外への HTTP は `net/http` です。
 - Laravel: `/api/health`・`/api/workspace`・`/api/workspace/records` だけです。ログインは Next.js が発行した Cookie を読むだけで、ログインの処理そのものはありません。
 
@@ -76,7 +76,9 @@ DATABASE_URL=postgresql://... e2e/run.sh kotlin <typle-r のチェックアウ�
 DATABASE_URL=postgresql://... e2e/run.sh rails <typle-r のチェックアウト>    # Rails は手元の Ruby で動く（rails/README.md）
 ```
 
-2026-11-28 に Go で、2026-11-29 に Kotlin と Go で、typle-r v2.68.2 に対して 364 件すべてが通りました（macOS。`screenshots.spec.ts` を含む）。Rails も 2026-11-29 に 364 件すべてが通りました（macOS、4 workers）。仕組みと1つの spec だけを走らせる方法は [e2e/README.md](e2e/README.md) にあります。
+2026-12-24 に、typle v2.72.0（`8da56c8`）に対して Go・Kotlin・Rails を Linux で走らせ、`screenshots.spec.ts`（Linux では飛ばす 47 件）を除く 329 件がどれも通ることを確かめました（Go と Kotlin は、ロケールのせいで落ちた2件を直して単独で走らせ直した結果を含みます）。細かい結果は [e2e/README.md](e2e/README.md) の「v2.72.0 の結果」にあります。
+
+その前の版では、2026-11-28 に Go で、2026-11-29 に Kotlin と Go で、typle-r v2.68.2 に対して 364 件すべてが通りました（macOS。`screenshots.spec.ts` を含む）。Rails も 2026-11-29 に 364 件すべてが通りました（macOS、4 workers）。仕組みと1つの spec だけを走らせる方法は [e2e/README.md](e2e/README.md) にあります。
 
 2026-11-25 に、分けたあとのこのリポジトリで4つとも通ることを確かめています（DB あり。Kotlin 91件、Rails 101件）。2026-11-28 に v2.68.1 に合わせたあとも4つとも通っています。ただしこのときは DB なしで、DB を使うテスト（Kotlin 18件、Rails 13件）は飛ばしました。
 
@@ -84,13 +86,14 @@ DATABASE_URL=postgresql://... e2e/run.sh rails <typle-r のチェックアウト
 
 | 実装 | 合わせている版 | ログインの読み方 |
 |---|---|---|
-| Go・Kotlin・Rails | v2.68.2 | Better Auth のセッション。Cookie `better-auth.session_token`（AUTH_URL が HTTPS なら `__Secure-` 付き）の署名を `BETTER_AUTH_SECRET` で確かめ、Cookie のキャッシュ `better-auth.session_data` が使えればそれを、なければ `typle_auth_sessions` の行を読む。ログインそのもの（セッションと Cookie を作る）もする |
-| Laravel | v2.68.1 | Better Auth のセッション。Cookie `better-auth.session_token` の署名を確かめ、`typle_auth_sessions` の行を読む |
+| Go・Kotlin・Rails | v2.72.0 | Better Auth のセッション。Cookie `better-auth.session_token`（AUTH_URL が HTTPS なら `__Secure-` 付き）の署名を `BETTER_AUTH_SECRET` で確かめ、Cookie のキャッシュ `better-auth.session_data` が使えればそれを、なければ `typle_auth_sessions` の行を読む。ログインそのもの（セッションと Cookie を作る）もする |
+| Laravel | v2.72.0（v2.68.1 から、Laravel が答える経路の動きは変わっていない） | Better Auth のセッション。Cookie `better-auth.session_token` の署名を確かめ、`typle_auth_sessions` の行を読む |
 
-4つに共通の動き（v2.68.1 の `src/server/account.ts`・`workspace.ts` に合わせたもの。v2.68.2 でここは変わっていません）:
+4つに共通の動き（v2.68.1 の `src/server/account.ts`・`workspace.ts` に合わせたもの。v2.72.0 までここは変わっていません）:
 
-- 設定は `AUTH_URL`・`BETTER_AUTH_SECRET`・`DATABASE_URL`（または `POSTGRES_URL`）・`DEMO_LOGIN` です。Go・Kotlin・Rails はログインのために、typle-r と同じ `AUTH_GITHUB_ID`・`AUTH_GITHUB_SECRET`・`AUTH_SID_ISSUER`・`AUTH_SID_ID`・`AUTH_SID_SECRET`・`COOKIE_CACHE_SECONDS`・`CRON_SECRET`・`LOCAL_DEVELOPMENT_LOGIN`・`NODE_ENV` も読みます。`BETTER_AUTH_SECRET` がないと、ログインが要るリクエストは typle-r と同じく `503 databaseUnavailable` です。Go と Kotlin の `/api/auth` のレート制限は、Better Auth の既定どおり `NODE_ENV=production` のときだけ効きます。`NODE_ENV` を持たない Vercel の Go 関数や Cloud Run の Kotlin では制限しません。Go と Kotlin は OAuth・JWT のライブラリを使わず、標準ライブラリ（Kotlin は JDK）だけで書いています（ID トークンの検証は Better Auth の jose による確かめ方に合わせたもので、`server/internal/auth/oidc.go`・`kotlin/src/main/kotlin/typle/auth/IdToken.kt` を見てください）。
+- 設定は `AUTH_URL`・`BETTER_AUTH_SECRET`・`DATABASE_URL`（または `POSTGRES_URL`）・`DEMO_LOGIN` です。Go・Kotlin・Rails はログインのために、typle-r と同じ `AUTH_GITHUB_ID`・`AUTH_GITHUB_SECRET`・`COOKIE_CACHE_SECONDS`・`CRON_SECRET`・`LOCAL_DEVELOPMENT_LOGIN`・`NODE_ENV` も読みます。`BETTER_AUTH_SECRET` がないと、ログインが要るリクエストは typle-r と同じく `503 databaseUnavailable` です。Go と Kotlin の `/api/auth` のレート制限は、Better Auth の既定どおり `NODE_ENV=production` のときだけ効きます。`NODE_ENV` を持たない Vercel の Go 関数や Cloud Run の Kotlin では制限しません。Go と Kotlin は OAuth のライブラリを使わず、標準ライブラリ（Kotlin は JDK）だけで書いています。
 - セッションの行がない・期限が切れている・署名が合わない Cookie は `401 loginRequired` です。typle-r と同じく、断るときに Cookie は消しません。
+- Sparklingstadt ID（`sid`）のログインは、typle-r と同じく v2.72.0 でなくしました。`/api/auth/callback/sid` は `404`、`sign-in/social` の `sid` は `404 PROVIDER_NOT_FOUND` です。それまでに作られた `sid:` のアカウントのセッションは、期限が切れるまで読みます。
 - 共有のデモアカウント（`demo:shared`）のセッションは、`DEMO_LOGIN=1` のときだけ通ります。
 - typle-r は Cookie のキャッシュ（`session_data`、最大5分）でセッションの行を読まずに答えることがあります。Go・Kotlin・Rails は同じキャッシュを読むので、「すべての端末からログアウト」のあともキャッシュが切れるまでは typle-r と同じく通します。Laravel は毎回行を読むので、こちらのほうが早く断ります。
 - Rails のセッションの文は ActiveRecord の `pick` なので、末尾に `LIMIT 1` が付きます（token は一意なので答えは同じ）。
@@ -125,7 +128,7 @@ GitHub Actions（`.github/workflows/ci.yml`）が、プルリクエストと `ma
 
 ## typle-r からの写し
 
-テストとビルドが読むので、typle-r の次のファイルを同じ相対パスに写してあります。元は typle-r の `400c716a`（v2.68.2）です（v2.68.1 の `81c6737b` から、写したファイルは変わっていません）。CI の E2E もこの commit の typle-r を使います。
+テストとビルドが読むので、typle-r の次のファイルを同じ相対パスに写してあります。元は typle（元の typle-r）の `8da56c8`（v2.72.0）です。CI の E2E もこの commit の typle-r を使います。
 
 | 場所 | 内容 |
 |---|---|
@@ -174,6 +177,7 @@ Go は公式の単語リストの写しを自分でも持っています（`serv
 - Laravel は、分けたあとの 2026-11-28 に、typle-r v2.68.1 に合わせて足しました。
 - 同じ 2026-11-28 に、Go を typle-r v2.68.2 の `/api/*` 全部（Better Auth のログインを含む）に広げ、typle-r の E2E が全部通るようにしました。目的も、比較から「置き換えられることを確かめる教材」に移しました。
 - 2026-11-29 に、Kotlin も同じところまで広げ、typle-r の E2E が全部通るようにしました。
+- 2026-12-24 に、typle v2.72.0 にそろえました。Go・Kotlin・Rails から Sparklingstadt ID のログインを外し、公式パックの写しを 72 から 80（リストは 272 から 320）に増やしました。
 
 ## ライセンス
 

@@ -3,7 +3,7 @@
 // same handler as the Vercel function api/go.go (server/vercel), but without its TYPLE_BACKEND_COMPARE gate. The E2E
 // (e2e/README.md) runs it behind e2e/proxy.cjs. It reads the environment only (vercel.New and web.LoginFromEnv: the
 // database's DATABASE_URL or POSTGRES_URL; BETTER_AUTH_SECRET, AUTH_URL, COOKIE_CACHE_SECONDS and NODE_ENV; the logins'
-// AUTH_GITHUB_ID and _SECRET, AUTH_SID_ISSUER, _ID and _SECRET, DEMO_LOGIN, LOCAL_DEVELOPMENT_LOGIN and
+// AUTH_GITHUB_ID and _SECRET, DEMO_LOGIN, LOCAL_DEVELOPMENT_LOGIN and
 // LOCAL_DEVELOPMENT_LAN_HOST; the demo reset's CRON_SECRET); it does not load .env.local.
 package main
 

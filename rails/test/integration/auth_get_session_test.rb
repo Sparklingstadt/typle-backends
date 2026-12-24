@@ -261,4 +261,16 @@ class AuthGetSessionTest < ActiveSupport::TestCase
   ensure
     AuthUser.where(id: owner).delete_all if owner
   end
+
+  # The Sparklingstadt ID login was removed in typle-r v2.72.0; a session made with it before is read until it ends.
+  test "a session of a Sparklingstadt ID account still answers" do
+    rows = rows_of("token", 3600)
+    session, user = rows.sessions["token"]
+    session.user_id = user.id = "sid:abc123"
+    user.email = "sid:abc123@users.invalid"
+    with_rows(rows) do
+      answer = auth_request("GET", "get-session", cookies: signed_token("token"))
+      assert_equal [200, "sid:abc123"], [answer.status, JSON.parse(answer.body).dig("user", "id")]
+    end
+  end
 end

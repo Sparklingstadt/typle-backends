@@ -35,11 +35,10 @@ module Auth
       end
     end
 
-    # sign-out of better-auth/dist/api/routes/sign-out.mjs and the sign-out hook of sidRelogin in src/server/sidLogin.ts:
+    # sign-out of better-auth/dist/api/routes/sign-out.mjs:
     # the body is read and checked (auth_post: the body, the origin, body.callbackURL; then signOutBodySchema), the row
     # of the session_token cookie is deleted (a database that fails is recorded and the sign-out goes on), and the login
-    # cookies are removed. typle-r's providers have no RP-initiated logout (disableProviderLogout), so the answer is
-    # {"success":true}, and the relogin cookie is left so that the next Sparklingstadt ID login asks for the password.
+    # cookies are removed. GitHub has no RP-initiated logout, so the answer is {"success":true}.
     def destroy
       return unless auth_ready?
 
@@ -53,7 +52,6 @@ module Auth
         end
       end
       delete_session_cookies
-      set_auth_cookie(Typle::AuthCookies.relogin_set_cookie(login_settings.secure))
       answer_auth(200, '{"success":true}')
     end
 

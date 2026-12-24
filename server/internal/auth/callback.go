@@ -23,9 +23,7 @@ const (
 	ErrorInvalidCallbackRequest = "invalid_callback_request"
 	ErrorNoCode                 = "no_code"
 	ErrorProviderNotFound       = "oauth_provider_not_found"
-	ErrorIssuerMismatch         = "issuer_mismatch"
 	ErrorInvalidCode            = "invalid_code"
-	ErrorNonceBindingMissing    = "nonce_binding_missing"
 	ErrorUnableToGetUserInfo    = "unable_to_get_user_info"
 	ErrorNoCallbackURL          = "no_callback_url"
 	ErrorAccountNotLinked       = "account_not_linked"     // "account not linked"
@@ -51,6 +49,7 @@ func ParseStateData(value, state string) (StateData, error) {
 		return StateData{}, errors.New("auth: the state is not a JSON object")
 	}
 	var data StateData
+	var idTokenNonce string // Only its type is checked: no provider of typle-r binds an ID token to the login.
 	text := func(name string, to *string, required bool) error {
 		raw, ok := fields[name]
 		if !ok {
@@ -70,7 +69,7 @@ func ParseStateData(value, state string) (StateData, error) {
 		required bool
 	}{
 		{"callbackURL", &data.CallbackURL, true}, {"codeVerifier", &data.CodeVerifier, true}, {"errorURL", &data.ErrorURL, false},
-		{"newUserURL", &data.NewUserURL, false}, {"oauthState", &data.OAuthState, false}, {"idTokenNonce", &data.IDTokenNonce, false},
+		{"newUserURL", &data.NewUserURL, false}, {"oauthState", &data.OAuthState, false}, {"idTokenNonce", &idTokenNonce, false},
 	} {
 		if err := text(f.name, f.to, f.required); err != nil {
 			return StateData{}, err

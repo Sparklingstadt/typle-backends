@@ -4,8 +4,6 @@ import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.TestInstance
 import typle.auth.UserRow
-import typle.auth.reloginExpire
-import typle.auth.reloginSetCookie
 import typle.server.Backend
 import typle.server.Database
 import typle.server.DatabaseAuthStore
@@ -242,17 +240,5 @@ class AuthStoreTest {
         assertEquals(200, request("POST", "sign-out").status)
         assertEquals("null", request("GET", "get-session").text())
         assertNull(s.findSession(row.token))
-    }
-}
-
-/** server/internal/auth/relogin_test.go. */
-class ReloginTest {
-    @Test
-    fun `TestReloginCookies`() {
-        assertEquals("typle-sid-relogin=1; Max-Age=2592000; Path=/; HttpOnly; SameSite=Lax", reloginSetCookie(false))
-        assertEquals("typle-sid-relogin=; Max-Age=0; Path=/; HttpOnly; SameSite=Lax", reloginExpire(false))
-        assertEquals("typle-sid-relogin=1; Max-Age=2592000; Path=/; HttpOnly; Secure; SameSite=Lax", reloginSetCookie(true))
-        assertEquals("typle-sid-relogin=; Max-Age=0; Path=/; HttpOnly; Secure; SameSite=Lax", reloginExpire(true))
-        assertNotEquals(reloginSetCookie(true), reloginSetCookie(false))
     }
 }

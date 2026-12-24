@@ -1,0 +1,256 @@
+{
+  "id": "japanese-yojijukugo-4",
+  "name": "日本語：四字熟語（その4）",
+  "category": "語学",
+  "tags": [
+    "日本語"
+  ],
+  "group": "日本語：四字熟語",
+  "levels": [
+    "その4"
+  ],
+  "words": [
+    {
+      "display": "群雄割拠",
+      "input": "ぐんゆうかっきょ",
+      "annotation": "ぐんゆうかっきょ / 実力者が勢力を争う",
+      "input_type": "word"
+    },
+    {
+      "display": "軽挙妄動",
+      "input": "けいきょもうどう",
+      "annotation": "けいきょもうどう / 軽はずみな行動",
+      "input_type": "word"
+    },
+    {
+      "display": "公明正大",
+      "input": "こうめいせいだい",
+      "annotation": "こうめいせいだい / 公正で隠し事がない",
+      "input_type": "word"
+    },
+    {
+      "display": "呉越同舟",
+      "input": "ごえつどうしゅう",
+      "annotation": "ごえつどうしゅう / 仲の悪い者が同じ場にいる",
+      "input_type": "word"
+    },
+    {
+      "display": "才色兼備",
+      "input": "さいしょくけんび",
+      "annotation": "さいしょくけんび / 才能と美しさを兼ね備える",
+      "input_type": "word"
+    },
+    {
+      "display": "質実剛健",
+      "input": "しつじつごうけん",
+      "annotation": "しつじつごうけん / 飾らず心身が強い",
+      "input_type": "word"
+    },
+    {
+      "display": "縦横無尽",
+      "input": "じゅうおうむじん",
+      "annotation": "じゅうおうむじん / 思う存分",
+      "input_type": "word"
+    },
+    {
+      "display": "終始一貫",
+      "input": "しゅうしいっかん",
+      "annotation": "しゅうしいっかん / 最初から最後まで変わらない",
+      "input_type": "word"
+    },
+    {
+      "display": "衆人環視",
+      "input": "しゅうじんかんし",
+      "annotation": "しゅうじんかんし / 大勢が見ている",
+      "input_type": "word"
+    },
+    {
+      "display": "十人十色",
+      "input": "じゅうにんといろ",
+      "annotation": "じゅうにんといろ / 人によって好みや考えが違う",
+      "input_type": "word"
+    },
+    {
+      "display": "取捨選択",
+      "input": "しゅしゃせんたく",
+      "annotation": "しゅしゃせんたく / 必要なものを選ぶ",
+      "input_type": "word"
+    },
+    {
+      "display": "新陳代謝",
+      "input": "しんちんたいしゃ",
+      "annotation": "しんちんたいしゃ / 古いものが新しいものに入れ替わる",
+      "input_type": "word"
+    },
+    {
+      "display": "森羅万象",
+      "input": "しんらばんしょう",
+      "annotation": "しんらばんしょう / 宇宙のすべての物事",
+      "input_type": "word"
+    },
+    {
+      "display": "正々堂々",
+      "input": "せいせいどうどう",
+      "annotation": "せいせいどうどう / 態度が正しく立派",
+      "input_type": "word"
+    },
+    {
+      "display": "清廉潔白",
+      "input": "せいれんけっぱく",
+      "annotation": "せいれんけっぱく / 心が清く後ろ暗さがない",
+      "input_type": "word"
+    },
+    {
+      "display": "絶体絶命",
+      "input": "ぜったいぜつめい",
+      "annotation": "ぜったいぜつめい / 逃れようのない状況",
+      "input_type": "word"
+    },
+    {
+      "display": "千載一遇",
+      "input": "せんざいいちぐう",
+      "annotation": "せんざいいちぐう / めったにない機会",
+      "input_type": "word"
+    },
+    {
+      "display": "全身全霊",
+      "input": "ぜんしんぜんれい",
+      "annotation": "ぜんしんぜんれい / 体と心のすべて",
+      "input_type": "word"
+    },
+    {
+      "display": "先手必勝",
+      "input": "せんてひっしょう",
+      "annotation": "せんてひっしょう / 先に攻めれば勝つ",
+      "input_type": "word"
+    },
+    {
+      "display": "速戦即決",
+      "input": "そくせんそっけつ",
+      "annotation": "そくせんそっけつ / 素早く決着をつける",
+      "input_type": "word"
+    },
+    {
+      "display": "泰然自若",
+      "input": "たいぜんじじゃく",
+      "annotation": "たいぜんじじゃく / 落ち着いていて動じない",
+      "input_type": "word"
+    },
+    {
+      "display": "大同小異",
+      "input": "だいどうしょうい",
+      "annotation": "だいどうしょうい / 細部が違うだけでほぼ同じ",
+      "input_type": "word"
+    },
+    {
+      "display": "朝令暮改",
+      "input": "ちょうれいぼかい",
+      "annotation": "ちょうれいぼかい / 命令がすぐ変わる",
+      "input_type": "word"
+    },
+    {
+      "display": "猪突猛進",
+      "input": "ちょとつもうしん",
+      "annotation": "ちょとつもうしん / 向こう見ずに突き進む",
+      "input_type": "word"
+    },
+    {
+      "display": "適材適所",
+      "input": "てきざいてきしょ",
+      "annotation": "てきざいてきしょ / 能力に合った役につける",
+      "input_type": "word"
+    },
+    {
+      "display": "適者生存",
+      "input": "てきしゃせいぞん",
+      "annotation": "てきしゃせいぞん / 環境に合う者が生き残る",
+      "input_type": "word"
+    },
+    {
+      "display": "天真爛漫",
+      "input": "てんしんらんまん",
+      "annotation": "てんしんらんまん / 無邪気で飾り気がない",
+      "input_type": "word"
+    },
+    {
+      "display": "当意即妙",
+      "input": "とういそくみょう",
+      "annotation": "とういそくみょう / その場に合った機転",
+      "input_type": "word"
+    },
+    {
+      "display": "東西南北",
+      "input": "とうざいなんぼく",
+      "annotation": "とうざいなんぼく / あらゆる方角",
+      "input_type": "word"
+    },
+    {
+      "display": "東奔西走",
+      "input": "とうほんせいそう",
+      "annotation": "とうほんせいそう / あちこち忙しく走り回る",
+      "input_type": "word"
+    },
+    {
+      "display": "独断専行",
+      "input": "どくだんせんこう",
+      "annotation": "どくだんせんこう / 自分だけで決めて行う",
+      "input_type": "word"
+    },
+    {
+      "display": "内憂外患",
+      "input": "ないゆうがいかん",
+      "annotation": "ないゆうがいかん / 内にも外にも心配事がある",
+      "input_type": "word"
+    },
+    {
+      "display": "二人三脚",
+      "input": "ににんさんきゃく",
+      "annotation": "ににんさんきゃく / 協力して物事を行う",
+      "input_type": "word"
+    },
+    {
+      "display": "年功序列",
+      "input": "ねんこうじょれつ",
+      "annotation": "ねんこうじょれつ / 勤めた年数で地位が決まる",
+      "input_type": "word"
+    },
+    {
+      "display": "波乱万丈",
+      "input": "はらんばんじょう",
+      "annotation": "はらんばんじょう / 変化が激しい",
+      "input_type": "word"
+    },
+    {
+      "display": "半死半生",
+      "input": "はんしはんしょう",
+      "annotation": "はんしはんしょう / 死にかけている",
+      "input_type": "word"
+    },
+    {
+      "display": "表裏一体",
+      "input": "ひょうりいったい",
+      "annotation": "ひょうりいったい / 切り離せない関係",
+      "input_type": "word"
+    },
+    {
+      "display": "品行方正",
+      "input": "ひんこうほうせい",
+      "annotation": "ひんこうほうせい / 行いが正しい",
+      "input_type": "word"
+    },
+    {
+      "display": "粉骨砕身",
+      "input": "ふんこつさいしん",
+      "annotation": "ふんこつさいしん / 力の限り努力する",
+      "input_type": "word"
+    },
+    {
+      "display": "文武両道",
+      "input": "ぶんぶりょうどう",
+      "annotation": "ぶんぶりょうどう / 学問と武道の両方に優れる",
+      "input_type": "word"
+    }
+  ],
+  "records": [],
+  "createdAt": "2026-11-28T00:00:00.000Z"
+}

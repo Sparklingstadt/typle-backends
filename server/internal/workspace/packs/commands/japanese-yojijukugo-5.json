@@ -1,0 +1,256 @@
+{
+  "id": "japanese-yojijukugo-5",
+  "name": "日本語：四字熟語（その5）",
+  "category": "語学",
+  "tags": [
+    "日本語"
+  ],
+  "group": "日本語：四字熟語",
+  "levels": [
+    "その5"
+  ],
+  "words": [
+    {
+      "display": "平身低頭",
+      "input": "へいしんていとう",
+      "annotation": "へいしんていとう / ひたすら謝る",
+      "input_type": "word"
+    },
+    {
+      "display": "傍若無人",
+      "input": "ぼうじゃくぶじん",
+      "annotation": "ぼうじゃくぶじん / 人を気にせず勝手にふるまう",
+      "input_type": "word"
+    },
+    {
+      "display": "抱腹絶倒",
+      "input": "ほうふくぜっとう",
+      "annotation": "ほうふくぜっとう / 大笑いする",
+      "input_type": "word"
+    },
+    {
+      "display": "本末転倒",
+      "input": "ほんまつてんとう",
+      "annotation": "ほんまつてんとう / 大事なことと些細なことを取り違える",
+      "input_type": "word"
+    },
+    {
+      "display": "満場一致",
+      "input": "まんじょういっち",
+      "annotation": "まんじょういっち / 全員の意見が一致する",
+      "input_type": "word"
+    },
+    {
+      "display": "無病息災",
+      "input": "むびょうそくさい",
+      "annotation": "むびょうそくさい / 病気をせず元気",
+      "input_type": "word"
+    },
+    {
+      "display": "明朗快活",
+      "input": "めいろうかいかつ",
+      "annotation": "めいろうかいかつ / 明るく元気",
+      "input_type": "word"
+    },
+    {
+      "display": "面目躍如",
+      "input": "めんもくやくじょ",
+      "annotation": "めんもくやくじょ / 評判どおりの活躍",
+      "input_type": "word"
+    },
+    {
+      "display": "門外不出",
+      "input": "もんがいふしゅつ",
+      "annotation": "もんがいふしゅつ / 大切にして外に出さない",
+      "input_type": "word"
+    },
+    {
+      "display": "有言実行",
+      "input": "ゆうげんじっこう",
+      "annotation": "ゆうげんじっこう / 言ったことを実行する",
+      "input_type": "word"
+    },
+    {
+      "display": "優柔不断",
+      "input": "ゆうじゅうふだん",
+      "annotation": "ゆうじゅうふだん / なかなか決められない",
+      "input_type": "word"
+    },
+    {
+      "display": "用意周到",
+      "input": "よういしゅうとう",
+      "annotation": "よういしゅうとう / 準備が行き届いている",
+      "input_type": "word"
+    },
+    {
+      "display": "立身出世",
+      "input": "りっしんしゅっせ",
+      "annotation": "りっしんしゅっせ / 社会で高い地位を得る",
+      "input_type": "word"
+    },
+    {
+      "display": "良妻賢母",
+      "input": "りょうさいけんぼ",
+      "annotation": "りょうさいけんぼ / よい妻で賢い母",
+      "input_type": "word"
+    },
+    {
+      "display": "和洋折衷",
+      "input": "わようせっちゅう",
+      "annotation": "わようせっちゅう / 日本と西洋の様式を合わせる",
+      "input_type": "word"
+    },
+    {
+      "display": "一日千秋",
+      "input": "いちじつせんしゅう",
+      "annotation": "いちじつせんしゅう / とても待ち遠しい",
+      "input_type": "word"
+    },
+    {
+      "display": "一挙両得",
+      "input": "いっきょりょうとく",
+      "annotation": "いっきょりょうとく / 一つの行動で二つの利益",
+      "input_type": "word"
+    },
+    {
+      "display": "一件落着",
+      "input": "いっけんらくちゃく",
+      "annotation": "いっけんらくちゃく / 物事が解決する",
+      "input_type": "word"
+    },
+    {
+      "display": "一生懸命",
+      "input": "いっしょうけんめい",
+      "annotation": "いっしょうけんめい / 全力で取り組む",
+      "input_type": "word"
+    },
+    {
+      "display": "一触即発",
+      "input": "いっしょくそくはつ",
+      "annotation": "いっしょくそくはつ / 今にも争いが起こりそう",
+      "input_type": "word"
+    },
+    {
+      "display": "一朝一夕",
+      "input": "いっちょういっせき",
+      "annotation": "いっちょういっせき / 短い期間",
+      "input_type": "word"
+    },
+    {
+      "display": "一長一短",
+      "input": "いっちょういったん",
+      "annotation": "いっちょういったん / 長所も短所もある",
+      "input_type": "word"
+    },
+    {
+      "display": "一刀両断",
+      "input": "いっとうりょうだん",
+      "annotation": "いっとうりょうだん / きっぱり処理する",
+      "input_type": "word"
+    },
+    {
+      "display": "急転直下",
+      "input": "きゅうてんちょっか",
+      "annotation": "きゅうてんちょっか / 突然解決に向かう",
+      "input_type": "word"
+    },
+    {
+      "display": "玉石混交",
+      "input": "ぎょくせきこんこう",
+      "annotation": "ぎょくせきこんこう / 良い物と悪い物が混じる",
+      "input_type": "word"
+    },
+    {
+      "display": "金科玉条",
+      "input": "きんかぎょくじょう",
+      "annotation": "きんかぎょくじょう / 最も大切な決まり",
+      "input_type": "word"
+    },
+    {
+      "display": "順風満帆",
+      "input": "じゅんぷうまんぱん",
+      "annotation": "じゅんぷうまんぱん / 物事が順調に進む",
+      "input_type": "word"
+    },
+    {
+      "display": "少数精鋭",
+      "input": "しょうすうせいえい",
+      "annotation": "しょうすうせいえい / 少ないが優れた者ばかり",
+      "input_type": "word"
+    },
+    {
+      "display": "針小棒大",
+      "input": "しんしょうぼうだい",
+      "annotation": "しんしょうぼうだい / 小さなことを大げさに言う",
+      "input_type": "word"
+    },
+    {
+      "display": "心頭滅却",
+      "input": "しんとうめっきゃく",
+      "annotation": "しんとうめっきゃく / 雑念を払う",
+      "input_type": "word"
+    },
+    {
+      "display": "千客万来",
+      "input": "せんきゃくばんらい",
+      "annotation": "せんきゃくばんらい / 多くの客が次々来る",
+      "input_type": "word"
+    },
+    {
+      "display": "単純明快",
+      "input": "たんじゅんめいかい",
+      "annotation": "たんじゅんめいかい / わかりやすくはっきりしている",
+      "input_type": "word"
+    },
+    {
+      "display": "百花繚乱",
+      "input": "ひゃっかりょうらん",
+      "annotation": "ひゃっかりょうらん / 優れた人や物が多く現れる",
+      "input_type": "word"
+    },
+    {
+      "display": "冷静沈着",
+      "input": "れいせいちんちゃく",
+      "annotation": "れいせいちんちゃく / 落ち着いている",
+      "input_type": "word"
+    },
+    {
+      "display": "老若男女",
+      "input": "ろうにゃくなんにょ",
+      "annotation": "ろうにゃくなんにょ / あらゆる人々",
+      "input_type": "word"
+    },
+    {
+      "display": "共存共栄",
+      "input": "きょうぞんきょうえい",
+      "annotation": "きょうぞんきょうえい / 共に生き共に栄える",
+      "input_type": "word"
+    },
+    {
+      "display": "単刀直入",
+      "input": "たんとうちょくにゅう",
+      "annotation": "たんとうちょくにゅう / 前置きなしに本題に入る",
+      "input_type": "word"
+    },
+    {
+      "display": "弱肉強食",
+      "input": "じゃくにくきょうしょく",
+      "annotation": "じゃくにくきょうしょく / 強い者が弱い者を支配する",
+      "input_type": "word"
+    },
+    {
+      "display": "百発百中",
+      "input": "ひゃっぱつひゃくちゅう",
+      "annotation": "ひゃっぱつひゃくちゅう / すべて当たる",
+      "input_type": "word"
+    },
+    {
+      "display": "情状酌量",
+      "input": "じょうじょうしゃくりょう",
+      "annotation": "じょうじょうしゃくりょう / 事情を考えて罰を軽くする",
+      "input_type": "word"
+    }
+  ],
+  "records": [],
+  "createdAt": "2026-11-28T00:00:00.000Z"
+}

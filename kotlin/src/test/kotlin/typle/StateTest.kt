@@ -16,7 +16,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNotEquals
-import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 // server/internal/auth/state_test.go and social_test.go: the OAuth state of a login start and the authorization URL.
@@ -34,28 +33,23 @@ class StateTest {
         assertEquals("/play", data.callbackURL)
         assertEquals("/signin", data.errorURL)
         assertEquals(state, data.oauthState)
-        assertNull(data.idTokenNonce)
         assertEquals(now.toEpochMilli() + 600_000, data.expiresAt)
         assertNotEquals(state, newState(StateRequest(callbackURL = "/play"), now).first, "two states are the same")
-
-        // A provider that binds its ID token to the login (Sparklingstadt ID) gets a nonce of 32 characters.
-        val nonce = newState(StateRequest(callbackURL = "/play", nonce = true), now).second.idTokenNonce ?: ""
-        assertTrue(nonce.length == 32 && randomText.matches(nonce), "nonce = $nonce")
     }
 
     // The verification row's value is JSON.stringify({...stateData, oauthState}): the keys in generateState's order, the
     // fields that are undefined left out.
     @Test
     fun `TestStateValueIsWrittenAsBetterAuthWritesIt`() {
-        var data = StateData(callbackURL = "/play", codeVerifier = "v", errorURL = "/signin", expiresAt = 1700000600000, idTokenNonce = "n", oauthState = "s")
-        assertEquals("""{"callbackURL":"/play","codeVerifier":"v","errorURL":"/signin","expiresAt":1700000600000,"idTokenNonce":"n","oauthState":"s"}""", data.json())
+        var data = StateData(callbackURL = "/play", codeVerifier = "v", errorURL = "/signin", expiresAt = 1700000600000, oauthState = "s")
+        assertEquals("""{"callbackURL":"/play","codeVerifier":"v","errorURL":"/signin","expiresAt":1700000600000,"oauthState":"s"}""", data.json())
 
         data = StateData(callbackURL = "http://localhost:3000", codeVerifier = "v", newUserURL = "/new", requestSignUp = true, expiresAt = 1, oauthState = "s")
         assertEquals("""{"callbackURL":"http://localhost:3000","codeVerifier":"v","newUserURL":"/new","expiresAt":1,"requestSignUp":true,"oauthState":"s"}""", data.json())
 
         // additionalData comes first ({...additionalData, callbackURL, ...}): a key of the state keeps its place with the
         // state's value, and one the state leaves undefined is dropped.
-        val extra = JsonParser.parse("""{"foo":1,"callbackURL":"https://evil.example","errorURL":"https://evil.example","bar":{"a":[1]}}""") as JsObject
+        val extra = JsonParser.parse("""{"foo":1,"callbackURL":"https://evil.example","errorURL":"https://evil.example","idTokenNonce":"n","bar":{"a":[1]}}""") as JsObject
         data = StateData(callbackURL = "/play", codeVerifier = "v", expiresAt = 1, oauthState = "s", extra = extra)
         assertEquals("""{"foo":1,"callbackURL":"/play","bar":{"a":[1]},"codeVerifier":"v","expiresAt":1,"oauthState":"s"}""", data.json())
         // The additional data itself is not changed.
@@ -94,12 +88,12 @@ class StateTest {
         )
         assertEquals(
             "https://id.example/authorize?tenant=a%20b&&response_type=code&client_id=c&state=st&scope=openid+email+profile" +
-                "&redirect_uri=http%3A%2F%2Flocalhost%3A3000%2Fapi%2Fauth%2Fcallback%2Fsid&login_hint=replaced&nonce=n" +
+                "&redirect_uri=http%3A%2F%2Flocalhost%3A3000%2Fapi%2Fauth%2Fcallback%2Fgithub&login_hint=replaced" +
                 "&code_challenge_method=S256&code_challenge=" + codeChallenge("v") + "&x=2&prompt=login&star=*%7E",
             authorizationUrl(AuthorizationRequest(
                 endpoint = "https://id.example/authorize?tenant=a%20b&&state=old&x=1", clientId = "c", state = "st",
-                scopes = listOf("openid", "email", "profile"), redirectUri = "http://localhost:3000/api/auth/callback/sid",
-                loginHint = "a@b", nonce = "n", codeVerifier = "v",
+                scopes = listOf("openid", "email", "profile"), redirectUri = "http://localhost:3000/api/auth/callback/github",
+                loginHint = "a@b", codeVerifier = "v",
                 additionalParams = listOf("x" to "2", "state" to "ignored", "login_hint" to "replaced", "prompt" to "login", "star" to "*~"),
             )),
         )

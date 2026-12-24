@@ -80,11 +80,11 @@ module Typle
     end
 
     # fetchRefusingRedirects (betterFetch with redirect: "manual") of a form body to a provider's token endpoint, with
-    # Content-Type application/x-www-form-urlencoded and Accept application/json, and the extra headers. [value,
+    # Content-Type application/x-www-form-urlencoded and Accept application/json. [value,
     # answered]: the answer as better-fetch reads it (JSON, or the text when it is not JSON), and whether it was 2xx.
     # Raises for a redirect, as for no answer.
-    def provider_fetch(endpoint, body, headers = {})
-      headers = { "Content-Type" => "application/x-www-form-urlencoded", "Accept" => "application/json" }.merge(headers)
+    def provider_fetch(endpoint, body)
+      headers = { "Content-Type" => "application/x-www-form-urlencoded", "Accept" => "application/json" }
       answer = ProviderHttp.request("POST", endpoint, timeout: TIMEOUT, body: body, headers: headers)
       raise "the OAuth endpoint #{endpoint} returned an HTTP redirect" if answer.redirect?
 

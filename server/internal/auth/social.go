@@ -8,20 +8,12 @@ import (
 	"strings"
 )
 
-// The authorization URL a GitHub or Sparklingstadt ID login goes to, as createAuthorizationURL of
+// The authorization URL a GitHub login goes to, as createAuthorizationURL of
 // @better-auth/core/dist/oauth2/create-authorization-url.mjs builds it for the github provider
-// (@better-auth/core/dist/social-providers/github.mjs) and for genericOAuth's provider (better-auth/dist/plugins/
-// generic-oauth/index.mjs) with typle-r's settings (src/server/betterAuth.ts).
+// (@better-auth/core/dist/social-providers/github.mjs) with typle-r's settings (src/server/betterAuth.ts).
 
-// The providers' ids, which name their callbacks (/api/auth/callback/<id>).
-const (
-	ProviderGitHub = "github"
-	ProviderSID    = "sid" // SID_PROVIDER_ID of src/server/sidLogin.ts
-)
-
-// SIDScopes are the Sparklingstadt ID login's scopes (sidProvider in src/server/betterAuth.ts). GitHub has none
-// (disableDefaultScope).
-var SIDScopes = []string{"openid", "email", "profile"}
+// ProviderGitHub is the github provider's id, which names its callback (/api/auth/callback/<id>).
+const ProviderGitHub = "github"
 
 // ReservedAuthorizationParams are RESERVED_AUTHORIZATION_PARAMS: names additionalParams may not set.
 var ReservedAuthorizationParams = []string{"state", "client_id", "redirect_uri", "response_type", "code_challenge", "code_challenge_method", "nonce", "scope"}
@@ -55,13 +47,13 @@ type AuthorizationRequest struct {
 	Endpoint, ClientID, State string
 	Scopes                    []string
 	RedirectURI               string
-	LoginHint, Nonce          string
+	LoginHint                 string
 	CodeVerifier              string
 	AdditionalParams          []Param
 }
 
 // AuthorizationURL is createAuthorizationURL: response_type=code, client_id, state, scope (joined by spaces, not sent
-// when there is none), redirect_uri, login_hint, nonce, code_challenge_method=S256 and code_challenge, then the
+// when there is none), redirect_uri, login_hint, code_challenge_method=S256 and code_challenge, then the
 // additional parameters, each set as URLSearchParams.set sets it (a name already there keeps its place and takes the
 // new value). They are added to the endpoint's own query as withQueryParams does: its pairs of a name set here are
 // dropped, the rest kept as they were written.
@@ -80,9 +72,6 @@ func AuthorizationURL(r AuthorizationRequest) (string, error) {
 	params.set("redirect_uri", r.RedirectURI)
 	if r.LoginHint != "" {
 		params.set("login_hint", r.LoginHint)
-	}
-	if r.Nonce != "" {
-		params.set("nonce", r.Nonce)
 	}
 	if r.CodeVerifier != "" {
 		params.set("code_challenge_method", "S256")

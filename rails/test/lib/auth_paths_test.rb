@@ -9,7 +9,7 @@ class AuthPathsTest < ActiveSupport::TestCase
       ["POST", "/api/auth/sign-out", false, false, true],
       ["POST", "/api/auth/sign-in/social", false, false, true],
       ["GET", "/api/auth/callback/github", false, false, true],
-      ["GET", "/api/auth/callback/sid", false, false, true],
+      ["GET", "/api/auth/callback/sid", false, false, false],
       ["GET", "/api/auth/callback/ffpf", false, false, false],
       ["POST", "/api/auth/sign-in/local", false, false, false],
       ["POST", "/api/auth/sign-in/local", true, false, true],

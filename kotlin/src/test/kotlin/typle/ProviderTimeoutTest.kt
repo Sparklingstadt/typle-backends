@@ -1,17 +1,45 @@
 package typle
 
+import com.sun.net.httpserver.HttpServer
 import typle.auth.Github
 import typle.auth.ProviderFetch
-import typle.auth.RemoteKeys
-import typle.auth.SidDiscovery
+import java.net.InetSocketAddress
 import java.time.Duration
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
+
+/**
+ * A server on 127.0.0.1 that answers every request with handle (status, Content-Type or null, body) and counts them;
+ * while broken it answers 500.
+ */
+class FakeServer(private val handle: (path: String, base: String) -> Triple<Int, String?, String>) {
+    val broken = AtomicBoolean(false)
+    val hits = AtomicInteger(0)
+    private val server: HttpServer = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
+    val base: String get() = "http://127.0.0.1:${server.address.port}"
+
+    init {
+        server.createContext("/") { exchange ->
+            hits.incrementAndGet()
+            val (status, type, body) = if (broken.get()) Triple(500, null, "") else handle(exchange.requestURI.path, base)
+            if (type != null) exchange.responseHeaders.set("Content-Type", type)
+            val bytes = body.toByteArray()
+            exchange.sendResponseHeaders(status, if (bytes.isEmpty()) -1 else bytes.size.toLong())
+            if (bytes.isNotEmpty()) exchange.responseBody.use { it.write(bytes) }
+            exchange.close()
+        }
+        server.start()
+    }
+
+    fun stop() = server.stop(0)
+}
 
 // Review Focus 7: every request to a provider gives up at its timeout. The functions take the timeout, so the tests
 // pass a short one and a server that sleeps; the production values are asserted as constants.
@@ -49,15 +77,7 @@ class ProviderTimeoutTest {
     }
 
     @Test
-    fun `the key set fetch gives up after its timeout`() {
-        val server = sleeping()
-        assertGivesUp("RemoteKeys.fetch") { RemoteKeys.fetch(client, server.base + "/jwks", Duration.ofMillis(300)) }
-    }
-
-    @Test
     fun `the production timeouts`() {
-        assertEquals(Duration.ofSeconds(5), RemoteKeys.TIMEOUT)
         assertEquals(Duration.ofSeconds(10), ProviderFetch.TIMEOUT)
-        assertEquals(Duration.ofSeconds(10), SidDiscovery.TIMEOUT)
     }
 }

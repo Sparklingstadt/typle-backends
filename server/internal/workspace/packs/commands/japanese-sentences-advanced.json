@@ -1,0 +1,256 @@
+{
+  "id": "japanese-sentences-advanced",
+  "name": "日本語：日常の短い文（上級）",
+  "category": "語学",
+  "tags": [
+    "日本語"
+  ],
+  "group": "日本語：日常の短い文",
+  "levels": [
+    "上級"
+  ],
+  "words": [
+    {
+      "display": "ちょっと待ってください。",
+      "input": "ちょっとまってください。",
+      "annotation": "ちょっとまってください。 / 待ってもらう",
+      "input_type": "word"
+    },
+    {
+      "display": "どうぞお入りください。",
+      "input": "どうぞおはいりください。",
+      "annotation": "どうぞおはいりください。 / 招き入れる",
+      "input_type": "word"
+    },
+    {
+      "display": "何時に会いましょうか？",
+      "input": "なんじにあいましょうか？",
+      "annotation": "なんじにあいましょうか？ / 待ち合わせの相談",
+      "input_type": "word"
+    },
+    {
+      "display": "よろしくお願いします。",
+      "input": "よろしくおねがいします。",
+      "annotation": "よろしくおねがいします。 / あいさつ・お願い",
+      "input_type": "word"
+    },
+    {
+      "display": "エアコンをつけてください。",
+      "input": "えあこんをつけてください。",
+      "annotation": "えあこんをつけてください。 / 頼みごと",
+      "input_type": "word"
+    },
+    {
+      "display": "映画を見に行きませんか？",
+      "input": "えいがをみにいきませんか？",
+      "annotation": "えいがをみにいきませんか？ / 誘う",
+      "input_type": "word"
+    },
+    {
+      "display": "駅の前で待っています。",
+      "input": "えきのまえでまっています。",
+      "annotation": "えきのまえでまっています。 / 待ち合わせ",
+      "input_type": "word"
+    },
+    {
+      "display": "お誕生日おめでとう。",
+      "input": "おたんじょうびおめでとう。",
+      "annotation": "おたんじょうびおめでとう。 / 誕生日を祝う",
+      "input_type": "word"
+    },
+    {
+      "display": "お願いしてもいいですか？",
+      "input": "おねがいしてもいいですか？",
+      "annotation": "おねがいしてもいいですか？ / 頼みごと",
+      "input_type": "word"
+    },
+    {
+      "display": "会議は何時からですか？",
+      "input": "かいぎはなんじからですか？",
+      "annotation": "かいぎはなんじからですか？ / 仕事の予定をたずねる",
+      "input_type": "word"
+    },
+    {
+      "display": "切符はどこで買えますか？",
+      "input": "きっぷはどこでかえますか？",
+      "annotation": "きっぷはどこでかえますか？ / 場所をたずねる",
+      "input_type": "word"
+    },
+    {
+      "display": "今日はいい天気ですね。",
+      "input": "きょうはいいてんきですね。",
+      "annotation": "きょうはいいてんきですね。 / 天気の話",
+      "input_type": "word"
+    },
+    {
+      "display": "この席は空いていますか？",
+      "input": "このせきはあいていますか？",
+      "annotation": "このせきはあいていますか？ / 席をたずねる",
+      "input_type": "word"
+    },
+    {
+      "display": "残念ですが行けません。",
+      "input": "ざんねんですがいけません。",
+      "annotation": "ざんねんですがいけません。 / 誘いを断る",
+      "input_type": "word"
+    },
+    {
+      "display": "東京に住んでいます。",
+      "input": "とうきょうにすんでいます。",
+      "annotation": "とうきょうにすんでいます。 / 自己紹介",
+      "input_type": "word"
+    },
+    {
+      "display": "病院に行きたいです。",
+      "input": "びょういんにいきたいです。",
+      "annotation": "びょういんにいきたいです。 / 希望を伝える",
+      "input_type": "word"
+    },
+    {
+      "display": "窓を開けてもいいですか？",
+      "input": "まどをあけてもいいですか？",
+      "annotation": "まどをあけてもいいですか？ / 許可を求める",
+      "input_type": "word"
+    },
+    {
+      "display": "メニューを見せてください。",
+      "input": "めにゅーをみせてください。",
+      "annotation": "めにゅーをみせてください。 / 店で頼む",
+      "input_type": "word"
+    },
+    {
+      "display": "もう一度お願いします。",
+      "input": "もういちどおねがいします。",
+      "annotation": "もういちどおねがいします。 / 繰り返してもらう",
+      "input_type": "word"
+    },
+    {
+      "display": "ゆっくり話してください。",
+      "input": "ゆっくりはなしてください。",
+      "annotation": "ゆっくりはなしてください。 / 話す速さを頼む",
+      "input_type": "word"
+    },
+    {
+      "display": "明日は雨が降るそうです。",
+      "input": "あしたはあめがふるそうです。",
+      "annotation": "あしたはあめがふるそうです。 / 天気の話",
+      "input_type": "word"
+    },
+    {
+      "display": "いつもありがとうございます。",
+      "input": "いつもありがとうございます。",
+      "annotation": "いつもありがとうございます。 / 日ごろのお礼",
+      "input_type": "word"
+    },
+    {
+      "display": "お会計をお願いします。",
+      "input": "おかいけいをおねがいします。",
+      "annotation": "おかいけいをおねがいします。 / 店で支払うとき",
+      "input_type": "word"
+    },
+    {
+      "display": "音楽を聞くのが好きです。",
+      "input": "おんがくをきくのがすきです。",
+      "annotation": "おんがくをきくのがすきです。 / 趣味を話す",
+      "input_type": "word"
+    },
+    {
+      "display": "仕事は何をしていますか？",
+      "input": "しごとはなにをしていますか？",
+      "annotation": "しごとはなにをしていますか？ / 仕事をたずねる",
+      "input_type": "word"
+    },
+    {
+      "display": "週末は何をしますか？",
+      "input": "しゅうまつはなにをしますか？",
+      "annotation": "しゅうまつはなにをしますか？ / 予定をたずねる",
+      "input_type": "word"
+    },
+    {
+      "display": "資料を準備しました。",
+      "input": "しりょうをじゅんびしました。",
+      "annotation": "しりょうをじゅんびしました。 / 仕事の報告",
+      "input_type": "word"
+    },
+    {
+      "display": "少し休憩しましょう。",
+      "input": "すこしきゅうけいしましょう。",
+      "annotation": "すこしきゅうけいしましょう。 / 休みを提案する",
+      "input_type": "word"
+    },
+    {
+      "display": "毎朝コーヒーを飲みます。",
+      "input": "まいあさこーひーをのみます。",
+      "annotation": "まいあさこーひーをのみます。 / 習慣を話す",
+      "input_type": "word"
+    },
+    {
+      "display": "ゆっくりしていってください。",
+      "input": "ゆっくりしていってください。",
+      "annotation": "ゆっくりしていってください。 / 客をもてなす",
+      "input_type": "word"
+    },
+    {
+      "display": "写真を撮ってもいいですか？",
+      "input": "しゃしんをとってもいいですか？",
+      "annotation": "しゃしんをとってもいいですか？ / 許可を求める",
+      "input_type": "word"
+    },
+    {
+      "display": "次の電車は何時ですか？",
+      "input": "つぎのでんしゃはなんじですか？",
+      "annotation": "つぎのでんしゃはなんじですか？ / 時間をたずねる",
+      "input_type": "word"
+    },
+    {
+      "display": "電車で会社に行きます。",
+      "input": "でんしゃでかいしゃにいきます。",
+      "annotation": "でんしゃでかいしゃにいきます。 / 習慣を話す",
+      "input_type": "word"
+    },
+    {
+      "display": "明けましておめでとうございます。",
+      "input": "あけましておめでとうございます。",
+      "annotation": "あけましておめでとうございます。 / 新年のあいさつ",
+      "input_type": "word"
+    },
+    {
+      "display": "今年もよろしくお願いします。",
+      "input": "ことしもよろしくおねがいします。",
+      "annotation": "ことしもよろしくおねがいします。 / 新年のあいさつ",
+      "input_type": "word"
+    },
+    {
+      "display": "日本語を勉強しています。",
+      "input": "にほんごをべんきょうしています。",
+      "annotation": "にほんごをべんきょうしています。 / 自己紹介",
+      "input_type": "word"
+    },
+    {
+      "display": "これからもよろしくお願いします。",
+      "input": "これからもよろしくおねがいします。",
+      "annotation": "これからもよろしくおねがいします。 / 今後のお願い",
+      "input_type": "word"
+    },
+    {
+      "display": "電話番号を教えてください。",
+      "input": "でんわばんごうをおしえてください。",
+      "annotation": "でんわばんごうをおしえてください。 / 連絡先をたずねる",
+      "input_type": "word"
+    },
+    {
+      "display": "良い週末を過ごしてください。",
+      "input": "よいしゅうまつをすごしてください。",
+      "annotation": "よいしゅうまつをすごしてください。 / 別れのあいさつ",
+      "input_type": "word"
+    },
+    {
+      "display": "今日は本当にありがとうございました。",
+      "input": "きょうはほんとうにありがとうございました。",
+      "annotation": "きょうはほんとうにありがとうございました。 / 一日のお礼",
+      "input_type": "word"
+    }
+  ],
+  "records": [],
+  "createdAt": "2026-11-28T00:00:00.000Z"
+}

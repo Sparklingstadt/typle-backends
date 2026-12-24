@@ -8,11 +8,9 @@ import typle.auth.CachePayload
 import typle.auth.CookieCache
 import typle.auth.GitHubEndpoints
 import typle.auth.OAuthClient
-import typle.auth.SID_RELOGIN_COOKIE
 import typle.auth.codeChallenge
 import typle.auth.decodeFormComponent
 import typle.auth.expireCookie
-import typle.auth.reloginExpire
 import typle.auth.stateCookie
 import typle.auth.stateIdentifier
 import typle.lib.JsObject
@@ -26,7 +24,6 @@ import typle.server.execute
 import typle.server.query
 import java.net.InetSocketAddress
 import java.net.URI
-import java.security.KeyPair
 import java.time.Duration
 import java.time.Instant
 import java.time.OffsetDateTime
@@ -41,10 +38,8 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-// server/internal/web/auth_callback_test.go: the callbacks of the GitHub and Sparklingstadt ID logins run against the test
-// database (the rows they make are the point) and fake providers: a GitHub whose token endpoint and /user answer what the
-// test sets, and a Sparklingstadt ID like tests/e2e/fakeSid.cjs of typle-r (discovery, an ES256 key set, a token endpoint
-// that checks the client (client_secret_basic) and the PKCE verifier and answers an ID token with the login's nonce).
+// server/internal/web/auth_callback_test.go: the callback of the GitHub login runs against the test database (the rows it
+// makes are the point) and a fake GitHub whose token endpoint and /user answer what the test sets.
 
 private const val SIGNIN_PAGE = "$testBase/signin"
 private const val STATE_COOKIE_NAME = "better-auth.state"
@@ -124,10 +119,9 @@ class AuthCallbackTest {
         return AuthHarness(DatabaseAuthStore(database()), settings = settings, clock = { clock.get() })
     }
 
-    private fun settings(github: RecordingServer? = null, sid: RecordingServer? = null) = LoginSettings(
+    private fun settings(github: RecordingServer? = null) = LoginSettings(
         origin = testBase, secret = testSecret, demoLogin = false, secure = false,
         github = github?.let { OAuthClient("github-client", "github-secret") },
-        sid = sid?.let { typle.auth.SIDConfig(it.base, "sid-client", "sid-secret") },
         githubEndpoints = github?.let { GitHubEndpoints("${it.base}/login/oauth/authorize", "${it.base}/login/oauth/access_token", "${it.base}/user") }
             ?: GitHubEndpoints.DEFAULT,
     )
@@ -199,8 +193,6 @@ class AuthCallbackTest {
         assertEquals(payload.session.token, Sessions.token(value(tokenCookie), testSecret))
         return payload
     }
-
-    // --- GitHub ---
 
     private class GithubState {
         var tokenAnswer = """{"access_token":"gho_t","token_type":"bearer","scope":""}"""
@@ -375,161 +367,29 @@ class AuthCallbackTest {
         assertNull(account("github", "abc$id").first)
     }
 
-    // --- Sparklingstadt ID ---
-
-    /** What the fake Sparklingstadt ID answers: its key set's key, what signs the ID tokens, the identity, and the login it expects. */
-    private class SidState(val key: KeyPair) {
-        @Volatile var signer: KeyPair = key
-        @Volatile var identity: Map<String, Any?> = emptyMap()
-        @Volatile var change: ((MutableMap<String, Any?>) -> Unit)? = null
-        @Volatile var nonce = ""
-        @Volatile var challenge = ""
-    }
-
-    private fun fakeSid(state: SidState) = RecordingServer { got ->
-        val issuer = base
-        when (got.path) {
-            "/.well-known/openid-configuration" -> 200 to """{"issuer":"$issuer","authorization_endpoint":"$issuer/authorize","token_endpoint":"$issuer/token",""" +
-                """"jwks_uri":"$issuer/jwks","userinfo_endpoint":"$issuer/userinfo","id_token_signing_alg_values_supported":["ES256"]}"""
-            "/jwks" -> 200 to Jwt.setOf(Jwt.jwkOf(state.key, "e2e").apply { put("alg", "ES256"); put("use", "sig") })
-            "/token" -> {
-                val f = form(got.body)
-                when {
-                    got.headers["authorization"] != "Basic " + Base64.getEncoder().encodeToString("sid-client:sid-secret".toByteArray()) ->
-                        401 to """{"error":"invalid_client"}"""
-                    f["code"] != "good" || codeChallenge(f["code_verifier"] ?: "") != state.challenge || f["redirect_uri"] != "$testBase/api/auth/callback/sid" ->
-                        400 to """{"error":"invalid_grant"}"""
-                    else -> {
-                        val now = Instant.now().epochSecond
-                        val claims = linkedMapOf<String, Any?>("iss" to issuer, "aud" to "sid-client", "iat" to now, "exp" to now + 300, "auth_time" to now,
-                            "nonce" to state.nonce)
-                        claims.putAll(state.identity)
-                        state.change?.invoke(claims)
-                        val token = Jwt.sign(state.signer, mapOf("alg" to "ES256", "kid" to "e2e", "typ" to "JWT"), claims)
-                        200 to JsonWriter.stringify(JsObject().apply { put("access_token", "at"); put("token_type", "Bearer"); put("expires_in", 300); put("id_token", token) })
-                    }
-                }
-            }
-            else -> 404 to """{"error":"not_found"}"""
-        }
-    }.also { servers += it }
-
-    /** Starts a Sparklingstadt ID login as typle-r's E2E does, and comes back from the fake with its code and iss. */
-    private fun sidLogin(h: AuthHarness, server: RecordingServer, state: SidState, cookies: Map<String, String> = emptyMap()): Response {
-        val l = start(h, """{"provider":"sid","callbackURL":"/home","errorCallbackURL":"/signin"}""")
-        state.nonce = l.query.getValue("nonce")
-        state.challenge = l.query.getValue("code_challenge")
-        return h.back("sid", "code=good&state=${l.state}&iss=" + java.net.URLEncoder.encode(server.base, Charsets.UTF_8), l, cookies)
-    }
-
+    // typle-r removed the Sparklingstadt ID login (v2.72.0) and kept its account rows: a GitHub account linked to one
+    // before still opens the same user, and the sid row is left as it is.
     @Test
-    fun `TestSidCallbackMakesSidSub`() {
-        val s = SidState(Jwt.ecKey())
-        val server = fakeSid(s)
-        val h = harness(settings(sid = server))
-        val sub = randomSub()
-        val userId = user("sid:$sub")
-        s.identity = mapOf("sub" to sub, "email" to "$sub@example.test", "email_verified" to true, "name" to "Ann")
-
-        val payload = expectSignedIn(sidLogin(h, server, s), "/home", userId)
-        assertEquals("Ann" to null, payload.user.name to payload.user.image)
-        // The client is in HTTP Basic, not in the body.
-        val token = server.got.first { it.path == "/token" }.body
-        assertEquals("grant_type=authorization_code&code=good&code_verifier=${form(token)["code_verifier"]}&redirect_uri=" +
-            "http%3A%2F%2Flocalhost%3A3000%2Fapi%2Fauth%2Fcallback%2Fsid", token)
-        // The real address is not kept: the user has the one made up from its ID, and no image.
-        assertEquals(UserInDb("Ann", "$userId@users.invalid", true, null), userRow(userId))
-        val (owner, tokens) = account("sid", sub)
-        assertEquals(Triple(userId, 0, 1), Triple(owner, tokens, sessions(userId)))
-
-        // A blank name: sidUser names the user after the address before @, which the user then takes.
-        s.identity = s.identity + ("name" to " ")
-        expectSignedIn(sidLogin(h, server, s), "/home", userId)
-        assertEquals(sub, userRow(userId)?.name)
-    }
-
-    @Test
-    fun `TestSidCallbackOfALinkedSubOpensThatUser`() {
-        val s = SidState(Jwt.ecKey())
-        val server = fakeSid(s)
-        val h = harness(settings(sid = server))
-        val sub = randomSub()
-        val linked = user("github:" + randomGithubId())
-        user("sid:$sub")
-        // As migration 0043 imports the owner: no name yet.
+    fun `TestGithubCallbackOfAnAccountLinkedToASidOpensIt`() {
+        val gh = GithubState()
+        val h = harness(settings(github = fakeGithub(gh)))
+        val id = randomGithubId()
+        val linked = user("github:9$id")
         database().withConnection {
-            it.execute("INSERT INTO typle_auth_users (id, name, email, email_verified) VALUES (?, '', ?, true)", linked, "$linked@users.invalid")
+            it.execute("INSERT INTO typle_auth_users (id, name, email, email_verified) VALUES (?, 'Ann', ?, true)", linked, "$linked@users.invalid")
             it.execute("INSERT INTO typle_auth_accounts (id, account_id, provider_id, user_id) VALUES (?, ?, 'github', ?), (?, ?, 'sid', ?)",
-                "kt-gh-$sub", linked.removePrefix("github:"), linked, "kt-sid-$sub", sub, linked)
+                "kt-gh-$id", id, linked, "kt-sid-$id", "t$id", linked)
         }
-        s.identity = mapOf("sub" to sub, "email" to "$sub@example.test", "email_verified" to true, "name" to "Ann")
-
-        expectSignedIn(sidLogin(h, server, s), "/home", linked)
-        assertEquals(UserInDb("Ann", "$linked@users.invalid", true, null), userRow(linked))
-        assertEquals(0, account("sid", sub).second)
-        assertNull(userRow("sid:$sub"), "sid:<sub> was made")
+        gh.profile = """{"id":$id,"login":"ann"}"""
+        val l = start(h, """{"provider":"github","callbackURL":"/play"}""")
+        expectSignedIn(h.back("github", "code=c&state=${l.state}", l), "/play", linked)
+        assertEquals(linked, account("sid", "t$id").first)
     }
 
     @Test
-    fun `TestSidCallbackRefusesBadIDTokens`() {
-        val s = SidState(Jwt.ecKey())
-        val server = fakeSid(s)
-        val h = harness(settings(sid = server))
-        val sub = randomSub()
-        val userId = user("sid:$sub")
-        s.identity = mapOf("sub" to sub, "email" to "$sub@example.test", "email_verified" to true, "name" to "Ann")
-        val other = Jwt.ecKey()
-
-        for ((name, case) in mapOf<String, Pair<KeyPair?, (MutableMap<String, Any?>) -> Unit>>(
-            "signed by another key" to (other to {}),
-            "another iss" to (null to { c -> c["iss"] = "https://evil.example" }),
-            "another aud" to (null to { c -> c["aud"] = "other-client" }),
-            "exp passed" to (null to { c -> c["exp"] = Instant.now().epochSecond - 60 }),
-            "another nonce" to (null to { c -> c["nonce"] = "another" }),
-            "address not confirmed" to (null to { c -> c["email_verified"] = false }),
-            "sub of another form" to (null to { c -> c["sub"] = "Not-A-Sub" }),
-        )) {
-            s.signer = case.first ?: s.key
-            s.change = case.second
-            // A refused login keeps the relogin cookie.
-            expectRedirect(sidLogin(h, server, s, mapOf(SID_RELOGIN_COOKIE to "1")), "/signin?error=unable_to_get_user_info", stateExpired)
-            assertNull(userRow(userId), "$name: the user was made")
-            assertEquals(0 to 0, count("SELECT count(*) FROM typle_auth_accounts WHERE provider_id = 'sid' AND account_id = ?", sub) to sessions(userId), name)
-        }
-
-        // The iss the ID server sends back must be its issuer (RFC 9207); the code is not even exchanged.
-        s.signer = s.key
-        s.change = null
-        val before = server.got.count { it.path == "/token" }
-        var l = start(h, """{"provider":"sid","callbackURL":"/home","errorCallbackURL":"/signin"}""")
-        s.nonce = l.query.getValue("nonce")
-        s.challenge = l.query.getValue("code_challenge")
-        expectRedirect(h.back("sid", "code=good&state=${l.state}&iss=https%3A%2F%2Fevil.example", l), "/signin?error=issuer_mismatch", stateExpired)
-        // A code the ID server refuses: invalid_code.
-        l = start(h, """{"provider":"sid","callbackURL":"/home","errorCallbackURL":"/signin"}""")
-        s.nonce = l.query.getValue("nonce")
-        s.challenge = l.query.getValue("code_challenge")
-        expectRedirect(h.back("sid", "code=bad&state=${l.state}", l), "/signin?error=invalid_code", stateExpired)
-        assertEquals(1 to 0, server.got.count { it.path == "/token" } - before to sessions(userId))
-    }
-
-    @Test
-    fun `TestSidCallbackRemovesTheReloginCookie`() {
-        val s = SidState(Jwt.ecKey())
-        val server = fakeSid(s)
-        val h = harness(settings(sid = server))
-        val sub = randomSub()
-        val userId = user("sid:$sub")
-        s.identity = mapOf("sub" to sub, "email" to "$sub@example.test", "email_verified" to true, "name" to "Ann")
-
-        var response = sidLogin(h, server, s, mapOf(SID_RELOGIN_COOKIE to "1"))
-        expectSignedIn(response, "/home", userId)
-        assertEquals("typle-sid-relogin=; Max-Age=0; Path=/; HttpOnly; SameSite=Lax", reloginExpire(false))
-        assertEquals(reloginExpire(false), allSetCookies(response).last())
-        // Without the cookie nothing is removed.
-        response = sidLogin(h, server, s)
-        expectSignedIn(response, "/home", userId)
-        assertEquals(emptyList(), setCookies(response, SID_RELOGIN_COOKIE))
+    fun `TestSidCallbackIsNotFound`() {
+        val response = AuthHarness(VerificationStore(), env = mapOf("AUTH_GITHUB_ID" to "id", "AUTH_GITHUB_SECRET" to "s")).request("GET", "callback/sid?code=c&state=s")
+        assertEquals(404 to "{\"error\":\"notFound\"}\n", response.status to response.text())
     }
 
     // Better Auth's redirectOnError: an error URL that appendQueryParams cannot read throws a TypeError, no APIError: 500

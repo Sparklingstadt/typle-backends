@@ -13,7 +13,6 @@ private val allowed = setOf(
     "POST /sign-out",
     "POST /sign-in/social",
     "GET /callback/github",
-    "GET /callback/sid",
 )
 
 /**
@@ -41,9 +40,6 @@ fun cookieCacheSeconds(value: String): Int {
 
 /** The client ID and secret of an OAuth provider (the GitHub login). */
 data class OAuthClient(val id: String, val secret: String)
-
-/** The Sparklingstadt ID login's OpenID Connect settings. */
-data class SIDConfig(val issuer: String, val id: String, val secret: String)
 
 /** The URLs of the GitHub login, replaced by the tests. */
 data class GitHubEndpoints(val authorize: String, val token: String, val user: String) {

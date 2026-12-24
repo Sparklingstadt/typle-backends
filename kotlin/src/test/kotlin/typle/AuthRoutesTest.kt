@@ -273,6 +273,16 @@ class GetSessionTest {
     }
 
     // Better Auth's get-session does not refuse the demo account; only the data's routes do (signedIn).
+    // The Sparklingstadt ID login was removed in typle-r v2.72.0; a session made with it before is read until it ends.
+    @Test
+    fun `TestGetSessionOfASidAccountStillAnswers`() {
+        val rows = rowsOf("token", Duration.ofHours(1))
+        val found = rows.sessions.getValue("token")
+        rows.sessions["token"] = SessionAndUser(found.session.copy(userId = "sid:abc123"), found.user.copy(id = "sid:abc123", email = "sid:abc123@users.invalid"))
+        val response = AuthHarness(rows).request("GET", "get-session", signedToken("token"))
+        assertEquals(200 to "sid:abc123", response.status to answerOf(response).at("user", "id"))
+    }
+
     @Test
     fun `TestGetSessionAnswersTheDemoAccountWithoutDemoLogin`() {
         val rows = rowsOf("token", Duration.ofHours(1))
@@ -375,7 +385,7 @@ class GetSessionTest {
 
 class SignOutTest {
     @Test
-    fun `TestSignOutDeletesTheRowAndLeavesTheReloginCookie`() {
+    fun `TestSignOutDeletesTheRowAndTheCookies`() {
         val rows = rowsOf("token", Duration.ofHours(1))
         val response = AuthHarness(rows).request("POST", "sign-out", signedToken("token"))
         expectAuthError(response, 200, """{"success":true}""")
@@ -383,7 +393,8 @@ class SignOutTest {
         expectRemoved(response, tokenCookie)
         expectRemoved(response, dataCookie)
         expectRemoved(response, dontCookie)
-        assertEquals(listOf("typle-sid-relogin=1; Max-Age=2592000; Path=/; HttpOnly; SameSite=Lax"), setCookies(response, "typle-sid-relogin"))
+        // The relogin cookie of the Sparklingstadt ID login went with it (typle-r v2.72.0).
+        assertEquals(emptyList(), setCookies(response, "typle-sid-relogin"))
     }
 
     @Test
@@ -435,7 +446,6 @@ class SignOutTest {
         val response = h.request("POST", "sign-out", null, mapOf("Origin" to null))
         expectAuthError(response, 200, """{"success":true}""")
         expectRemoved(response, tokenCookie)
-        assertEquals(1, setCookies(response, "typle-sid-relogin").size)
         assertTrue(rows.deleted.isEmpty())
         // A cookie that does not check out deletes nothing.
         assertEquals(200, h.request("POST", "sign-out", mapOf(tokenCookie to "token.xxxx")).status)
@@ -455,10 +465,10 @@ class SignOutTest {
     }
 
     @Test
-    fun `TestSignOutOverHTTPSKeepsTheReloginCookieSecure`() {
+    fun `TestSignOutOverHTTPSRemovesTheSecureCookies`() {
         val h = AuthHarness(rowsOf("token", Duration.ofHours(1)), base = "https://typle.example")
         val response = h.request("POST", "sign-out", null, mapOf("Origin" to "https://typle.example"))
-        assertEquals(listOf("typle-sid-relogin=1; Max-Age=2592000; Path=/; HttpOnly; Secure; SameSite=Lax"), setCookies(response, "typle-sid-relogin"))
+        assertEquals(listOf("__Secure-$tokenCookie=; Max-Age=0; Path=/; HttpOnly; Secure; SameSite=Lax"), setCookies(response, "__Secure-$tokenCookie"))
     }
 
     @Test
@@ -471,7 +481,6 @@ class SignOutTest {
             "$dataCookie.0=; Max-Age=0; Path=/; HttpOnly; SameSite=Lax",
             "$dataCookie.1=; Max-Age=0; Path=/; HttpOnly; SameSite=Lax",
             "$dontCookie=; Max-Age=0; Path=/; HttpOnly; SameSite=Lax",
-            "typle-sid-relogin=1; Max-Age=2592000; Path=/; HttpOnly; SameSite=Lax",
         ), allSetCookies(response))
     }
 }

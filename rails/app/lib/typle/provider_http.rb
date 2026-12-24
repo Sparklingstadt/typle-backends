@@ -1,16 +1,13 @@
 require "net/http"
 
 module Typle
-  # The requests the logins send to their providers (GitHub, Sparklingstadt ID's discovery, key set and token endpoint),
-  # as better-fetch and jose send them from Better Auth: each with a timeout on connecting and on reading, through no
+  # The requests the GitHub login sends to its provider (the token endpoint and the profile), as better-fetch sends them
+  # from Better Auth: each with a timeout on connecting and on reading, through no
   # proxy (Node's fetch reads no proxy settings), and with at most 1 MiB of the answer read (io.LimitReader of
-  # server/internal/auth). A redirect is answered as it is, never followed (Net::HTTP follows none), unless follow
-  # redirects is given (fetch's default, which discovery keeps).
+  # server/internal/auth). A redirect is answered as it is, never followed (Net::HTTP follows none).
   module ProviderHttp
     # What is read of an answer.
     LIMIT = 1 << 20
-    # fetch's limit of redirects followed.
-    MAX_REDIRECTS = 20
 
     # An answer: its status, its headers (names in lower case) and the body read.
     Answer = Struct.new(:status, :headers, :body) do
@@ -29,7 +26,7 @@ module Typle
 
     # A request of method to url with these headers and body, waiting at most timeout seconds to connect and as long for
     # each read. Raises for no answer (a refused connection, a timeout, a URL that is no http(s) URL).
-    def request(method, url, timeout:, headers: {}, body: nil, follow: 0)
+    def request(method, url, timeout:, headers: {}, body: nil)
       uri = URI.parse(url)
       raise ArgumentError, "#{url} is no http(s) URL" unless %w[http https].include?(uri.scheme) && uri.host.present?
 
@@ -39,7 +36,7 @@ module Typle
       http.max_retries = 0
       request = Net::HTTPGenericRequest.new(method, !body.nil?, true, uri.request_uri, headers)
       request.body = body unless body.nil?
-      answer = http.start do
+      http.start do
         http.request(request) do |response|
           data = +""
           response.read_body do |chunk|
@@ -50,10 +47,6 @@ module Typle
           break return_answer
         end
       end
-      if follow.positive? && answer.redirect? && answer.headers["location"]
-        return request(method, URI.join(url, answer.headers["location"]).to_s, timeout: timeout, headers: headers, body: body, follow: follow - 1)
-      end
-      answer
     end
 
     # JSON.parse of a body read as text: [value, true], or [nil, false] when it is not one JSON value.

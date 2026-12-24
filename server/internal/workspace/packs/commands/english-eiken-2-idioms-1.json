@@ -1,0 +1,256 @@
+{
+  "id": "english-eiken-2-idioms-1",
+  "name": "英検2級レベル（熟語1）",
+  "category": "語学",
+  "tags": [
+    "英語"
+  ],
+  "group": "英語：英検2級レベル熟語",
+  "levels": [
+    "熟語1"
+  ],
+  "words": [
+    {
+      "display": "a great deal of",
+      "input": "a great deal of",
+      "annotation": "a great deal of / 大量の",
+      "input_type": "word"
+    },
+    {
+      "display": "account for",
+      "input": "account for",
+      "annotation": "account for / 説明する、占める",
+      "input_type": "word"
+    },
+    {
+      "display": "add up",
+      "input": "add up",
+      "annotation": "add up / 合計する",
+      "input_type": "word"
+    },
+    {
+      "display": "agree with",
+      "input": "agree with",
+      "annotation": "agree with / 〜に同意する",
+      "input_type": "word"
+    },
+    {
+      "display": "aim at",
+      "input": "aim at",
+      "annotation": "aim at / 〜をねらう",
+      "input_type": "word"
+    },
+    {
+      "display": "all of a sudden",
+      "input": "all of a sudden",
+      "annotation": "all of a sudden / 突然",
+      "input_type": "word"
+    },
+    {
+      "display": "apart from",
+      "input": "apart from",
+      "annotation": "apart from / 〜を除いて",
+      "input_type": "word"
+    },
+    {
+      "display": "apply to",
+      "input": "apply to",
+      "annotation": "apply to / 〜に当てはまる",
+      "input_type": "word"
+    },
+    {
+      "display": "approve of",
+      "input": "approve of",
+      "annotation": "approve of / 〜に賛成する",
+      "input_type": "word"
+    },
+    {
+      "display": "as a matter of fact",
+      "input": "as a matter of fact",
+      "annotation": "as a matter of fact / 実のところ",
+      "input_type": "word"
+    },
+    {
+      "display": "as a whole",
+      "input": "as a whole",
+      "annotation": "as a whole / 全体として",
+      "input_type": "word"
+    },
+    {
+      "display": "as far as",
+      "input": "as far as",
+      "annotation": "as far as / 〜する限り",
+      "input_type": "word"
+    },
+    {
+      "display": "as for",
+      "input": "as for",
+      "annotation": "as for / 〜に関しては",
+      "input_type": "word"
+    },
+    {
+      "display": "as well as",
+      "input": "as well as",
+      "annotation": "as well as / 〜と同様に",
+      "input_type": "word"
+    },
+    {
+      "display": "ask for",
+      "input": "ask for",
+      "annotation": "ask for / 〜を求める",
+      "input_type": "word"
+    },
+    {
+      "display": "at a loss",
+      "input": "at a loss",
+      "annotation": "at a loss / 途方に暮れて",
+      "input_type": "word"
+    },
+    {
+      "display": "at all costs",
+      "input": "at all costs",
+      "annotation": "at all costs / 何としても",
+      "input_type": "word"
+    },
+    {
+      "display": "at any rate",
+      "input": "at any rate",
+      "annotation": "at any rate / とにかく",
+      "input_type": "word"
+    },
+    {
+      "display": "at most",
+      "input": "at most",
+      "annotation": "at most / せいぜい",
+      "input_type": "word"
+    },
+    {
+      "display": "at random",
+      "input": "at random",
+      "annotation": "at random / 無作為に",
+      "input_type": "word"
+    },
+    {
+      "display": "at the cost of",
+      "input": "at the cost of",
+      "annotation": "at the cost of / 〜を犠牲にして",
+      "input_type": "word"
+    },
+    {
+      "display": "at the moment",
+      "input": "at the moment",
+      "annotation": "at the moment / 今のところ",
+      "input_type": "word"
+    },
+    {
+      "display": "be absorbed in",
+      "input": "be absorbed in",
+      "annotation": "be absorbed in / 〜に夢中だ",
+      "input_type": "word"
+    },
+    {
+      "display": "be accustomed to",
+      "input": "be accustomed to",
+      "annotation": "be accustomed to / 〜に慣れている",
+      "input_type": "word"
+    },
+    {
+      "display": "be anxious about",
+      "input": "be anxious about",
+      "annotation": "be anxious about / 〜を心配している",
+      "input_type": "word"
+    },
+    {
+      "display": "be aware of",
+      "input": "be aware of",
+      "annotation": "be aware of / 〜に気づいている",
+      "input_type": "word"
+    },
+    {
+      "display": "be based on",
+      "input": "be based on",
+      "annotation": "be based on / 〜に基づいている",
+      "input_type": "word"
+    },
+    {
+      "display": "be bound to",
+      "input": "be bound to",
+      "annotation": "be bound to / きっと〜する",
+      "input_type": "word"
+    },
+    {
+      "display": "be capable of",
+      "input": "be capable of",
+      "annotation": "be capable of / 〜ができる",
+      "input_type": "word"
+    },
+    {
+      "display": "be concerned about",
+      "input": "be concerned about",
+      "annotation": "be concerned about / 〜を心配している",
+      "input_type": "word"
+    },
+    {
+      "display": "be eager to",
+      "input": "be eager to",
+      "annotation": "be eager to / しきりに〜したがる",
+      "input_type": "word"
+    },
+    {
+      "display": "be engaged in",
+      "input": "be engaged in",
+      "annotation": "be engaged in / 〜に従事している",
+      "input_type": "word"
+    },
+    {
+      "display": "be expected to",
+      "input": "be expected to",
+      "annotation": "be expected to / 〜すると期待されている",
+      "input_type": "word"
+    },
+    {
+      "display": "be faced with",
+      "input": "be faced with",
+      "annotation": "be faced with / 〜に直面している",
+      "input_type": "word"
+    },
+    {
+      "display": "be familiar with",
+      "input": "be familiar with",
+      "annotation": "be familiar with / 〜に精通している",
+      "input_type": "word"
+    },
+    {
+      "display": "be fond of",
+      "input": "be fond of",
+      "annotation": "be fond of / 〜が好きだ",
+      "input_type": "word"
+    },
+    {
+      "display": "be free from",
+      "input": "be free from",
+      "annotation": "be free from / 〜がない",
+      "input_type": "word"
+    },
+    {
+      "display": "be grateful for",
+      "input": "be grateful for",
+      "annotation": "be grateful for / 〜に感謝している",
+      "input_type": "word"
+    },
+    {
+      "display": "be in danger of",
+      "input": "be in danger of",
+      "annotation": "be in danger of / 〜の危険がある",
+      "input_type": "word"
+    },
+    {
+      "display": "be independent of",
+      "input": "be independent of",
+      "annotation": "be independent of / 〜から独立している",
+      "input_type": "word"
+    }
+  ],
+  "records": [],
+  "createdAt": "2026-11-28T00:00:00.000Z"
+}

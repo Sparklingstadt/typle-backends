@@ -1,0 +1,256 @@
+{
+  "id": "japanese-kanyouku-1",
+  "name": "日本語：慣用句（その1）",
+  "category": "語学",
+  "tags": [
+    "日本語"
+  ],
+  "group": "日本語：慣用句",
+  "levels": [
+    "その1"
+  ],
+  "words": [
+    {
+      "display": "気が利く",
+      "input": "きがきく",
+      "annotation": "きがきく / よく気がつく",
+      "input_type": "word"
+    },
+    {
+      "display": "図に乗る",
+      "input": "ずにのる",
+      "annotation": "ずにのる / 調子に乗る",
+      "input_type": "word"
+    },
+    {
+      "display": "手が込む",
+      "input": "てがこむ",
+      "annotation": "てがこむ / 手間がかかっている",
+      "input_type": "word"
+    },
+    {
+      "display": "手を打つ",
+      "input": "てをうつ",
+      "annotation": "てをうつ / 対策をとる",
+      "input_type": "word"
+    },
+    {
+      "display": "手を貸す",
+      "input": "てをかす",
+      "annotation": "てをかす / 手伝う",
+      "input_type": "word"
+    },
+    {
+      "display": "手を切る",
+      "input": "てをきる",
+      "annotation": "てをきる / 関係を断つ",
+      "input_type": "word"
+    },
+    {
+      "display": "手を抜く",
+      "input": "てをぬく",
+      "annotation": "てをぬく / いいかげんにする",
+      "input_type": "word"
+    },
+    {
+      "display": "手を引く",
+      "input": "てをひく",
+      "annotation": "てをひく / 関係をやめる",
+      "input_type": "word"
+    },
+    {
+      "display": "手を焼く",
+      "input": "てをやく",
+      "annotation": "てをやく / 扱いに困る",
+      "input_type": "word"
+    },
+    {
+      "display": "目がない",
+      "input": "めがない",
+      "annotation": "めがない / とても好きだ",
+      "input_type": "word"
+    },
+    {
+      "display": "目を引く",
+      "input": "めをひく",
+      "annotation": "めをひく / 注目される",
+      "input_type": "word"
+    },
+    {
+      "display": "足が出る",
+      "input": "あしがでる",
+      "annotation": "あしがでる / 予算を超える",
+      "input_type": "word"
+    },
+    {
+      "display": "後を引く",
+      "input": "あとをひく",
+      "annotation": "あとをひく / 影響が残る",
+      "input_type": "word"
+    },
+    {
+      "display": "泡を食う",
+      "input": "あわをくう",
+      "annotation": "あわをくう / あわてる",
+      "input_type": "word"
+    },
+    {
+      "display": "息が合う",
+      "input": "いきがあう",
+      "annotation": "いきがあう / 調子が合う",
+      "input_type": "word"
+    },
+    {
+      "display": "息を呑む",
+      "input": "いきをのむ",
+      "annotation": "いきをのむ / 驚いて息を止める",
+      "input_type": "word"
+    },
+    {
+      "display": "板につく",
+      "input": "いたにつく",
+      "annotation": "いたにつく / ぴったり合う",
+      "input_type": "word"
+    },
+    {
+      "display": "腕が鳴る",
+      "input": "うでがなる",
+      "annotation": "うでがなる / 力を発揮したくてたまらない",
+      "input_type": "word"
+    },
+    {
+      "display": "馬が合う",
+      "input": "うまがあう",
+      "annotation": "うまがあう / 気が合う",
+      "input_type": "word"
+    },
+    {
+      "display": "うり二つ",
+      "input": "うりふたつ",
+      "annotation": "うりふたつ / よく似ている",
+      "input_type": "word"
+    },
+    {
+      "display": "上の空",
+      "input": "うわのそら",
+      "annotation": "うわのそら / ほかに気を取られている",
+      "input_type": "word"
+    },
+    {
+      "display": "顔が利く",
+      "input": "かおがきく",
+      "annotation": "かおがきく / 信用で無理が通る",
+      "input_type": "word"
+    },
+    {
+      "display": "顔が立つ",
+      "input": "かおがたつ",
+      "annotation": "かおがたつ / 面目が保たれる",
+      "input_type": "word"
+    },
+    {
+      "display": "顔を出す",
+      "input": "かおをだす",
+      "annotation": "かおをだす / 少し立ち寄る",
+      "input_type": "word"
+    },
+    {
+      "display": "肩を持つ",
+      "input": "かたをもつ",
+      "annotation": "かたをもつ / 味方する",
+      "input_type": "word"
+    },
+    {
+      "display": "角が立つ",
+      "input": "かどがたつ",
+      "annotation": "かどがたつ / 人間関係が穏やかでなくなる",
+      "input_type": "word"
+    },
+    {
+      "display": "気が重い",
+      "input": "きがおもい",
+      "annotation": "きがおもい / 気が進まない",
+      "input_type": "word"
+    },
+    {
+      "display": "気を配る",
+      "input": "きをくばる",
+      "annotation": "きをくばる / 注意を払う",
+      "input_type": "word"
+    },
+    {
+      "display": "釘を刺す",
+      "input": "くぎをさす",
+      "annotation": "くぎをさす / 念を押す",
+      "input_type": "word"
+    },
+    {
+      "display": "口を出す",
+      "input": "くちをだす",
+      "annotation": "くちをだす / 口出しする",
+      "input_type": "word"
+    },
+    {
+      "display": "口を割る",
+      "input": "くちをわる",
+      "annotation": "くちをわる / 白状する",
+      "input_type": "word"
+    },
+    {
+      "display": "首を切る",
+      "input": "くびをきる",
+      "annotation": "くびをきる / 解雇する",
+      "input_type": "word"
+    },
+    {
+      "display": "腰を折る",
+      "input": "こしをおる",
+      "annotation": "こしをおる / 話を途中でさえぎる",
+      "input_type": "word"
+    },
+    {
+      "display": "舌を出す",
+      "input": "したをだす",
+      "annotation": "したをだす / 陰であざける",
+      "input_type": "word"
+    },
+    {
+      "display": "舌を巻く",
+      "input": "したをまく",
+      "annotation": "したをまく / ひどく感心する",
+      "input_type": "word"
+    },
+    {
+      "display": "背を向ける",
+      "input": "せをむける",
+      "annotation": "せをむける / 無関心になる",
+      "input_type": "word"
+    },
+    {
+      "display": "血が騒ぐ",
+      "input": "ちがさわぐ",
+      "annotation": "ちがさわぐ / 興奮する",
+      "input_type": "word"
+    },
+    {
+      "display": "手が届く",
+      "input": "てがとどく",
+      "annotation": "てがとどく / 行き届く",
+      "input_type": "word"
+    },
+    {
+      "display": "音を上げる",
+      "input": "ねをあげる",
+      "annotation": "ねをあげる / 弱音を吐く",
+      "input_type": "word"
+    },
+    {
+      "display": "鼻が利く",
+      "input": "はながきく",
+      "annotation": "はながきく / 勘がよい",
+      "input_type": "word"
+    }
+  ],
+  "records": [],
+  "createdAt": "2026-11-28T00:00:00.000Z"
+}

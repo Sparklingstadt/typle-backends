@@ -8,6 +8,7 @@ import (
 	"io"
 	"math"
 	"net/http"
+	"regexp"
 	"strconv"
 	"strings"
 )
@@ -102,7 +103,7 @@ func ExchangeGithubCode(ctx context.Context, client *http.Client, endpoint strin
 	form.set("redirect_uri", redirectURI)
 	form.set("client_id", c.ID)
 	form.set("client_secret", c.Secret)
-	value, answered, err := providerFetch(ctx, client, http.MethodPost, endpoint, form.encode(), nil, true)
+	value, answered, err := providerFetch(ctx, client, http.MethodPost, endpoint, form.encode())
 	if err != nil || !answered {
 		return "", "", false
 	}
@@ -155,6 +156,9 @@ func httpClient(client *http.Client) *http.Client {
 	return client
 }
 
+// jsonType is better-fetch's JSON_RE: a media type better-fetch parses as JSON (as it does an answer without one).
+var jsonType = regexp.MustCompile(`(?i)^application/(?:[\w!#$%&*.^` + "`" + `~-]*\+)?json$`)
+
 // parsedAsJSON is whether better-fetch parses an answer as JSON: one without a Content-Type, or of a JSON media type.
 func parsedAsJSON(response *http.Response) bool {
 	contentType := response.Header.Get("Content-Type")
@@ -166,23 +170,18 @@ func parsedAsJSON(response *http.Response) bool {
 }
 
 // providerFetch is fetchRefusingRedirects (betterFetch with redirect: "manual") of a form body to a provider's token
-// endpoint, with Content-Type application/x-www-form-urlencoded and Accept application/json, and the extra headers.
+// endpoint, with Content-Type application/x-www-form-urlencoded and Accept application/json.
 // value is the answer as better-fetch reads it (JSON, or the text when it is not JSON), answered whether it was 2xx. A
 // redirect is refused (an error, as is no answer).
-func providerFetch(ctx context.Context, client *http.Client, method, endpoint, body string, headers http.Header, refuseRedirects bool) (value any, answered bool, err error) {
+func providerFetch(ctx context.Context, client *http.Client, method, endpoint, body string) (value any, answered bool, err error) {
 	request, err := http.NewRequestWithContext(ctx, method, endpoint, strings.NewReader(body))
 	if err != nil {
 		return nil, false, err
 	}
 	request.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	request.Header.Set("Accept", "application/json")
-	for name, values := range headers {
-		request.Header[name] = values
-	}
 	c := *httpClient(client)
-	if refuseRedirects {
-		c.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
-	}
+	c.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
 	response, err := c.Do(request)
 	if err != nil {
 		return nil, false, err

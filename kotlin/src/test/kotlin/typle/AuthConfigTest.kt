@@ -23,7 +23,7 @@ class AuthConfigTest {
             PathCase("POST", "/api/auth/sign-out", false, false, true),
             PathCase("POST", "/api/auth/sign-in/social", false, false, true),
             PathCase("GET", "/api/auth/callback/github", false, false, true),
-            PathCase("GET", "/api/auth/callback/sid", false, false, true),
+            PathCase("GET", "/api/auth/callback/sid", false, false, false),
             PathCase("GET", "/api/auth/callback/ffpf", false, false, false),
             PathCase("POST", "/api/auth/sign-in/local", false, false, false),
             PathCase("POST", "/api/auth/sign-in/local", true, false, true),
@@ -67,18 +67,14 @@ class AuthConfigTest {
     @Test
     fun `LoginFromEnv providers`() {
         val env = mutableMapOf("AUTH_URL" to "http://localhost:3000", "AUTH_GITHUB_ID" to "id", "AUTH_GITHUB_SECRET" to "s",
-            "AUTH_SID_ISSUER" to "https://sid", "AUTH_SID_ID" to "x", "AUTH_SID_SECRET" to "y", "CRON_SECRET" to "c",
-            "COOKIE_CACHE_SECONDS" to "3")
+            "CRON_SECRET" to "c", "COOKIE_CACHE_SECONDS" to "3")
         var l = assertNotNull(LoginSettings.read(env))
         assertEquals("id", l.github?.id)
-        assertEquals("https://sid", l.sid?.issuer)
         assertEquals("c", l.cronSecret)
         assertEquals(3, l.cookieCacheSeconds)
         env.remove("AUTH_GITHUB_SECRET")
-        env.remove("AUTH_SID_SECRET")
         l = assertNotNull(LoginSettings.read(env))
         assertNull(l.github)
-        assertNull(l.sid)
     }
 
     @Test
@@ -123,12 +119,10 @@ class AuthConfigTest {
 
     @Test
     fun `every allowed auth path is served, and nothing is outside the comparison`() {
-        // The callbacks are served: without BETTER_AUTH_SECRET Better Auth does not start (500 without a body), not 404.
+        // The callback is served: without BETTER_AUTH_SECRET Better Auth does not start (500 without a body), not 404.
         val backend = Backend(true, { null }, { LoginSettings.read(mapOf("AUTH_URL" to "http://localhost:3000")) })
-        for ((method, path) in listOf("GET" to "/api/auth/callback/sid", "GET" to "/api/auth/callback/github")) {
-            val response = backend.handle(request(method, path))
-            assertEquals(500 to "", response.status to response.text(), "$method $path")
-        }
+        val response = backend.handle(request("GET", "/api/auth/callback/github"))
+        assertEquals(500 to "", response.status to response.text())
         assertEquals(404, Backend(false, { null }, { null }).handle(request("GET", "/api/auth/get-session")).status)
     }
 }

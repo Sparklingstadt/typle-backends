@@ -54,7 +54,6 @@ func TestSignOutEverywhereDeletesEveryRow(t *testing.T) {
 	want := []string{
 		"better-auth.session_token=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax",
 		"better-auth.session_data=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax",
-		"typle-sid-relogin=1; Path=/; HttpOnly; SameSite=Lax; Max-Age=2592000",
 	}
 	if strings.Join(cookies, "\n") != strings.Join(want, "\n") {
 		t.Fatalf("Set-Cookie = %q; want %q", cookies, want)
@@ -73,7 +72,6 @@ func TestSignOutEverywhereOverHTTPSIsSecure(t *testing.T) {
 	want := []string{
 		"__Secure-better-auth.session_token=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax",
 		"__Secure-better-auth.session_data=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax",
-		"typle-sid-relogin=1; Path=/; HttpOnly; SameSite=Lax; Secure; Max-Age=2592000",
 	}
 	if got := response.Header().Values("Set-Cookie"); strings.Join(got, "\n") != strings.Join(want, "\n") {
 		t.Fatalf("Set-Cookie = %q; want %q", got, want)

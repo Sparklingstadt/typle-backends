@@ -1,0 +1,256 @@
+{
+  "id": "japanese-sentences-beginner",
+  "name": "日本語：日常の短い文（初級）",
+  "category": "語学",
+  "tags": [
+    "日本語"
+  ],
+  "group": "日本語：日常の短い文",
+  "levels": [
+    "初級"
+  ],
+  "words": [
+    {
+      "display": "またね。",
+      "input": "またね。",
+      "annotation": "またね。 / 別れのあいさつ（親しい人に）",
+      "input_type": "word"
+    },
+    {
+      "display": "おはよう。",
+      "input": "おはよう。",
+      "annotation": "おはよう。 / 朝のあいさつ（親しい人に）",
+      "input_type": "word"
+    },
+    {
+      "display": "ただいま。",
+      "input": "ただいま。",
+      "annotation": "ただいま。 / 帰ったとき",
+      "input_type": "word"
+    },
+    {
+      "display": "ありがとう。",
+      "input": "ありがとう。",
+      "annotation": "ありがとう。 / お礼（親しい人に）",
+      "input_type": "word"
+    },
+    {
+      "display": "いいですね。",
+      "input": "いいですね。",
+      "annotation": "いいですね。 / 賛成する",
+      "input_type": "word"
+    },
+    {
+      "display": "元気です。",
+      "input": "げんきです。",
+      "annotation": "げんきです。 / 様子に答える",
+      "input_type": "word"
+    },
+    {
+      "display": "こんにちは。",
+      "input": "こんにちは。",
+      "annotation": "こんにちは。 / 昼のあいさつ",
+      "input_type": "word"
+    },
+    {
+      "display": "こんばんは。",
+      "input": "こんばんは。",
+      "annotation": "こんばんは。 / 夜のあいさつ",
+      "input_type": "word"
+    },
+    {
+      "display": "さようなら。",
+      "input": "さようなら。",
+      "annotation": "さようなら。 / 別れのあいさつ",
+      "input_type": "word"
+    },
+    {
+      "display": "すみません。",
+      "input": "すみません。",
+      "annotation": "すみません。 / 謝る・呼びかける",
+      "input_type": "word"
+    },
+    {
+      "display": "そうですね。",
+      "input": "そうですね。",
+      "annotation": "そうですね。 / あいづち",
+      "input_type": "word"
+    },
+    {
+      "display": "二人です。",
+      "input": "ふたりです。",
+      "annotation": "ふたりです。 / 店で人数を伝える",
+      "input_type": "word"
+    },
+    {
+      "display": "また明日。",
+      "input": "またあした。",
+      "annotation": "またあした。 / 別れのあいさつ",
+      "input_type": "word"
+    },
+    {
+      "display": "いただきます。",
+      "input": "いただきます。",
+      "annotation": "いただきます。 / 食事の前に",
+      "input_type": "word"
+    },
+    {
+      "display": "いってきます。",
+      "input": "いってきます。",
+      "annotation": "いってきます。 / 出かけるとき",
+      "input_type": "word"
+    },
+    {
+      "display": "気をつけてね。",
+      "input": "きをつけてね。",
+      "annotation": "きをつけてね。 / 見送るとき",
+      "input_type": "word"
+    },
+    {
+      "display": "ごめんなさい。",
+      "input": "ごめんなさい。",
+      "annotation": "ごめんなさい。 / 謝る",
+      "input_type": "word"
+    },
+    {
+      "display": "はじめまして。",
+      "input": "はじめまして。",
+      "annotation": "はじめまして。 / 初めて会ったとき",
+      "input_type": "word"
+    },
+    {
+      "display": "わかりました。",
+      "input": "わかりました。",
+      "annotation": "わかりました。 / 了解する",
+      "input_type": "word"
+    },
+    {
+      "display": "わかりません。",
+      "input": "わかりません。",
+      "annotation": "わかりません。 / わからないと伝える",
+      "input_type": "word"
+    },
+    {
+      "display": "おかえりなさい。",
+      "input": "おかえりなさい。",
+      "annotation": "おかえりなさい。 / 迎えるとき",
+      "input_type": "word"
+    },
+    {
+      "display": "お元気ですか？",
+      "input": "おげんきですか？",
+      "annotation": "おげんきですか？ / 様子をたずねる",
+      "input_type": "word"
+    },
+    {
+      "display": "お邪魔します。",
+      "input": "おじゃまします。",
+      "annotation": "おじゃまします。 / よその家に入るとき",
+      "input_type": "word"
+    },
+    {
+      "display": "おやすみなさい。",
+      "input": "おやすみなさい。",
+      "annotation": "おやすみなさい。 / 寝る前のあいさつ",
+      "input_type": "word"
+    },
+    {
+      "display": "これをください。",
+      "input": "これをください。",
+      "annotation": "これをください。 / 買い物で注文する",
+      "input_type": "word"
+    },
+    {
+      "display": "助かりました。",
+      "input": "たすかりました。",
+      "annotation": "たすかりました。 / お礼",
+      "input_type": "word"
+    },
+    {
+      "display": "どうしましたか？",
+      "input": "どうしましたか？",
+      "annotation": "どうしましたか？ / 様子をたずねる",
+      "input_type": "word"
+    },
+    {
+      "display": "本当ですか？",
+      "input": "ほんとうですか？",
+      "annotation": "ほんとうですか？ / 驚いてたずねる",
+      "input_type": "word"
+    },
+    {
+      "display": "水をください。",
+      "input": "みずをください。",
+      "annotation": "みずをください。 / 店で頼む",
+      "input_type": "word"
+    },
+    {
+      "display": "無理しないでね。",
+      "input": "むりしないでね。",
+      "annotation": "むりしないでね。 / 相手を気づかう",
+      "input_type": "word"
+    },
+    {
+      "display": "いってらっしゃい。",
+      "input": "いってらっしゃい。",
+      "annotation": "いってらっしゃい。 / 見送るとき",
+      "input_type": "word"
+    },
+    {
+      "display": "今何時ですか？",
+      "input": "いまなんじですか？",
+      "annotation": "いまなんじですか？ / 時間をたずねる",
+      "input_type": "word"
+    },
+    {
+      "display": "駅はどこですか？",
+      "input": "えきはどこですか？",
+      "annotation": "えきはどこですか？ / 道をたずねる",
+      "input_type": "word"
+    },
+    {
+      "display": "お疲れさまです。",
+      "input": "おつかれさまです。",
+      "annotation": "おつかれさまです。 / 仕事の場のあいさつ",
+      "input_type": "word"
+    },
+    {
+      "display": "お久しぶりです。",
+      "input": "おひさしぶりです。",
+      "annotation": "おひさしぶりです。 / 久しぶりに会ったとき",
+      "input_type": "word"
+    },
+    {
+      "display": "すぐに戻ります。",
+      "input": "すぐにもどります。",
+      "annotation": "すぐにもどります。 / 離れるとき",
+      "input_type": "word"
+    },
+    {
+      "display": "少し遅れます。",
+      "input": "すこしおくれます。",
+      "annotation": "すこしおくれます。 / 遅れると伝える",
+      "input_type": "word"
+    },
+    {
+      "display": "ぜひ行きたいです。",
+      "input": "ぜひいきたいです。",
+      "annotation": "ぜひいきたいです。 / 誘いに応じる",
+      "input_type": "word"
+    },
+    {
+      "display": "大丈夫です。",
+      "input": "だいじょうぶです。",
+      "annotation": "だいじょうぶです。 / 問題がないと伝える",
+      "input_type": "word"
+    },
+    {
+      "display": "助けてください。",
+      "input": "たすけてください。",
+      "annotation": "たすけてください。 / 助けを求める",
+      "input_type": "word"
+    }
+  ],
+  "records": [],
+  "createdAt": "2026-11-28T00:00:00.000Z"
+}

@@ -2,11 +2,9 @@ package typle.server
 
 import typle.auth.AuthCookies
 import typle.auth.Cookie
-import typle.auth.reloginAfterSignOutEverywhere
 import java.time.Instant
 
-// src/server/accountApi.ts: the account's own request (/api/account), signing out of every device, with the relogin
-// cookie of withSidRelogin (src/server/sidLogin.ts).
+// src/server/accountApi.ts: the account's own request (/api/account), signing out of every device.
 
 object AccountApi {
     /** A Set-Cookie value that removes the cookie from the browser (`expired` of accountApi.ts). */
@@ -48,7 +46,6 @@ object AccountApi {
             mutableListOf(
                 "Cache-Control" to "private, no-store", "Vary" to "Cookie",
                 "Set-Cookie" to expired(names.token), "Set-Cookie" to expired(names.data),
-                "Set-Cookie" to reloginAfterSignOutEverywhere(settings.secure),
             ),
             null,
         )

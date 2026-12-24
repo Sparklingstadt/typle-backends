@@ -23,9 +23,7 @@ object CallbackErrors {
     const val INVALID_CALLBACK_REQUEST = "invalid_callback_request"
     const val NO_CODE = "no_code"
     const val PROVIDER_NOT_FOUND = "oauth_provider_not_found"
-    const val ISSUER_MISMATCH = "issuer_mismatch"
     const val INVALID_CODE = "invalid_code"
-    const val NONCE_BINDING_MISSING = "nonce_binding_missing"
     const val UNABLE_TO_GET_USER_INFO = "unable_to_get_user_info"
     const val NO_CALLBACK_URL = "no_callback_url"
 
@@ -73,7 +71,7 @@ fun parseStateData(value: String, state: String): StateData {
     val errorURL = text("errorURL", false)
     val newUserURL = text("newUserURL", false)
     val oauthState = text("oauthState", false)
-    val idTokenNonce = text("idTokenNonce", false)
+    text("idTokenNonce", false) // no provider of typle-r binds an ID token: only its type is checked
     val expiresAt = fields["expiresAt"] as? Double
     // z.number() refuses what is no finite number (a JSON 1e999 is Infinity).
     if (expiresAt == null || !expiresAt.isFinite()) throw IllegalArgumentException("auth: the state's expiresAt is not a number")
@@ -83,7 +81,7 @@ fun parseStateData(value: String, state: String): StateData {
     }
     val data = StateData(
         callbackURL = callbackURL, codeVerifier = codeVerifier, errorURL = errorURL, newUserURL = newUserURL,
-        expiresAt = Math.floor(expiresAt).toLong(), requestSignUp = requestSignUp, idTokenNonce = idTokenNonce, oauthState = oauthState,
+        expiresAt = Math.floor(expiresAt).toLong(), requestSignUp = requestSignUp, oauthState = oauthState,
     )
     if (oauthState != null && oauthState != state) throw StateSecurityMismatch(data)
     return data

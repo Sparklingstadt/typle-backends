@@ -1,0 +1,256 @@
+{
+  "id": "japanese-kanyouku-2",
+  "name": "日本語：慣用句（その2）",
+  "category": "語学",
+  "tags": [
+    "日本語"
+  ],
+  "group": "日本語：慣用句",
+  "levels": [
+    "その2"
+  ],
+  "words": [
+    {
+      "display": "鼻につく",
+      "input": "はなにつく",
+      "annotation": "はなにつく / 嫌味に感じる",
+      "input_type": "word"
+    },
+    {
+      "display": "鼻を折る",
+      "input": "はなをおる",
+      "annotation": "はなをおる / 得意がる人をへこませる",
+      "input_type": "word"
+    },
+    {
+      "display": "腹が立つ",
+      "input": "はらがたつ",
+      "annotation": "はらがたつ / 怒る",
+      "input_type": "word"
+    },
+    {
+      "display": "腹を割る",
+      "input": "はらをわる",
+      "annotation": "はらをわる / 本心を打ち明ける",
+      "input_type": "word"
+    },
+    {
+      "display": "骨を折る",
+      "input": "ほねをおる",
+      "annotation": "ほねをおる / 苦労して努力する",
+      "input_type": "word"
+    },
+    {
+      "display": "間が悪い",
+      "input": "まがわるい",
+      "annotation": "まがわるい / タイミングが悪い",
+      "input_type": "word"
+    },
+    {
+      "display": "見栄を張る",
+      "input": "みえをはる",
+      "annotation": "みえをはる / うわべを飾る",
+      "input_type": "word"
+    },
+    {
+      "display": "水の泡",
+      "input": "みずのあわ",
+      "annotation": "みずのあわ / 努力が無駄になる",
+      "input_type": "word"
+    },
+    {
+      "display": "水を差す",
+      "input": "みずをさす",
+      "annotation": "みずをさす / 邪魔をする",
+      "input_type": "word"
+    },
+    {
+      "display": "耳を貸す",
+      "input": "みみをかす",
+      "annotation": "みみをかす / 話を聞く",
+      "input_type": "word"
+    },
+    {
+      "display": "虫がいい",
+      "input": "むしがいい",
+      "annotation": "むしがいい / 自分勝手",
+      "input_type": "word"
+    },
+    {
+      "display": "胸を打つ",
+      "input": "むねをうつ",
+      "annotation": "むねをうつ / 感動させる",
+      "input_type": "word"
+    },
+    {
+      "display": "胸を張る",
+      "input": "むねをはる",
+      "annotation": "むねをはる / 自信を持つ",
+      "input_type": "word"
+    },
+    {
+      "display": "目が高い",
+      "input": "めがたかい",
+      "annotation": "めがたかい / 物を見る力がある",
+      "input_type": "word"
+    },
+    {
+      "display": "目が回る",
+      "input": "めがまわる",
+      "annotation": "めがまわる / とても忙しい",
+      "input_type": "word"
+    },
+    {
+      "display": "目に余る",
+      "input": "めにあまる",
+      "annotation": "めにあまる / ひどくて見過ごせない",
+      "input_type": "word"
+    },
+    {
+      "display": "目に浮かぶ",
+      "input": "めにうかぶ",
+      "annotation": "めにうかぶ / 様子が想像できる",
+      "input_type": "word"
+    },
+    {
+      "display": "目を配る",
+      "input": "めをくばる",
+      "annotation": "めをくばる / あちこち注意して見る",
+      "input_type": "word"
+    },
+    {
+      "display": "目をつぶる",
+      "input": "めをつぶる",
+      "annotation": "めをつぶる / 見逃す",
+      "input_type": "word"
+    },
+    {
+      "display": "山を張る",
+      "input": "やまをはる",
+      "annotation": "やまをはる / 予想して備える",
+      "input_type": "word"
+    },
+    {
+      "display": "輪をかける",
+      "input": "わをかける",
+      "annotation": "わをかける / 程度をさらに大きくする",
+      "input_type": "word"
+    },
+    {
+      "display": "足が早い",
+      "input": "あしがはやい",
+      "annotation": "あしがはやい / 食べ物が腐りやすい",
+      "input_type": "word"
+    },
+    {
+      "display": "足を洗う",
+      "input": "あしをあらう",
+      "annotation": "あしをあらう / 悪い仕事をやめる",
+      "input_type": "word"
+    },
+    {
+      "display": "頭に来る",
+      "input": "あたまにくる",
+      "annotation": "あたまにくる / 腹が立つ",
+      "input_type": "word"
+    },
+    {
+      "display": "油を売る",
+      "input": "あぶらをうる",
+      "annotation": "あぶらをうる / 怠ける",
+      "input_type": "word"
+    },
+    {
+      "display": "一目置く",
+      "input": "いちもくおく",
+      "annotation": "いちもくおく / 一歩譲って敬う",
+      "input_type": "word"
+    },
+    {
+      "display": "腕が上がる",
+      "input": "うでがあがる",
+      "annotation": "うでがあがる / 上達する",
+      "input_type": "word"
+    },
+    {
+      "display": "腕を振るう",
+      "input": "うでをふるう",
+      "annotation": "うでをふるう / 腕前を発揮する",
+      "input_type": "word"
+    },
+    {
+      "display": "腕を磨く",
+      "input": "うでをみがく",
+      "annotation": "うでをみがく / 技術を高める",
+      "input_type": "word"
+    },
+    {
+      "display": "襟を正す",
+      "input": "えりをただす",
+      "annotation": "えりをただす / 気持ちを引き締める",
+      "input_type": "word"
+    },
+    {
+      "display": "大目に見る",
+      "input": "おおめにみる",
+      "annotation": "おおめにみる / 寛大に扱う",
+      "input_type": "word"
+    },
+    {
+      "display": "顔が広い",
+      "input": "かおがひろい",
+      "annotation": "かおがひろい / 知り合いが多い",
+      "input_type": "word"
+    },
+    {
+      "display": "固唾を呑む",
+      "input": "かたずをのむ",
+      "annotation": "かたずをのむ / 緊張して見守る",
+      "input_type": "word"
+    },
+    {
+      "display": "肩を落とす",
+      "input": "かたをおとす",
+      "annotation": "かたをおとす / がっかりする",
+      "input_type": "word"
+    },
+    {
+      "display": "気が置けない",
+      "input": "きがおけない",
+      "annotation": "きがおけない / 遠慮がいらない",
+      "input_type": "word"
+    },
+    {
+      "display": "気が短い",
+      "input": "きがみじかい",
+      "annotation": "きがみじかい / せっかち",
+      "input_type": "word"
+    },
+    {
+      "display": "口が堅い",
+      "input": "くちがかたい",
+      "annotation": "くちがかたい / 秘密を守る",
+      "input_type": "word"
+    },
+    {
+      "display": "口が軽い",
+      "input": "くちがかるい",
+      "annotation": "くちがかるい / 秘密をすぐ話す",
+      "input_type": "word"
+    },
+    {
+      "display": "口火を切る",
+      "input": "くちびをきる",
+      "annotation": "くちびをきる / 最初に始める",
+      "input_type": "word"
+    },
+    {
+      "display": "口を挟む",
+      "input": "くちをはさむ",
+      "annotation": "くちをはさむ / 話に割り込む",
+      "input_type": "word"
+    }
+  ],
+  "records": [],
+  "createdAt": "2026-11-28T00:00:00.000Z"
+}

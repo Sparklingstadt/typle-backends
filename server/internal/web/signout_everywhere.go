@@ -3,12 +3,11 @@ package web
 import (
 	"net/http"
 
-	"github.com/sparklingstadt/typle-backends/server/internal/auth"
 	"github.com/sparklingstadt/typle-backends/server/internal/session"
 )
 
-// signOutEverywhere is POST /api/account/signout-everywhere: answerSignOutEverywhere of src/server/accountApi.ts, with
-// the relogin cookie of withSidRelogin (src/server/sidLogin.ts). It deletes every session of the account and removes
+// signOutEverywhere is POST /api/account/signout-everywhere: answerSignOutEverywhere of src/server/accountApi.ts.
+// It deletes every session of the account and removes
 // this browser's cookies. It needs the app's own Origin (sameOrigin, not Better Auth's validateOrigin) and a session that
 // is itself alive, and the cookies are kept when the sessions cannot be deleted, so that the user can try again.
 // Another device may still read as signed in until its cookie cache (COOKIE_CACHE_SECONDS) runs out. The order is the
@@ -44,7 +43,6 @@ func (s *server) signOutEverywhere(w http.ResponseWriter, r *http.Request) {
 	header.Set("Vary", "Cookie")
 	header.Add("Set-Cookie", expiredCookie(tokenCookie))
 	header.Add("Set-Cookie", expiredCookie(dataCookie))
-	header.Add("Set-Cookie", reloginCookie(s.secure()))
 	w.WriteHeader(http.StatusNoContent)
 }
 
@@ -58,14 +56,4 @@ func expiredCookie(c session.Cookie) string {
 		value += "; Secure"
 	}
 	return value + "; SameSite=Lax"
-}
-
-// reloginCookie is the cookie withSidRelogin leaves after signing out of every device went through, written as it writes
-// it (attributes in its order, Max-Age last), so that the next Sparklingstadt ID login asks for the password.
-func reloginCookie(secure bool) string {
-	value := auth.SIDReloginCookie + "=1; Path=/; HttpOnly; SameSite=Lax"
-	if secure {
-		value += "; Secure"
-	}
-	return value + "; Max-Age=2592000"
 }

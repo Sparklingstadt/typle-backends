@@ -28,9 +28,6 @@ const appEnv = {
   COOKIE_CACHE_SECONDS: '3',
   AUTH_GITHUB_ID: 'e2e',
   AUTH_GITHUB_SECRET: 'e2e',
-  AUTH_SID_ISSUER: 'http://127.0.0.1:3197',
-  AUTH_SID_ID: 'e2e',
-  AUTH_SID_SECRET: 'e2e',
   DEMO_LOGIN: '1',
   CRON_SECRET: 'e2e-cron',
   DATABASE_URL: process.env.DATABASE_URL,
@@ -54,13 +51,6 @@ module.exports = defineConfig({
       url: 'http://127.0.0.1:3102',
       reuseExistingServer: false,
       timeout: 60000,
-    },
-    {
-      command: 'node tests/e2e/fakeSid.cjs',
-      cwd: TYPLE_R,
-      url: 'http://127.0.0.1:3197/.well-known/openid-configuration',
-      reuseExistingServer: false,
-      timeout: 10000,
     },
     {
       // NODE_ENV=production as `next start` runs with, so that Better Auth's rate limit counts in the backend too.

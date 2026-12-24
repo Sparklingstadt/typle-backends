@@ -7,8 +7,6 @@ require_relative "../auth_helper"
 class AuthSignOutTest < ActiveSupport::TestCase
   include AuthHelper
 
-  RELOGIN = "typle-sid-relogin=1; Max-Age=2592000; Path=/; HttpOnly; SameSite=Lax".freeze
-
   def sign_out(cookies: signed_token("token"), headers: {}, body: nil, path: "sign-out")
     auth_request("POST", path, cookies: cookies, headers: headers, body: body)
   end
@@ -18,7 +16,7 @@ class AuthSignOutTest < ActiveSupport::TestCase
     assert_equal "application/json", answer.headers["content-type"]
   end
 
-  test "the row is deleted and the relogin cookie is left" do
+  test "the row is deleted and the cookies are removed" do
     rows = rows_of("token", 3600)
     with_rows(rows) do
       answer = sign_out
@@ -27,16 +25,15 @@ class AuthSignOutTest < ActiveSupport::TestCase
       expect_removed(answer, TOKEN_COOKIE)
       expect_removed(answer, DATA_COOKIE)
       expect_removed(answer, DONT_COOKIE)
-      assert_equal [RELOGIN], answer.set_cookies("typle-sid-relogin")
-      # deleteSessionCookie, then the relogin cookie of sidRelogin's hook, in that order.
-      assert_equal %W[#{TOKEN_COOKIE} #{DATA_COOKIE} #{DONT_COOKIE} typle-sid-relogin], answer.set_cookies.map { |value| value.split("=").first }
+      # deleteSessionCookie's, in its order.
+      assert_equal %W[#{TOKEN_COOKIE} #{DATA_COOKIE} #{DONT_COOKIE}], answer.set_cookies.map { |value| value.split("=").first }
     end
   end
 
   test "the cache cookies the request carries are removed once more" do
     with_rows(rows_of("token", 3600)) do
       answer = sign_out(cookies: signed_token("token").merge(DATA_COOKIE => "x", "#{DATA_COOKIE}.0" => "y"))
-      assert_equal %W[#{TOKEN_COOKIE} #{DATA_COOKIE} #{DATA_COOKIE} #{DATA_COOKIE}.0 #{DONT_COOKIE} typle-sid-relogin],
+      assert_equal %W[#{TOKEN_COOKIE} #{DATA_COOKIE} #{DATA_COOKIE} #{DATA_COOKIE}.0 #{DONT_COOKIE}],
                    answer.set_cookies.map { |value| value.split("=").first }
     end
   end
@@ -93,7 +90,6 @@ class AuthSignOutTest < ActiveSupport::TestCase
       answer = sign_out(cookies: nil, headers: { "Origin" => nil })
       expect_answer(answer, 200, '{"success":true}')
       expect_removed(answer, TOKEN_COOKIE)
-      assert_equal 1, answer.set_cookies("typle-sid-relogin").size
       assert_empty rows.deleted
       # A cookie that does not check out deletes nothing.
       forged = sign_out(cookies: { TOKEN_COOKIE => "token.xxxx" })
@@ -114,11 +110,10 @@ class AuthSignOutTest < ActiveSupport::TestCase
     assert_equal ["auth.sign-out"], @reports
   end
 
-  test "over HTTPS the relogin cookie is secure" do
+  test "over HTTPS the cookies are removed as they were set" do
     with_env("AUTH_URL" => "https://typle.example") do
       with_rows(rows_of("token", 3600)) do
         answer = auth_request("POST", "sign-out", base: "https://typle.example")
-        assert_equal ["typle-sid-relogin=1; Max-Age=2592000; Path=/; HttpOnly; Secure; SameSite=Lax"], answer.set_cookies("typle-sid-relogin")
         expect_removed_secure = answer.set_cookies("__Secure-#{TOKEN_COOKIE}")
         assert_equal ["__Secure-#{TOKEN_COOKIE}=; Max-Age=0; Path=/; HttpOnly; Secure; SameSite=Lax"], expect_removed_secure
       end

@@ -1,10 +1,11 @@
 # Better Auth に合わせる細部（`/api/auth/*` などの覚え書き）
 
-typle-r（v2.68.2）の `/api/*` を別の言語で答えるときに、Better Auth（1.7.28）のソースを読まずに済むようにするための覚え書きです。Go（`server/`）と Kotlin（`kotlin/`）で typle-r の E2E を全部通すまでに確かめたことを、経路ごとにまとめました。Laravel を同じところまで広げる人に向けて書いています。Rails も Go を手本に広げ終えています（下の「Rails で引っかかったところ」）。Kotlin は Go のあとで書き、Better Auth のソースと Go が違うところではソースに合わせました（下の「Go が Better Auth と違うところ」）。
+typle-r（v2.72.0）の `/api/*` を別の言語で答えるときに、Better Auth（1.7.28）のソースを読まずに済むようにするための覚え書きです。Go（`server/`）と Kotlin（`kotlin/`）で typle-r の E2E を全部通すまでに確かめたことを、経路ごとにまとめました。Laravel を同じところまで広げる人に向けて書いています。Rails も Go を手本に広げ終えています（下の「Rails で引っかかったところ」）。Kotlin は Go のあとで書き、Better Auth のソースと Go が違うところではソースに合わせました（下の「Go が Better Auth と違うところ」）。
 
 - 「ソース」は、typle-r のチェックアウトの `src/...` と、その `node_modules` の `better-auth/dist/...`・`@better-auth/core/dist/...`・`better-call/dist/...` です。
 - Go の対応するファイルも添えます（Kotlin は `kotlin/src/main/kotlin/typle/auth`・`server` の同じ名前のもの。コメントに Go とソースの名前があります）。Go のコメントにも、それぞれがどのソースに合わせたかが書いてあります。迷ったら Go のテスト（`server/internal/web/auth_*_test.go`・`server/internal/auth/*_test.go`・`server/internal/session/cache_test.go`）が答えの例になります。
-- 「typle-r の設定」は `src/server/betterAuth.ts`（Better Auth の設定と hooks）・`authPaths.ts`（通す経路）・`authUser.ts`（ユーザーの ID とアドレス）・`localLogin.ts`・`demoLogin.ts`・`sidLogin.ts` です。
+- 「typle-r の設定」は `src/server/betterAuth.ts`（Better Auth の設定と hooks）・`authPaths.ts`（通す経路）・`authUser.ts`（ユーザーの ID とアドレス）・`localLogin.ts`・`demoLogin.ts` です。
+- Sparklingstadt ID（`sid`、OpenID Connect）のログインは、typle-r の v2.72.0 でなくなりました。ここにあった discovery・ID トークン・`typle-sid-relogin` の Cookie の説明も消しています（v2.68.2 のころの中身は、このファイルの履歴にあります）。残っているのは次の2つです: それまでに作られた `sid:` のユーザーのセッションは、期限が切れるまでふつうに読む。`typle_auth_accounts` の `provider_id` が `sid` の行は消さず、読まない。
 
 ## 全体に共通すること
 
@@ -17,7 +18,6 @@ typle-r（v2.68.2）の `/api/*` を別の言語で答えるときに、Better A
 | `DATABASE_URL`（なければ `POSTGRES_URL`） | DB |
 | `COOKIE_CACHE_SECONDS` | Cookie のキャッシュの長さ。既定 300。1〜300 の整数だけを受け、それ以外は 300（`cookieCacheSeconds`） |
 | `AUTH_GITHUB_ID`・`AUTH_GITHUB_SECRET` | GitHub のログイン。両方あるときだけ |
-| `AUTH_SID_ISSUER`・`AUTH_SID_ID`・`AUTH_SID_SECRET` | Sparklingstadt ID（OpenID Connect）のログイン。3つともあるときだけ |
 | `DEMO_LOGIN=1` | デモのログイン（`/sign-in/demo`）と `/api/demo/reset`。なければデモアカウントのセッションも断る |
 | `LOCAL_DEVELOPMENT_LOGIN=1` | 手元の開発用ログイン（`/sign-in/local`）。`VERCEL=1` でなく、`AUTH_URL` が `http:` で、ホストが loopback（か `LOCAL_DEVELOPMENT_LAN_HOST` の私的アドレス）のときだけ |
 | `CRON_SECRET` | `/api/demo/reset` の `Authorization: Bearer` |
@@ -34,7 +34,7 @@ typle-r（v2.68.2）の `/api/*` を別の言語で答えるときに、Better A
 | GET | `/api/auth/get-session` | |
 | POST | `/api/auth/sign-out` | |
 | POST | `/api/auth/sign-in/social` | |
-| GET | `/api/auth/callback/github`・`/api/auth/callback/sid` | |
+| GET | `/api/auth/callback/github` | |
 | POST | `/api/auth/sign-in/local` | 手元の開発用ログインが有効なとき |
 | POST | `/api/auth/sign-in/demo` | `DEMO_LOGIN=1` のとき |
 
@@ -59,7 +59,6 @@ typle-r（v2.68.2）の `/api/*` を別の言語で答えるときに、Better A
 | `better-auth.session_data` | Cookie のキャッシュ（下の「compact のキャッシュ」） | `COOKIE_CACHE_SECONDS` |
 | `better-auth.dont_remember` | `true` を署名したもの | なし（ブラウザーを閉じるまで） |
 | `better-auth.state` | OAuth の state を署名したもの | 300 |
-| `typle-sid-relogin` | `1`（署名なし、`__Secure-` も付かない） | 2592000 |
 
 - 署名（`signCookieValue`）: `token + "." + base64(HMAC-SHA256(secret, token))`。base64 は**標準のアルファベットでパディング付き**（44文字）。読むときは値を URL デコードし（できなければそのまま）、最後の `.` で分け、署名が 44 文字で一致するときだけ受けます（`getSignedCookie`、Go: `session/session.go` の `Token`・`Sign`）。
 - 消すとき（`expireCookie`）は `名前=; Max-Age=0; Path=/; HttpOnly; SameSite=Lax`。同じ答えの中で先に set した同名の Cookie は取り除いてから足します。
@@ -172,11 +171,11 @@ signature = base64url(HMAC-SHA256(secret, JSON.stringify({ ...<payload>, expires
 
 ### POST `/api/auth/sign-out`
 
-ソース: `better-auth/dist/api/routes/sign-out.mjs`、typle-r の `sidLogin.ts`（`sidRelogin` の after hook）。Go: `web/auth_signout.go`。
+ソース: `better-auth/dist/api/routes/sign-out.mjs`。Go: `web/auth_signout.go`。
 
 - 本文の読み方 → `validateOrigin`（Cookie があるとき）→ 本文のスキーマ（任意のオブジェクト。`callbackURL` は上の確かめ）。
 - `session_token` の行を消す（DB の失敗は記録するだけで、答えは変えない）。
-- `session_token`・`session_data`・`dont_remember` を消す Cookie と、`typle-sid-relogin=1; Max-Age=2592000; Path=/; HttpOnly; SameSite=Lax`（次の Sparklingstadt ID のログインでパスワードを聞かせる）。
+- `session_token`・`session_data`・`dont_remember` を消す Cookie。
 - `200 {"success":true}`。
 
 ### POST `/api/auth/sign-in/local`・`/api/auth/sign-in/demo`
@@ -193,34 +192,31 @@ signature = base64url(HMAC-SHA256(secret, JSON.stringify({ ...<payload>, expires
 
 ### POST `/api/auth/sign-in/social`（ログインを始める）
 
-ソース: `better-auth/dist/api/routes/sign-in.mjs`（`signInSocial`）、`oauth2/state.mjs`・`state.mjs`（`generateState`・`generateGenericState`）、`@better-auth/core` の `social-providers/github.mjs`・`oauth2/create-authorization-url.mjs`、`plugins/generic-oauth/index.mjs`（Sparklingstadt ID）、typle-r の `authPaths.ts`・`sidLogin.ts`。Go: `web/auth_social.go`、`auth/state.go`・`social.go`・`oidc.go`。
+ソース: `better-auth/dist/api/routes/sign-in.mjs`（`signInSocial`）、`oauth2/state.mjs`・`state.mjs`（`generateState`・`generateGenericState`）、`@better-auth/core` の `social-providers/github.mjs`・`oauth2/create-authorization-url.mjs`、typle-r の `authPaths.ts`。Go: `web/auth_social.go`、`auth/state.go`・`social.go`。
 
 順番:
 
 1. 本文の読み方、`originCheckMiddleware`。
 2. typle-r の before hook: 本文に `idToken` のキーがあれば `400 {"message":"A login starts at the provider"}`（スキーマより先）。
-3. sidRelogin の before hook: provider が `sid` で、`Cookie` ヘッダーに `typle-sid-relogin=` があれば、`additionalParams` に `prompt: "login"` を足す（`{...additionalParams, prompt: "login"}`）。
-4. 本文のスキーマ（`socialSignInBodySchema`）→ `400 VALIDATION_ERROR`。
-5. provider がない（設定がない、Sparklingstadt ID の discovery が読めない）→ `404 {"message":"Provider not found","code":"PROVIDER_NOT_FOUND"}`。
-6. state を作る（下）。
-7. `200 {"url":"<認可 URL>","redirect":true}` と `Location`（`disableRedirect` なら `redirect:false` で Location なし）。
+3. 本文のスキーマ（`socialSignInBodySchema`）→ `400 VALIDATION_ERROR`。
+4. provider がない（設定がない）→ `404 {"message":"Provider not found","code":"PROVIDER_NOT_FOUND"}`。
+5. state を作る（下）。
+6. `200 {"url":"<認可 URL>","redirect":true}` と `Location`（`disableRedirect` なら `redirect:false` で Location なし）。
 
 state:
 
-- `state` は 32文字のランダム文字列。PKCE の `codeVerifier`（128文字のランダム）、Sparklingstadt ID なら `idTokenNonce`（32文字）、`expiresAt` は今 + 600000 ms。
+- `state` は 32文字のランダム文字列。PKCE の `codeVerifier`（128文字のランダム）、`expiresAt` は今 + 600000 ms。
 - `callbackURL` は `body.callbackURL || baseURL`。Go は `AUTH_URL` のオリジンを使う（typle-r のクライアントはいつも `callbackURL` を送るので違いは出ない）。
-- 署名した `better-auth.state` Cookie（Max-Age 300）を**先に** set してから、`typle_auth_verifications` に行を作る: `identifier` は `auth-state:<state>`、`value` は `JSON.stringify({...additionalData, callbackURL, codeVerifier, errorURL, newUserURL, expiresAt, requestSignUp, idTokenNonce, oauthState})`（この順）、`id` は `generateId`。
+- 署名した `better-auth.state` Cookie（Max-Age 300）を**先に** set してから、`typle_auth_verifications` に行を作る: `identifier` は `auth-state:<state>`、`value` は `JSON.stringify({...additionalData, callbackURL, codeVerifier, errorURL, newUserURL, expiresAt, requestSignUp, idTokenNonce, oauthState})`（この順。GitHub では `idTokenNonce` は undefined なので書かれない）、`id` は `generateId`。
 - **行が書けないときは、本文なし・Cookie なしの 500** です。`state.mjs` が `generateGenericState` を `await` せずに `return` するので、`try/catch` が拒否を捕まえず、APIError の「Unable to create verification」は作られません。
 
 認可 URL（`createAuthorizationURL`。パラメーターの順と `URLSearchParams.set` の上書きのしかたまで合わせる）:
 
-- GitHub: `disableDefaultScope` なので、scope は本文の `scopes` だけ。
-- Sparklingstadt ID（generic-oauth、OIDC）: `openid` を先頭に足し、PKCE（S256）、`nonce`（`idTokenNonce`）、`additionalParams`。予約された名前（`state` など）は `additionalParams` で上書きできない（スキーマが断る）。
-- discovery（`<issuer>/.well-known/openid-configuration`）: 読めない・2xx でない・JSON でない・issuer が URL でない・認可か token のエンドポイントがない・`jwks_uri` がない場合、その provider はないものとして扱う（404）。**失敗は覚えず、次の要求でまた読む**（`retryDiscovery`）。成功はプロセスの間覚える。`jwks_uri` は discovery の URL を基準に解決する。
+- GitHub: `disableDefaultScope` なので、scope は本文の `scopes` だけ。PKCE（S256）と `additionalParams` が付く。予約された名前（`state` など）は `additionalParams` で上書きできない（スキーマが断る）。
 
-### GET `/api/auth/callback/github`・`/api/auth/callback/sid`（ログインの戻り）
+### GET `/api/auth/callback/github`（ログインの戻り）
 
-ソース: `better-auth/dist/api/routes/callback.mjs`、`oauth2/state.mjs`・`state.mjs`（`parseState`・`parseGenericState`）、`oauth2/callback.mjs`、`oauth2/link-account.mjs`（`handleOAuthUserInfo`）、`oauth2/errors.mjs`、`@better-auth/core` の `oauth2/validate-authorization-code.mjs`・`verify-id-token.mjs`、jose 6.2.18 の `jwks/local.js`・`jwks/remote.js`、typle-r の `betterAuth.ts`（hooks・`NO_TOKENS`）・`authUser.ts`・`sidLogin.ts`。Go: `web/auth_callback.go`、`auth/callback.go`・`github.go`・`sid.go`・`oidc.go`・`users.go`。
+ソース: `better-auth/dist/api/routes/callback.mjs`、`oauth2/state.mjs`・`state.mjs`（`parseState`・`parseGenericState`）、`oauth2/callback.mjs`、`oauth2/link-account.mjs`（`handleOAuthUserInfo`）、`oauth2/errors.mjs`、`@better-auth/core` の `oauth2/validate-authorization-code.mjs`、typle-r の `betterAuth.ts`（hooks・`NO_TOKENS`）・`authUser.ts`。Go: `web/auth_callback.go`、`auth/callback.go`・`github.go`・`users.go`。
 
 答えは 500 のほかはすべて **302**（本文は空、`Content-Type: application/json`）。失敗は `<errorURL>?error=<code>`（`error_description` があれば足す）へ。errorURL は state の `errorURL`、なければ `${AUTH_URL のオリジン}/signin`（typle-r の `onAPIError.errorURL`）。失敗のときも、それまでに set した Cookie は残ります。
 
@@ -237,20 +233,18 @@ state:
 4. provider の `error`（と `error_description`）はそのまま渡す。`code` がない → `no_code`。provider がない → `oauth_provider_not_found`。
 5. code を token に換える:
    - GitHub: `client_secret_post`、リダイレクトは追わない。token の失敗 → `invalid_code`。`/user` が 2xx でない・`id` がない → `unable_to_get_user_info`。`/user/emails` は読まない（アドレスは作るので要らない）。
-   - Sparklingstadt ID: まずリダイレクトの `iss` を discovery の issuer と比べる（RFC 9207、違えば `issuer_mismatch`）。state に nonce がなければ `nonce_binding_missing`。token は `client_secret_basic`（本文に client_id を入れない）。失敗 → `invalid_code`。
-   - ID トークン（`verify-id-token.mjs`・jose）: `jwks_uri` の鍵で署名を確かめる。`kid` がなければ鍵が1つのときだけ。候補の鍵が2つ以上なら失敗。`alg` は discovery の `id_token_signing_alg_values_supported` のもの（`none`・HS は断る）。`crit` は断る。`iss`・`aud`（配列も）・`exp`・`nbf`（30秒の余裕）・`nonce`・`sub`・`iat` を確かめる。鍵の集まりは10分覚え、知らない `kid` が来たら読み直す（30秒の間隔をあける）。失敗 → `unable_to_get_user_info`。
 6. ユーザー（`handleOAuthUserInfo`、accountLinking なし、`overrideUserInfoOnSignIn`、typle-r の databaseHooks）:
-   - ID: GitHub は `github:<id>`（名前は `name`、空なら `login`。画像は `avatar_url`）、Sparklingstadt ID は `sid:<sub>`（`email_verified` が true で、sub が決まった形のときだけ）。アドレスは `<id>@users.invalid`。
+   - ID: GitHub は `github:<id>`（名前は `name`、空なら `login`。画像は `avatar_url`）。アドレスは `<id>@users.invalid`。
    - `typle_auth_accounts` に `(provider_id, account_id)` の行がある → その行を更新する（token の列は全部 NULL。typle-r の hook が token を残さない）。ユーザーの名前と画像を写す（空の名前は写さない、アドレスは変えない）。ユーザーを読み直す。
    - 行はないが、同じアドレスのユーザーがいる → `account_not_linked`。
    - どちらもない → ユーザーとアカウントを1つのトランザクションで作る。ユーザーの id は `accountIdFromEmail`（取れなければ `unable_to_create_user`）。アカウントの `scope` は `scopes.join(",")`（なければ NULL でなく空文字）。
    - ユーザーのないアカウントの行 → `unable_to_link_account`。アカウントやユーザーを読むクエリの失敗 → `/signin` へ `internal_server_error`。
-7. 30日のセッションの行を作り、sign-in/local と同じ Cookie を set する。Sparklingstadt ID で、要求に relogin の Cookie があれば `typle-sid-relogin=; Max-Age=0; Path=/; HttpOnly; SameSite=Lax` を足す。
+7. 30日のセッションの行を作り、sign-in/local と同じ Cookie を set する。
 8. 新しいユーザーなら `newUserURL`（なければ callbackURL）、そうでなければ `callbackURL` へ 302。
 
 ### POST `/api/account/signout-everywhere`
 
-Better Auth の経路ではなく typle-r 自身の経路です。ソース: `src/app/api/account/signout-everywhere/route.ts`、`src/server/accountApi.ts`（`answerSignOutEverywhere`）、`sidLogin.ts`（`withSidRelogin`）。Go: `web/signout_everywhere.go`。
+Better Auth の経路ではなく typle-r 自身の経路です。ソース: `src/app/api/account/signout-everywhere/route.ts`、`src/server/accountApi.ts`（`answerSignOutEverywhere`）。Go: `web/signout_everywhere.go`。
 
 1. ログインの設定がない → `503 {"error":"authUnavailable"}`。
 2. POST 以外 → 405（Next.js が先に答える）。
@@ -258,7 +252,7 @@ Better Auth の経路ではなく typle-r 自身の経路です。ソース: `sr
 4. セッションを**行から**読む（キャッシュは使わない）。読めなければ `/api/workspace` と同じ断り（`401 loginRequired` など。`src/server/account.ts`）。
 5. デモアカウント → `403 demoAccount`。
 6. そのユーザーのセッションの行を全部消す。失敗 → `503 databaseUnavailable`（Cookie は消さないので、もう一度試せる）。
-7. `204`、`Cache-Control: private, no-store`、`Vary: Cookie`、`Set-Cookie` を3つ: `session_token` と `session_data` を typle-r の `expired` の形（`名前=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax`。Better Auth の `expireCookie` と属性の順が違う）、`typle-sid-relogin=1; Path=/; HttpOnly; SameSite=Lax; Max-Age=2592000`（これも `withSidRelogin` の順で、sign-out のものと順が違う）。
+7. `204`、`Cache-Control: private, no-store`、`Vary: Cookie`、`Set-Cookie` を2つ: `session_token` と `session_data` を typle-r の `expired` の形（`名前=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax`。Better Auth の `expireCookie` と属性の順が違う）。
 
 ### GET `/api/demo/reset`
 
@@ -282,11 +276,9 @@ typle-r 自身の経路（Vercel Cron が呼ぶ）。ソース: `src/app/api/dem
 - **空の POST の本文**: Next.js では空でも本文のストリームがあるので、`Content-Type` なしの空の本文は「本文なし」として通り、`application/json` の空の本文は 400 です。
 - **エラーの本文のキーの順**: `message` が先、`code` が後です。
 - **sign-out と期限切れで消す Cookie**: `session_token`・`session_data` だけでなく `dont_remember` も消します。要求に `session_data` があれば、それをもう一度消す `Set-Cookie` が付きます。
-- **似た Cookie の書き方が2つある**: Better Auth の `expireCookie`・`setCookie`（`Max-Age` が先）と、typle-r 自身の `expired`・`withSidRelogin`（`Path` が先、`Max-Age` が最後）。経路によってどちらかに合わせます。
+- **似た Cookie の書き方が2つある**: Better Auth の `expireCookie`・`setCookie`（`Max-Age` が先）と、typle-r 自身の `expired`（`Path` が先）。経路によってどちらかに合わせます。
 - **`z.coerce.boolean()`**: クエリの `"false"` は真です。
 - **GitHub のアドレス**: 本物のアドレスは使わず、`<id>@users.invalid` を作ります。アカウントの token の列は NULL、scope は `""` です。
-- **ID トークンの鍵**: jose は、`kid` で絞っても候補が2つ以上残れば失敗にします。最初の1つを使ってはいけません。
-- **discovery の失敗は覚えない**: 一度落ちても、次の要求でまた読みます（その間は 404 PROVIDER_NOT_FOUND）。
 - **E2E の DB を Go の DB テストと共有するとき**: `demo:shared` のユーザーがすでにあると、E2E のデモのログインはユーザーを作る道を通りません。Go の `TestDemoReset` は、デモのログインが作るのと同じ行を入れます（`e2e/README.md`）。
 - **E2E にかかる時間**: 全部が通れば、手元の Mac（6 workers）で1分ほどです。経路が足りないうちは、待ちの timeout（60秒）が重なって25分ほどかかりました。
 
@@ -297,14 +289,13 @@ Kotlin（`kotlin/`）は Go をなぞって書き、Go のテストの例をそ�
 - **Cookie のキャッシュの確かめ方**: 上のとおり、Better Auth は受け取ったバイト列でなく、`safeJSONParse` で読み直して `JSON.stringify` で書き直したものの署名を確かめます。Kotlin は自前の `JSON.stringify`（`typle/lib/Json.kt`）と V8 の `Date` の読み方の写しでこれをなぞります。ほかにも、`email` を小文字にする、`createdAt`・`updatedAt` がなければ今にする、`userId` は `z.coerce.string()`（ないものは断る）、base64 の読み方は `@better-auth/utils` の緩いもの（最初の `=` で止まる）、といったスキーマの細部があります。
 - **base64 として読めない `session_data`**: Better Auth の `base64Url.decode` は投げます。`get-session` は `500 FAILED_TO_GET_SESSION`、typle-r の `/api/workspace` などは `getSession` の失敗として `503 databaseUnavailable` になります（「読めないキャッシュ」として行を読みにいくのではない）。
 - **分かれた `session_data`（`.0`・`.1`）**: Cookie は better-call の `parseCookies`（同じ名前は最初のものが勝つ）ではなく、`cookie-utils` の `parseCookies`（最後のものが勝つ、など）で読みます。消すときと書き直すときは分かれたものも消し（`sessionStore.clean()`・`chunk`）、`removeSetCookieEntries` は `name=` だけでなく `name.` で始まるものも取り除きます。
-- **ES256 の署名の形**: JWS の ES256 の署名は r‖s の 64 バイト（IEEE P1363）です。JDK の `SHA256withECDSA` は DER を求めるので、`SHA256withECDSAinP1363Format` を使います。鍵の点が P-256 の曲線の上にあるかも自分で確かめます。RS256 は 2048 ビット未満の鍵を断ります（jose と同じ）。
 - **`java.net.IDN` は IDNA2003**: Node の `new URL()` は UTS 46 でホストを読みます。`java.net.IDN` は U+200C・U+200D・U+1806 を落とし、`ß` を `ss`、`ς` を `σ` にするので、`http://local᠆host:3000` のようなホストが信頼するオリジンと同じに読めてしまいます。typle-r の信頼するオリジンは ASCII なので、Kotlin は percent デコードしたあとに ASCII でない文字を含むホストを断ります（Node より厳しい方向にだけ違う）。
 - **Origin と redirect の URL**: Better Auth は `new URL()`（WHATWG）で読むので、`http://127.1:3101`・`http:localhost:3000`・`http://local%68ost` なども URL として通ります。`java.net.URI` はそのままでは読めないので、Kotlin は WHATWG の読み方を必要なだけ写しています（`typle/auth/Origins.kt`）。
 - **クエリの真偽**: 同じ名前が2回あると配列になり、`z.coerce.boolean` は配列を真と読みます（`?disableRefresh=&disableRefresh=` は真）。
-- **state の値**: `errorCallbackURL`・`newUserCallbackURL` が空文字でも `"errorURL":""` として書きます。`additionalData` は `JSON.parse` してから `JSON.stringify` したもの（`1.0` は `1`、`1e2` は `100`）です。discovery の項目名は大文字小文字を区別します。
+- **state の値**: `errorCallbackURL`・`newUserCallbackURL` が空文字でも `"errorURL":""` として書きます。`additionalData` は `JSON.parse` してから `JSON.stringify` したもの（`1.0` は `1`、`1e2` は `100`）です。
 - **IPv6 のアドレス**: レート制限のアドレスは `z.ipv6`（16進とコロンとドットだけの文字で、URL の読み方で読めるもの）で確かめます。
-- **Java の `HttpClient`**: 既定ではリダイレクトを追わず、追うときも5回まで（fetch は20回）です。discovery は追い（`Redirect.ALWAYS`）、ログインの戻りの token・ユーザー・鍵の集まりは追いません（`Redirect.NEVER`。鍵の集まりは jose の `redirect: "manual"` と同じ）。`connectTimeout` は接続だけなので、本文を読み終えるまでを `sendAsync` と `get(timeout)` で10秒（鍵の集まりは5秒）に区切り、本文は 1 MiB までしか読みません。HTTP/2 への切り替えを避けるため HTTP/1.1 に決めています。
-- **E2E の Docker のネットワーク**: JDK がないので Kotlin はコンテナーで動きます。Docker Desktop では `--network host` が VM のネットワークで、ホストのループバックだけで受ける偽の Sparklingstadt ID（`127.0.0.1:3197`）に届きません。ブラウザー・Next.js・バックエンドが同じ issuer の URL を使わなければならないので、URL を変えるかわりに、コンテナーの中の転送役（`e2e/Forward.java`）が `127.0.0.1:3197` で受けて `host.docker.internal:3197` へつなぎます。Linux の Docker（CI）では `--network host` でそのまま届きます。`--add-host=host.docker.internal:host-gateway` はブリッジのアドレスに着くだけで、ループバックだけで受けるものには届きません。
+- **Java の `HttpClient`**: ログインの戻りの token・ユーザーは追いません（`Redirect.NEVER`）。`connectTimeout` は接続だけなので、本文を読み終えるまでを `sendAsync` と `get(timeout)` で10秒に区切り、本文は 1 MiB までしか読みません。HTTP/2 への切り替えを避けるため HTTP/1.1 に決めています。
+- **E2E の Docker のネットワーク**: JDK がないので Kotlin はコンテナーで動きます。Docker Desktop では `--network host` が VM のネットワークで、ホストのループバックに届かないので、DB の URL を `host.docker.internal` に変えます。Linux の Docker（CI）では `--network host` でそのまま届きます。
 - **E2E のポート**: プロキシ（`e2e/proxy.cjs`）が要求ごとに接続を作っていたころは、1回の実行で閉じた接続が1万6千ほど TIME_WAIT で残り、速い Mac ではローカルのポートを使い切りました（`EADDRNOTAVAIL`。Go でも同じ）。今は keep-alive で使い回します。
 
 ### わざと Better Auth と違えたところ
@@ -329,8 +320,7 @@ Rails そのものの注意:
 - `Typle::BackendGate` が `CONTENT_TYPE` を `application/octet-stream` に差し替えるので、`/api/auth/*` の本文の `Content-Type` は `env["typle.content_type"]` から読みます。
 - `ApplicationController` の `rescue_from`（503）を `/api/auth/*` に効かせないこと。Better Auth の APIError でない失敗は、本文も Cookie もない 500 です。
 - rack-test は Cookie がなくても空の `HTTP_COOKIE` を付け、Cookie を覚えるので、「Cookie がなければ Origin を確かめない」を試せません。`/api/auth/*` のテストは `Rack::MockRequest` で送ります（`rails/test/auth_helper.rb`）。
-- Ruby 3.4 には WEBrick がないので、偽の GitHub と Sparklingstadt ID は `TCPServer` の小さなサーバーです（`rails/test/fake_http.rb`）。
-- ES256 の署名（r‖s の 64 バイト）は、`OpenSSL::ASN1` で DER に直してから `verify` に渡します。
+- Ruby 3.4 には WEBrick がないので、偽の GitHub は `TCPServer` の小さなサーバーです（`rails/test/fake_http.rb`）。
 
 ## Go が Better Auth と違うところ（Go は未修正）
 
@@ -350,7 +340,6 @@ Cookie のキャッシュ（`session_data`）:
 7. Origin と redirect の URL を `url.Parse` で読むので、`new URL()` が読む形（`http://127.1:3101` など）の一部を断る（Go のほうが厳しい方向だけ）。
 8. レート制限のアドレスの IPv6 を `netip` で確かめる（Better Auth は `z.ipv6`）。
 9. sign-in/social の state で、空文字の `errorCallbackURL`・`newUserCallbackURL` を書かない（Better Auth は `"errorURL":""` と書く）。`additionalData` を書かれたままの JSON で写す（Better Auth は `JSON.stringify` し直す）。
-10. Sparklingstadt ID の discovery の項目名を大文字小文字を区別せずに読む（`encoding/json`）。
-11. デモの見本で、知らない公式パックの ID を `packNotFound` にする（typle-r は `packDeleted`。デモは知らない ID を飛ばすので出ない）。
+10. デモの見本で、知らない公式パックの ID を `packNotFound` にする（typle-r は `packDeleted`。デモは知らない ID を飛ばすので出ない）。
 
 Go も Kotlin も写していないもの: Better Auth は `NODE_ENV=test`（か `TEST`）のとき Origin の確かめを飛ばします（`isTest()`）。E2E は `NODE_ENV=production` で走らせるので関係しません。sign-out の前に Better Auth が読むセッションとアカウントの行（失敗は記録するだけ）も、どちらも読みません。

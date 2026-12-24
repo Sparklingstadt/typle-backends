@@ -2,7 +2,7 @@ require "test_helper"
 require_relative "../auth_helper"
 
 # POST /api/account/signout-everywhere as server/internal/web/signout_everywhere_test.go checks it
-# (answerSignOutEverywhere of src/server/accountApi.ts with withSidRelogin of src/server/sidLogin.ts).
+# (answerSignOutEverywhere of src/server/accountApi.ts).
 class SignOutEverywhereTest < ActiveSupport::TestCase
   include AuthHelper
 
@@ -11,7 +11,6 @@ class SignOutEverywhereTest < ActiveSupport::TestCase
   WANT = [
     "better-auth.session_token=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax",
     "better-auth.session_data=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax",
-    "typle-sid-relogin=1; Path=/; HttpOnly; SameSite=Lax; Max-Age=2592000",
   ].freeze
 
   def token_of(owner) = "session-of:#{owner}"
@@ -63,7 +62,6 @@ class SignOutEverywhereTest < ActiveSupport::TestCase
         assert_equal [
           "__Secure-better-auth.session_token=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax",
           "__Secure-better-auth.session_data=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax",
-          "typle-sid-relogin=1; Path=/; HttpOnly; SameSite=Lax; Secure; Max-Age=2592000",
         ], answer.set_cookies
       end
     end

@@ -1,5 +1,5 @@
-# GET /api/auth/callback/github and /api/auth/callback/sid (server/internal/web/auth_callback.go): callbackOAuth of
-# better-auth/dist/api/routes/callback.mjs for typle-r's GitHub and Sparklingstadt ID logins. Every answer but a 500 is a
+# GET /api/auth/callback/github (server/internal/web/auth_callback.go): callbackOAuth of
+# better-auth/dist/api/routes/callback.mjs for typle-r's GitHub login. Every answer but a 500 is a
 # redirect (302, an empty JSON body), with the cookies the endpoint set kept, as Better Auth keeps those of an APIError.
 module Auth
   class CallbacksController < BaseController
@@ -35,10 +35,9 @@ module Auth
     #   the browser that has it), then its end (passed: state_mismatch);
     # - from here a failure goes to the state's errorURL (or the error page): the provider's error, no code (no_code), a
     #   provider that is not configured (oauth_provider_not_found);
-    # - exchangeOAuthCallback: the code for tokens and the user info (github_user, sid_user);
+    # - exchangeOAuthCallback: the code for tokens and the user info (github_user);
     # - handleOAuthUserInfo (sign_in_user) and a session of 30 days;
-    # - setSessionCookie, then sidRelogin's after hook (src/server/sidLogin.ts), which removes the relogin cookie of a
-    #   Sparklingstadt ID login that made a session, and the redirect to newUserCallbackURL (a new user) or callbackURL.
+    # - setSessionCookie, and the redirect to newUserCallbackURL (a new user) or callbackURL.
     def show
       return unless auth_ready?
       raise_bodiless(RuntimeError.new("no database to read the login's state from")) unless Typle::DatabaseUrl.configured?
@@ -55,15 +54,12 @@ module Auth
       code = query["code"].to_s
       raise Failed.new(@error_url, Typle::OAuthCallback::NO_CODE) if code.empty?
 
-      user = provider_user(provider, code, query, data)
+      user = provider_user(provider, code, data)
       raise Failed.new(@error_url, Typle::OAuthCallback::NO_CALLBACK_URL) if data.callback_url.to_s.empty?
 
       row, register = sign_in_user(provider, user)
       started = guard { AuthSession.create_for(row.id, Time.now + Typle::AuthCookies::SESSION_SECONDS, session_address, session_user_agent) }
       guard { set_session_cookies(started, row) }
-      if provider == Typle::Social::SID && Typle::AuthCookies.relogin?(request.headers["Cookie"])
-        set_auth_cookie(Typle::AuthCookies.relogin_expire(login_settings.secure))
-      end
       response.headers["Location"] = register && !data.new_user_url.to_s.empty? ? data.new_user_url : data.callback_url
       answer_auth(302, "")
     end
@@ -126,16 +122,11 @@ module Auth
     end
 
     # The provider and exchangeOAuthCallback: the user info of the code.
-    def provider_user(provider, code, query, data)
+    def provider_user(provider, code, data)
       settings = login_settings
-      redirect_uri = Typle::Social.callback_url(settings.origin, provider)
-      if provider == Typle::Social::GITHUB && settings.github
-        github_user(settings.github, code, data, redirect_uri)
-      elsif provider == Typle::Social::SID && settings.sid
-        sid_user(settings.sid, code, query, data, redirect_uri)
-      else
-        raise Failed.new(@error_url, Typle::OAuthCallback::PROVIDER_NOT_FOUND)
-      end
+      raise Failed.new(@error_url, Typle::OAuthCallback::PROVIDER_NOT_FOUND) unless provider == Typle::Social::GITHUB && settings.github
+
+      github_user(settings.github, code, data, Typle::Social.callback_url(settings.origin, provider))
     end
 
     # The github provider: Typle::Github.exchange_code and fetch_user.
@@ -154,42 +145,6 @@ module Auth
       id, name, image = Typle::Github.user(profile)
       CallbackUser.new(account_id: profile.account_id, email: Typle::MadeUpLogins.account_email(id), name: name, scope: scope,
                        image: profile.avatar_url && image)
-    end
-
-    # genericOAuth's provider for Sparklingstadt ID: the iss of the redirect, the code exchanged (Typle::Sid), and the ID
-    # token checked against the ID server's keys (Typle::IdToken), then sidUser.
-    def sid_user(config, code, query, data, redirect_uri)
-      discovery = begin
-        Typle::Oidc.load_discovery(config.issuer)
-      rescue StandardError => e
-        # genericOAuth skips a provider whose discovery fails: it is not found.
-        Typle::Report.failure(request, e, "auth.callback.discovery")
-        raise Failed.new(@error_url, Typle::OAuthCallback::PROVIDER_NOT_FOUND)
-      end
-      # RFC 9207: the iss the ID server sends back must be its issuer. requireIdTokenVerification binds the ID token to
-      # the login by the state's nonce.
-      raise Failed.new(@error_url, Typle::OAuthCallback::ISSUER_MISMATCH) if !query["iss"].to_s.empty? && query["iss"] != discovery.issuer
-      raise Failed.new(@error_url, Typle::OAuthCallback::NONCE_BINDING_MISSING) if data.id_token_nonce.to_s.empty?
-
-      id_token, scope = begin
-        Typle::Sid.exchange_code(discovery.token_endpoint, config, code, data.code_verifier, redirect_uri)
-      rescue Typle::Sid::CodeRefused
-        raise Failed.new(@error_url, Typle::OAuthCallback::INVALID_CODE)
-      end
-      # getUserInfo: an ID token that does not check out (a key set that cannot be fetched among the reasons), or whose
-      # claims sidAccountInfo refuses, gives no user. An OpenID provider's algorithms are the discovery's.
-      begin
-        raise Typle::IdToken::Invalid, "the token answer has no ID token" if id_token.to_s.empty?
-
-        claims = Typle::IdToken.verify_remote(
-          discovery.jwks_uri, id_token,
-          issuer: discovery.issuer, audience: config.id, nonce: data.id_token_nonce, now: Time.now, algorithms: discovery.signing_algs,
-        )
-        id, name = Typle::Sid.user(claims)
-      rescue StandardError
-        raise Failed.new(@error_url, Typle::OAuthCallback::UNABLE_TO_GET_USER_INFO)
-      end
-      CallbackUser.new(account_id: claims["sub"], email: Typle::MadeUpLogins.account_email(id), name: name, scope: scope)
     end
 
     # handleOAuthUserInfo (better-auth/dist/oauth2/link-account.mjs) with accountLinking off and the profile copied onto

@@ -25,12 +25,12 @@ func TestAuthorizationURLIsWhatCreateAuthorizationURLBuilds(t *testing.T) {
 
 	got, err = AuthorizationURL(AuthorizationRequest{
 		Endpoint: "https://id.example/authorize?tenant=a%20b&&state=old&x=1", ClientID: "c", State: "st",
-		Scopes: []string{"openid", "email", "profile"}, RedirectURI: "http://localhost:3000/api/auth/callback/sid",
-		LoginHint: "a@b", Nonce: "n", CodeVerifier: "v",
+		Scopes: []string{"openid", "email", "profile"}, RedirectURI: "http://localhost:3000/api/auth/callback/github",
+		LoginHint: "a@b", CodeVerifier: "v",
 		AdditionalParams: []Param{{"x", "2"}, {"state", "ignored"}, {"login_hint", "replaced"}, {"prompt", "login"}, {"star", "*~"}},
 	})
 	want = "https://id.example/authorize?tenant=a%20b&&response_type=code&client_id=c&state=st&scope=openid+email+profile" +
-		"&redirect_uri=http%3A%2F%2Flocalhost%3A3000%2Fapi%2Fauth%2Fcallback%2Fsid&login_hint=replaced&nonce=n" +
+		"&redirect_uri=http%3A%2F%2Flocalhost%3A3000%2Fapi%2Fauth%2Fcallback%2Fgithub&login_hint=replaced" +
 		"&code_challenge_method=S256&code_challenge=" + CodeChallenge("v") + "&x=2&prompt=login&star=*%7E"
 	if err != nil || got != want {
 		t.Fatalf("url = %s, %v\nwant  %s", got, err, want)

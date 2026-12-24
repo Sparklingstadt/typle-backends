@@ -1,0 +1,256 @@
+{
+  "id": "english-eiken-pre2-idioms-3",
+  "name": "英検準2級レベル（熟語3）",
+  "category": "語学",
+  "tags": [
+    "英語"
+  ],
+  "group": "英語：英検準2級レベル熟語",
+  "levels": [
+    "熟語3"
+  ],
+  "words": [
+    {
+      "display": "for the first time",
+      "input": "for the first time",
+      "annotation": "for the first time / 初めて",
+      "input_type": "word"
+    },
+    {
+      "display": "get along with",
+      "input": "get along with",
+      "annotation": "get along with / 〜と仲よくやる",
+      "input_type": "word"
+    },
+    {
+      "display": "get better",
+      "input": "get better",
+      "annotation": "get better / 良くなる",
+      "input_type": "word"
+    },
+    {
+      "display": "get lost",
+      "input": "get lost",
+      "annotation": "get lost / 道に迷う",
+      "input_type": "word"
+    },
+    {
+      "display": "get married",
+      "input": "get married",
+      "annotation": "get married / 結婚する",
+      "input_type": "word"
+    },
+    {
+      "display": "get off",
+      "input": "get off",
+      "annotation": "get off / 降りる",
+      "input_type": "word"
+    },
+    {
+      "display": "get on",
+      "input": "get on",
+      "annotation": "get on / 乗る",
+      "input_type": "word"
+    },
+    {
+      "display": "get over",
+      "input": "get over",
+      "annotation": "get over / 乗り越える",
+      "input_type": "word"
+    },
+    {
+      "display": "get rid of",
+      "input": "get rid of",
+      "annotation": "get rid of / 〜を取り除く",
+      "input_type": "word"
+    },
+    {
+      "display": "get to",
+      "input": "get to",
+      "annotation": "get to / 〜に着く",
+      "input_type": "word"
+    },
+    {
+      "display": "get together",
+      "input": "get together",
+      "annotation": "get together / 集まる",
+      "input_type": "word"
+    },
+    {
+      "display": "give up",
+      "input": "give up",
+      "annotation": "give up / あきらめる",
+      "input_type": "word"
+    },
+    {
+      "display": "go abroad",
+      "input": "go abroad",
+      "annotation": "go abroad / 海外へ行く",
+      "input_type": "word"
+    },
+    {
+      "display": "go ahead",
+      "input": "go ahead",
+      "annotation": "go ahead / 先に進む",
+      "input_type": "word"
+    },
+    {
+      "display": "go on",
+      "input": "go on",
+      "annotation": "go on / 続く",
+      "input_type": "word"
+    },
+    {
+      "display": "go out",
+      "input": "go out",
+      "annotation": "go out / 外出する",
+      "input_type": "word"
+    },
+    {
+      "display": "go through",
+      "input": "go through",
+      "annotation": "go through / 経験する",
+      "input_type": "word"
+    },
+    {
+      "display": "grow up",
+      "input": "grow up",
+      "annotation": "grow up / 成長する",
+      "input_type": "word"
+    },
+    {
+      "display": "had better",
+      "input": "had better",
+      "annotation": "had better / 〜したほうがよい",
+      "input_type": "word"
+    },
+    {
+      "display": "hand in",
+      "input": "hand in",
+      "annotation": "hand in / 提出する",
+      "input_type": "word"
+    },
+    {
+      "display": "hang up",
+      "input": "hang up",
+      "annotation": "hang up / 電話を切る",
+      "input_type": "word"
+    },
+    {
+      "display": "happen to",
+      "input": "happen to",
+      "annotation": "happen to / たまたま〜する",
+      "input_type": "word"
+    },
+    {
+      "display": "have a cold",
+      "input": "have a cold",
+      "annotation": "have a cold / 風邪をひいている",
+      "input_type": "word"
+    },
+    {
+      "display": "hear from",
+      "input": "hear from",
+      "annotation": "hear from / 〜から便りがある",
+      "input_type": "word"
+    },
+    {
+      "display": "help out",
+      "input": "help out",
+      "annotation": "help out / 手伝う",
+      "input_type": "word"
+    },
+    {
+      "display": "hold on",
+      "input": "hold on",
+      "annotation": "hold on / 待つ",
+      "input_type": "word"
+    },
+    {
+      "display": "hurry up",
+      "input": "hurry up",
+      "annotation": "hurry up / 急ぐ",
+      "input_type": "word"
+    },
+    {
+      "display": "in addition",
+      "input": "in addition",
+      "annotation": "in addition / さらに",
+      "input_type": "word"
+    },
+    {
+      "display": "in advance",
+      "input": "in advance",
+      "annotation": "in advance / 前もって",
+      "input_type": "word"
+    },
+    {
+      "display": "in case of",
+      "input": "in case of",
+      "annotation": "in case of / 〜の場合には",
+      "input_type": "word"
+    },
+    {
+      "display": "in fact",
+      "input": "in fact",
+      "annotation": "in fact / 実は",
+      "input_type": "word"
+    },
+    {
+      "display": "in front of",
+      "input": "in front of",
+      "annotation": "in front of / 〜の前に",
+      "input_type": "word"
+    },
+    {
+      "display": "in order to",
+      "input": "in order to",
+      "annotation": "in order to / 〜するために",
+      "input_type": "word"
+    },
+    {
+      "display": "in public",
+      "input": "in public",
+      "annotation": "in public / 人前で",
+      "input_type": "word"
+    },
+    {
+      "display": "in the end",
+      "input": "in the end",
+      "annotation": "in the end / 結局",
+      "input_type": "word"
+    },
+    {
+      "display": "in the future",
+      "input": "in the future",
+      "annotation": "in the future / 将来",
+      "input_type": "word"
+    },
+    {
+      "display": "in the middle of",
+      "input": "in the middle of",
+      "annotation": "in the middle of / 〜の真ん中に",
+      "input_type": "word"
+    },
+    {
+      "display": "in those days",
+      "input": "in those days",
+      "annotation": "in those days / 当時は",
+      "input_type": "word"
+    },
+    {
+      "display": "in time",
+      "input": "in time",
+      "annotation": "in time / 間に合って",
+      "input_type": "word"
+    },
+    {
+      "display": "in trouble",
+      "input": "in trouble",
+      "annotation": "in trouble / 困って",
+      "input_type": "word"
+    }
+  ],
+  "records": [],
+  "createdAt": "2026-11-28T00:00:00.000Z"
+}

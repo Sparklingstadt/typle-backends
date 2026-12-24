@@ -22,7 +22,7 @@ import (
 const BackendHeader = "x-typle-backend"
 
 // Backend is the Go backend of the comparison, built lazily from the environment: the login settings (web.LoginFromEnv: AUTH_URL,
-// BETTER_AUTH_SECRET, DEMO_LOGIN, AUTH_GITHUB_ID, AUTH_GITHUB_SECRET, AUTH_SID_ISSUER, AUTH_SID_ID, AUTH_SID_SECRET,
+// BETTER_AUTH_SECRET, DEMO_LOGIN, AUTH_GITHUB_ID, AUTH_GITHUB_SECRET,
 // COOKIE_CACHE_SECONDS, CRON_SECRET, LOCAL_DEVELOPMENT_LOGIN, LOCAL_DEVELOPMENT_LAN_HOST, NODE_ENV and VERCEL) and the database (DATABASE_URL, or else POSTGRES_URL). Once both are there the handler is kept and found
 // with one atomic load; until then each request builds one from what is there, so a request answers 503
 // authUnavailable or databaseUnavailable where the Next.js routes do, and a later one looks at the environment again.
@@ -116,7 +116,7 @@ func (b *Backend) handler() http.Handler {
 	login := web.LoginFromEnv(b.getenv)
 	source := b.database()
 	handler := web.New(web.Config{Store: source, Secret: login.Secret, BaseURL: login.BaseURL, DemoLogin: login.DemoLogin,
-		LocalLogin: login.LocalLogin, GitHub: login.GitHub, SID: login.SID, CronSecret: login.CronSecret, CookieCacheSeconds: login.CookieCacheSeconds,
+		LocalLogin: login.LocalLogin, GitHub: login.GitHub, CronSecret: login.CronSecret, CookieCacheSeconds: login.CookieCacheSeconds,
 		NodeEnv: login.NodeEnv, DemoCreated: demoCreated(source)})
 	if login.BaseURL != nil && login.Secret != "" && source != nil {
 		b.ready.CompareAndSwap(nil, &handler)

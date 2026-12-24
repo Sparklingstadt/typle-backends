@@ -3,19 +3,12 @@ package typle.auth
 import java.security.MessageDigest
 import java.util.Base64
 
-// server/internal/auth/social.go: the authorization URL a GitHub or Sparklingstadt ID login goes to, as
-// createAuthorizationURL of @better-auth/core/dist/oauth2/create-authorization-url.mjs builds it for the github provider
-// (@better-auth/core/dist/social-providers/github.mjs) and for genericOAuth's provider (better-auth/dist/plugins/
-// generic-oauth/index.mjs) with typle-r's settings (src/server/betterAuth.ts).
+// server/internal/auth/social.go: the authorization URL a GitHub login goes to, as createAuthorizationURL of
+// @better-auth/core/dist/oauth2/create-authorization-url.mjs builds it for the github provider
+// (@better-auth/core/dist/social-providers/github.mjs) with typle-r's settings (src/server/betterAuth.ts).
 
-/** The providers' ids, which name their callbacks (/api/auth/callback/<id>). */
+/** The GitHub provider's id, which names its callback (/api/auth/callback/<id>). */
 const val PROVIDER_GITHUB = "github"
-
-/** SID_PROVIDER_ID of src/server/sidLogin.ts. */
-const val PROVIDER_SID = "sid"
-
-/** The Sparklingstadt ID login's scopes (sidProvider in src/server/betterAuth.ts). GitHub has none (disableDefaultScope). */
-val SID_SCOPES = listOf("openid", "email", "profile")
 
 /** RESERVED_AUTHORIZATION_PARAMS: names additionalParams may not set. */
 val RESERVED_AUTHORIZATION_PARAMS = listOf("state", "client_id", "redirect_uri", "response_type", "code_challenge", "code_challenge_method", "nonce", "scope")
@@ -41,7 +34,6 @@ data class AuthorizationRequest(
     val scopes: List<String> = emptyList(),
     val redirectUri: String = "",
     val loginHint: String = "",
-    val nonce: String = "",
     val codeVerifier: String = "",
     val additionalParams: List<Pair<String, String>> = emptyList(),
 )
@@ -51,7 +43,7 @@ private val absoluteWithHost = Regex("^[A-Za-z][A-Za-z0-9+.-]*://[^/?#]+")
 
 /**
  * createAuthorizationURL: response_type=code, client_id, state, scope (joined by spaces, not sent when there is none),
- * redirect_uri, login_hint, nonce, code_challenge_method=S256 and code_challenge, then the additional parameters, each set
+ * redirect_uri, login_hint, code_challenge_method=S256 and code_challenge, then the additional parameters, each set
  * as URLSearchParams.set sets it (a name already there keeps its place and takes the new value). They are added to the
  * endpoint's own query as withQueryParams does: its pairs of a name set here are dropped, the rest kept as they were
  * written. An endpoint that is no absolute URL is an IllegalArgumentException (new URL() throws a TypeError).
@@ -65,7 +57,6 @@ fun authorizationUrl(r: AuthorizationRequest): String {
     if (r.scopes.isNotEmpty()) params["scope"] = r.scopes.joinToString(" ")
     params["redirect_uri"] = r.redirectUri
     if (r.loginHint.isNotEmpty()) params["login_hint"] = r.loginHint
-    if (r.nonce.isNotEmpty()) params["nonce"] = r.nonce
     if (r.codeVerifier.isNotEmpty()) {
         params["code_challenge_method"] = "S256"
         params["code_challenge"] = codeChallenge(r.codeVerifier)

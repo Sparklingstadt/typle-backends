@@ -11,7 +11,7 @@ func TestParseStateData(t *testing.T) {
 	data, err := ParseStateData(`{"from":"menu","callbackURL":"/play","codeVerifier":"v","errorURL":"/signin","newUserURL":"/new",`+
 		`"expiresAt":1764331200000.5,"requestSignUp":true,"idTokenNonce":"n","oauthState":"s"}`, "s")
 	if err != nil || data.CallbackURL != "/play" || data.CodeVerifier != "v" || data.ErrorURL != "/signin" || data.NewUserURL != "/new" ||
-		data.ExpiresAt != 1764331200000 || data.RequestSignUp == nil || !*data.RequestSignUp || data.IDTokenNonce != "n" || data.OAuthState != "s" {
+		data.ExpiresAt != 1764331200000 || data.RequestSignUp == nil || !*data.RequestSignUp || data.OAuthState != "s" {
 		t.Fatalf("ParseStateData = %+v, %v", data, err)
 	}
 	// Without an oauthState the state is not compared.

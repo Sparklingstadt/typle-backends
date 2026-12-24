@@ -7,10 +7,6 @@ import typle.auth.GithubNoAccountId
 import typle.auth.GithubNoUser
 import typle.auth.LOCAL_SESSION
 import typle.auth.PROVIDER_GITHUB
-import typle.auth.PROVIDER_SID
-import typle.auth.RemoteKeys
-import typle.auth.Sid
-import typle.auth.SidDiscovery
 import typle.auth.StateData
 import typle.auth.StateSecurityMismatch
 import typle.auth.UserRow
@@ -20,26 +16,25 @@ import typle.auth.appendQueryParams
 import typle.auth.callbackUrl
 import typle.auth.parseStateData
 import typle.auth.queryValues
-import typle.auth.reloginExpire
 import typle.auth.stateCookie
 import typle.auth.stateIdentifier
 import java.time.Instant
 
 // server/internal/web/auth_callback.go: GET /api/auth/callback/<provider> (callbackOAuth of better-auth/dist/api/routes/
-// callback.mjs), the end of a GitHub or Sparklingstadt ID login.
+// callback.mjs), the end of a GitHub login.
 
 /** The names of the callback's query schema: each an optional string. */
 private val callbackParams = listOf("code", "error", "device_id", "error_description", "state", "user", "iss")
 
 /**
  * The user info a provider's callback gives handleOAuthUserInfo: the account ID, the user's address (made up from its
- * id, as the providers of typle-r give it), its name, the account's scope, and the image (null: none, which leaves the
+ * id, as the provider of typle-r gives it), its name, the account's scope, and the image (null: none, which leaves the
  * user's as it is).
  */
 private class CallbackUser(val accountId: String, val email: String, val name: String, val scope: String, val image: String?)
 
 /**
- * GET /api/auth/callback/<provider> for typle-r's GitHub and Sparklingstadt ID logins. Every answer but a 500 is a
+ * GET /api/auth/callback/<provider> for typle-r's GitHub login. Every answer but a 500 is a
  * redirect (302, an empty JSON body), with the cookies the endpoint set kept, as Better Auth keeps those of an APIError.
  * In Better Auth's order:
  *
@@ -51,13 +46,11 @@ private class CallbackUser(val accountId: String, val email: String, val name: S
  *    row deleted (only once the cookie checks out), then its end (passed: state_mismatch);
  *  - from here a failure goes to the state's errorURL (or the error page): the provider's error, no code (no_code), a
  *    provider that is not configured (oauth_provider_not_found);
- *  - exchangeOAuthCallback: the code for tokens and the user info (github: Github.exchangeCode and fetchUser; sid: the
- *    iss of the redirect, Sid.exchangeCode and the ID token checked against the ID server's keys, then Sid.user);
+ *  - exchangeOAuthCallback: the code for tokens and the user info (Github.exchangeCode and fetchUser);
  *  - handleOAuthUserInfo (better-auth/dist/oauth2/link-account.mjs) with accountLinking off and the profile copied onto
  *    the user at each sign-in (overrideUserInfoOnSignIn), through typle-r's databaseHooks: the account row's user, or a
  *    new user and account (none when a user already has the address: account_not_linked), and a session of 30 days;
- *  - setSessionCookie, then sidRelogin's after hook (src/server/sidLogin.ts), which removes the relogin cookie of a
- *    Sparklingstadt ID login that made a session, and the redirect to newUserCallbackURL (a new user) or callbackURL.
+ *  - setSessionCookie and the redirect to newUserCallbackURL (a new user) or callbackURL.
  */
 internal fun AuthRoutes.oauthCallback(request: Request, provider: String): Response {
     val settings = ready(request)
@@ -137,7 +130,6 @@ internal fun AuthRoutes.oauthCallback(request: Request, provider: String): Respo
     // The provider and exchangeOAuthCallback.
     val redirectUri = callbackUrl(settings.origin, provider)
     val github = settings.github
-    val sid = settings.sid
     val user: CallbackUser
     when {
         provider == PROVIDER_GITHUB && github != null -> {
@@ -154,40 +146,6 @@ internal fun AuthRoutes.oauthCallback(request: Request, provider: String): Respo
             }
             val (id, name, image) = Github.user(profile)
             user = CallbackUser(profile.accountId, accountEmail(id), name, scope, if (profile.avatarUrl != null) image else null)
-        }
-        provider == PROVIDER_SID && sid != null -> {
-            val discovery = try {
-                SidDiscovery.load(sid.issuer, http)
-            } catch (error: Exception) {
-                // genericOAuth skips a provider whose discovery fails: it is not found.
-                report(request, error, "auth.callback.discovery")
-                return redirect(errorURL, CallbackErrors.PROVIDER_NOT_FOUND)
-            }
-            // RFC 9207: the iss the ID server sends back must be its issuer. requireIdTokenVerification binds the ID token
-            // to the login by the state's nonce.
-            val iss = query["iss"] ?: ""
-            if (iss.isNotEmpty() && iss != discovery.issuer) return redirect(errorURL, CallbackErrors.ISSUER_MISMATCH)
-            val nonce = data.idTokenNonce ?: ""
-            if (nonce.isEmpty()) return redirect(errorURL, CallbackErrors.NONCE_BINDING_MISSING)
-            val (idToken, scope) = try {
-                Sid.exchangeCode(providerHttp, discovery.tokenEndpoint, sid, code, data.codeVerifier, redirectUri)
-            } catch (error: Exception) {
-                return redirect(errorURL, CallbackErrors.INVALID_CODE)
-            }
-            // getUserInfo: an ID token that does not check out (a key set that cannot be fetched among the reasons), or
-            // whose claims sidAccountInfo refuses, gives no user. An OpenID provider's algorithms are the discovery's.
-            val claims = try {
-                if (idToken.isEmpty()) throw IllegalStateException("auth: the token answer has no ID token")
-                RemoteKeys.verify(providerHttp, discovery.jwksUri, idToken, discovery.issuer, sid.id, nonce, now, discovery.signingAlgs)
-            } catch (error: Exception) {
-                return redirect(errorURL, CallbackErrors.UNABLE_TO_GET_USER_INFO)
-            }
-            val (id, name) = try {
-                Sid.user(claims)
-            } catch (error: Exception) {
-                return redirect(errorURL, CallbackErrors.UNABLE_TO_GET_USER_INFO)
-            }
-            user = CallbackUser(claims["sub"] as String, accountEmail(id), name, scope, null)
         }
         else -> return redirect(errorURL, CallbackErrors.PROVIDER_NOT_FOUND)
     }
@@ -247,7 +205,6 @@ internal fun AuthRoutes.oauthCallback(request: Request, provider: String): Respo
     } catch (error: Exception) {
         return failed(error)
     }
-    if (provider == PROVIDER_SID && hasReloginCookie(request)) answer.set(reloginExpire(settings.secure))
     answer.header("Location", if (register && !data.newUserURL.isNullOrEmpty()) data.newUserURL else data.callbackURL)
     return answer.json(302, "")
 }

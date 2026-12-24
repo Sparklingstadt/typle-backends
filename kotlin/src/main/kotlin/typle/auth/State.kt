@@ -43,7 +43,7 @@ fun stateCookie(secure: Boolean) =
  * The stateData of generateState with the oauthState generateGenericState adds: what the verification row holds, as JSON.
  * A null field is undefined (left out). extra is the body's additionalData, spread before the rest
  * ({...additionalData, callbackURL, ...}). link and serverContext are never set in typle-r (no account linking, no
- * addOAuthServerContext), so they are not here.
+ * addOAuthServerContext), nor is idTokenNonce (GitHub gives no ID token), so they are not here.
  */
 data class StateData(
     val callbackURL: String,
@@ -53,7 +53,6 @@ data class StateData(
     val newUserURL: String? = null,
     val expiresAt: Long,
     val requestSignUp: Boolean? = null,
-    val idTokenNonce: String? = null,
     val oauthState: String? = null,
     val extra: JsObject = JsObject(),
 ) {
@@ -75,7 +74,7 @@ data class StateData(
         put("serverContext", null)
         put("expiresAt", expiresAt)
         put("requestSignUp", requestSignUp)
-        put("idTokenNonce", idTokenNonce)
+        put("idTokenNonce", null)
         put("oauthState", oauthState)
         return JsonWriter.stringify(out)
     }
@@ -83,8 +82,7 @@ data class StateData(
 
 /**
  * What a login start asks of its state: the body's callbackURL (already defaulted to AUTH_URL), errorCallbackURL,
- * newUserCallbackURL, requestSignUp and additionalData, and whether the provider binds its ID token to the login with a
- * nonce (generateIdTokenNonce: Sparklingstadt ID does, GitHub does not).
+ * newUserCallbackURL, requestSignUp and additionalData.
  */
 data class StateRequest(
     val callbackURL: String,
@@ -92,21 +90,19 @@ data class StateRequest(
     val newUserURL: String? = null,
     val requestSignUp: Boolean? = null,
     val additionalData: JsObject = JsObject(),
-    val nonce: Boolean = false,
 )
 
 /**
- * generateState and generateGenericState less their writes: a state of 32 random characters, a PKCE code verifier of 128,
- * the ID token nonce of 32 when asked, and the state's end 10 minutes from now. The caller stores the data as the
- * verification row stateIdentifier(state) and sets stateCookie to the signed state.
+ * generateState and generateGenericState less their writes: a state of 32 random characters, a PKCE code verifier of 128
+ * and the state's end 10 minutes from now. The caller stores the data as the verification row stateIdentifier(state) and
+ * sets stateCookie to the signed state.
  */
 fun newState(request: StateRequest, now: Instant): Pair<String, StateData> {
     val codeVerifier = randomString(128)
-    val nonce = if (request.nonce) randomString(32) else null
     val state = randomString(32)
     return state to StateData(
         callbackURL = request.callbackURL, codeVerifier = codeVerifier, errorURL = request.errorURL, newUserURL = request.newUserURL,
-        expiresAt = now.plus(STATE_LIFETIME).toEpochMilli(), requestSignUp = request.requestSignUp, idTokenNonce = nonce, oauthState = state,
+        expiresAt = now.plus(STATE_LIFETIME).toEpochMilli(), requestSignUp = request.requestSignUp, oauthState = state,
         extra = request.additionalData,
     )
 }

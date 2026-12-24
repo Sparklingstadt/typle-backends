@@ -27,7 +27,7 @@ type callbackUser struct {
 	image                         *string
 }
 
-// oauthCallback is GET /api/auth/callback/<provider> (callbackOAuth) for typle-r's GitHub and Sparklingstadt ID logins.
+// oauthCallback is GET /api/auth/callback/<provider> (callbackOAuth) for typle-r's GitHub login.
 // Every answer but a 500 is a redirect (302, an empty JSON body), with the cookies the endpoint set kept, as Better Auth
 // keeps those of an APIError. In Better Auth's order:
 //
@@ -39,14 +39,12 @@ type callbackUser struct {
 //     row deleted (Ruling 6: only once the cookie checks out), then its end (passed: state_mismatch);
 //   - from here a failure goes to the state's errorURL (or the error page): the provider's error, no code (no_code), a
 //     provider that is not configured (oauth_provider_not_found);
-//   - exchangeOAuthCallback: the code for tokens and the user info (github: auth.ExchangeGithubCode and
-//     FetchGithubUser; sid: the iss of the redirect, auth.ExchangeSIDCode and the ID token checked against the ID
-//     server's keys, then sidUser);
+//   - exchangeOAuthCallback: the code for tokens and the user info (auth.ExchangeGithubCode and
+//     FetchGithubUser);
 //   - handleOAuthUserInfo (better-auth/dist/oauth2/link-account.mjs) with accountLinking off and the profile copied
 //     onto the user at each sign-in (overrideUserInfoOnSignIn), through typle-r's databaseHooks: the account row's user,
 //     or a new user and account (none when a user already has the address: account_not_linked), and a session of 30 days;
-//   - setSessionCookie, then sidRelogin's after hook (src/server/sidLogin.ts), which removes the relogin cookie of a
-//     Sparklingstadt ID login that made a session, and the redirect to newUserCallbackURL (a new user) or callbackURL.
+//   - setSessionCookie, and the redirect to newUserCallbackURL (a new user) or callbackURL.
 func (s *server) oauthCallback(w http.ResponseWriter, r *http.Request, provider string) {
 	if !s.authReady(w, r) {
 		return
@@ -179,50 +177,6 @@ func (s *server) oauthCallback(w http.ResponseWriter, r *http.Request, provider 
 		if profile.AvatarURL != nil {
 			user.image = &image
 		}
-	case provider == auth.ProviderSID && s.config.SID != nil:
-		discovery, err := auth.LoadSIDDiscovery(ctx, s.config.SID.Issuer, s.config.HTTPClient)
-		if err != nil {
-			// genericOAuth skips a provider whose discovery fails: it is not found.
-			s.report(r, err, "auth.callback.discovery")
-			redirect(errorURL, auth.ErrorProviderNotFound, "")
-			return
-		}
-		// RFC 9207: the iss the ID server sends back must be its issuer. requireIdTokenVerification binds the ID token to
-		// the login by the state's nonce.
-		if iss := query["iss"]; iss != "" && iss != discovery.Issuer {
-			redirect(errorURL, auth.ErrorIssuerMismatch, "")
-			return
-		}
-		if data.IDTokenNonce == "" {
-			redirect(errorURL, auth.ErrorNonceBindingMissing, "")
-			return
-		}
-		idToken, scope, err := auth.ExchangeSIDCode(ctx, s.config.HTTPClient, discovery.TokenEndpoint, *s.config.SID, code, data.CodeVerifier, redirectURI)
-		if err != nil {
-			redirect(errorURL, auth.ErrorInvalidCode, "")
-			return
-		}
-		// getUserInfo: an ID token that does not check out (a key set that cannot be fetched among the reasons), or
-		// whose claims sidAccountInfo refuses, gives no user. An OpenID provider's algorithms are the discovery's.
-		var algorithms []string
-		if len(discovery.SigningAlgs) > 0 {
-			algorithms = discovery.SigningAlgs
-		}
-		var id, name string
-		var claims map[string]any
-		err = errors.New("auth: the token answer has no ID token")
-		if idToken != "" {
-			claims, err = auth.VerifyRemoteIDToken(ctx, s.config.HTTPClient, discovery.JWKSURI, idToken, discovery.Issuer, s.config.SID.ID,
-				data.IDTokenNonce, now, algorithms)
-		}
-		if err == nil {
-			id, name, err = auth.SidUser(claims)
-		}
-		if err != nil {
-			redirect(errorURL, auth.ErrorUnableToGetUserInfo, "")
-			return
-		}
-		user = callbackUser{accountID: claims["sub"].(string), email: auth.AccountEmail(id), name: name, scope: scope}
 	default:
 		redirect(errorURL, auth.ErrorProviderNotFound, "")
 		return
@@ -307,9 +261,6 @@ func (s *server) oauthCallback(w http.ResponseWriter, r *http.Request, provider 
 	if err := s.setSessionCookies(r, &answer, started, row, now); err != nil {
 		failed(err)
 		return
-	}
-	if provider == auth.ProviderSID && hasReloginCookie(r) {
-		answer.set(auth.ReloginExpire(s.secure()))
 	}
 	location := data.CallbackURL
 	if register && data.NewUserURL != "" {

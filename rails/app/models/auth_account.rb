@@ -1,8 +1,8 @@
 # An account row of Better Auth (typle_auth_accounts, migration 0042 of typle-r): which provider account (provider_id,
-# account_id: GitHub's numeric id, or Sparklingstadt ID's sub) belongs to which user. typle-r keeps none of the
-# provider's tokens on them (NO_TOKENS of databaseHooks.account in src/server/betterAuth.ts), so the token columns are
-# always NULL. The table belongs to typle-r. The rows are read and written as Better Auth's internal adapter reads and
-# writes them (server/internal/store/auth.go).
+# account_id: GitHub's numeric id; the Sparklingstadt ID rows made before typle-r v2.72.0 are left as they are) belongs
+# to which user. typle-r keeps none of the provider's tokens on them (NO_TOKENS of databaseHooks.account in
+# src/server/betterAuth.ts), so the token columns are always NULL. The table belongs to typle-r. The rows are read and
+# written as Better Auth's internal adapter reads and writes them (server/internal/store/auth.go).
 class AuthAccount < ApplicationRecord
   self.table_name = "typle_auth_accounts"
 

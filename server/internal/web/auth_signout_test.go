@@ -3,12 +3,11 @@ package web
 import (
 	"errors"
 	"net/http"
-	"net/http/httptest"
 	"testing"
 	"time"
 )
 
-func TestSignOutDeletesTheRowAndLeavesTheReloginCookie(t *testing.T) {
+func TestSignOutDeletesTheRowAndRemovesTheCookies(t *testing.T) {
 	rows := rowsOf("token", time.Hour)
 	h := authHarness(t, rows)
 	response := h.authRequest(http.MethodPost, "sign-out", signedToken("token"))
@@ -21,9 +20,8 @@ func TestSignOutDeletesTheRowAndLeavesTheReloginCookie(t *testing.T) {
 	expectRemoved(t, response, tokenCookie)
 	expectRemoved(t, response, dataCookie)
 	expectRemoved(t, response, dontCookie)
-	got := setCookies(response, "typle-sid-relogin")
-	if len(got) != 1 || got[0] != "typle-sid-relogin=1; Max-Age=2592000; Path=/; HttpOnly; SameSite=Lax" {
-		t.Fatalf("relogin = %q", got)
+	if got := response.Header().Values("Set-Cookie"); len(got) != 3 {
+		t.Fatalf("Set-Cookie = %q", got)
 	}
 }
 
@@ -90,7 +88,7 @@ func TestSignOutWithoutASessionStillAnswers(t *testing.T) {
 		t.Fatalf("response = %d %q", response.Code, response.Body)
 	}
 	expectRemoved(t, response, tokenCookie)
-	if len(setCookies(response, "typle-sid-relogin")) != 1 || len(rows.deleted) != 0 {
+	if len(rows.deleted) != 0 {
 		t.Fatalf("cookies %q, deleted %v", response.Header().Values("Set-Cookie"), rows.deleted)
 	}
 	// A cookie that does not check out deletes nothing.
@@ -112,17 +110,5 @@ func TestSignOutGoesOnWhenTheDatabaseFails(t *testing.T) {
 	expectRemoved(t, response, tokenCookie)
 	if len(h.reports) != 1 || h.reports[0] != "auth.sign-out" {
 		t.Fatalf("reports = %v", h.reports)
-	}
-}
-
-func TestSignOutOverHTTPSKeepsTheReloginCookieSecure(t *testing.T) {
-	h := newHarness(t, rowsOf("token", time.Hour), "https://typle.example")
-	r := httptest.NewRequest(http.MethodPost, "/api/auth/sign-out", nil)
-	r.Header.Set("Origin", "https://typle.example")
-	response := httptest.NewRecorder()
-	h.handler.ServeHTTP(response, r)
-	got := setCookies(response, "typle-sid-relogin")
-	if len(got) != 1 || got[0] != "typle-sid-relogin=1; Max-Age=2592000; Path=/; HttpOnly; Secure; SameSite=Lax" {
-		t.Fatalf("relogin = %q", got)
 	}
 }

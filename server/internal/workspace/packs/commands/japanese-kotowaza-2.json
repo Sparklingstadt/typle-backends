@@ -1,0 +1,256 @@
+{
+  "id": "japanese-kotowaza-2",
+  "name": "日本語：ことわざ（その2）",
+  "category": "語学",
+  "tags": [
+    "日本語"
+  ],
+  "group": "日本語：ことわざ",
+  "levels": [
+    "その2"
+  ],
+  "words": [
+    {
+      "display": "海老で鯛を釣る",
+      "input": "えびでたいをつる",
+      "annotation": "えびでたいをつる / 小さな元手で大きな利益を得る",
+      "input_type": "word"
+    },
+    {
+      "display": "果報は寝て待て",
+      "input": "かほうはねてまて",
+      "annotation": "かほうはねてまて / 幸運は焦らず待て",
+      "input_type": "word"
+    },
+    {
+      "display": "苦あれば楽あり",
+      "input": "くあればらくあり",
+      "annotation": "くあればらくあり / 苦労の後には楽がある",
+      "input_type": "word"
+    },
+    {
+      "display": "怪我の功名",
+      "input": "けがのこうみょう",
+      "annotation": "けがのこうみょう / 失敗が思わぬ良い結果になる",
+      "input_type": "word"
+    },
+    {
+      "display": "五十歩百歩",
+      "input": "ごじっぽひゃっぽ",
+      "annotation": "ごじっぽひゃっぽ / 大差ない",
+      "input_type": "word"
+    },
+    {
+      "display": "釈迦に説法",
+      "input": "しゃかにせっぽう",
+      "annotation": "しゃかにせっぽう / 専門家に教えるおろかさ",
+      "input_type": "word"
+    },
+    {
+      "display": "損して得取れ",
+      "input": "そんしてとくとれ",
+      "annotation": "そんしてとくとれ / 一時の損で大きな得をとれ",
+      "input_type": "word"
+    },
+    {
+      "display": "棚からぼた餅",
+      "input": "たなからぼたもち",
+      "annotation": "たなからぼたもち / 思いがけない幸運",
+      "input_type": "word"
+    },
+    {
+      "display": "無い袖は振れぬ",
+      "input": "ないそではふれぬ",
+      "annotation": "ないそではふれぬ / 持っていない物は出せない",
+      "input_type": "word"
+    },
+    {
+      "display": "七転び八起き",
+      "input": "ななころびやおき",
+      "annotation": "ななころびやおき / 何度失敗しても立ち上がる",
+      "input_type": "word"
+    },
+    {
+      "display": "習うより慣れろ",
+      "input": "ならうよりなれろ",
+      "annotation": "ならうよりなれろ / 実際にやって覚えるほうがよい",
+      "input_type": "word"
+    },
+    {
+      "display": "猫に鰹節",
+      "input": "ねこにかつおぶし",
+      "annotation": "ねこにかつおぶし / 油断できない状況",
+      "input_type": "word"
+    },
+    {
+      "display": "暖簾に腕押し",
+      "input": "のれんにうでおし",
+      "annotation": "のれんにうでおし / 手ごたえがない",
+      "input_type": "word"
+    },
+    {
+      "display": "馬子にも衣装",
+      "input": "まごにもいしょう",
+      "annotation": "まごにもいしょう / 身なりを整えれば立派に見える",
+      "input_type": "word"
+    },
+    {
+      "display": "楽あれば苦あり",
+      "input": "らくあればくあり",
+      "annotation": "らくあればくあり / 楽の後には苦がある",
+      "input_type": "word"
+    },
+    {
+      "display": "類は友を呼ぶ",
+      "input": "るいはともをよぶ",
+      "annotation": "るいはともをよぶ / 似た者同士は集まる",
+      "input_type": "word"
+    },
+    {
+      "display": "論より証拠",
+      "input": "ろんよりしょうこ",
+      "annotation": "ろんよりしょうこ / 議論より証拠が確か",
+      "input_type": "word"
+    },
+    {
+      "display": "悪銭身につかず",
+      "input": "あくせんみにつかず",
+      "annotation": "あくせんみにつかず / 不正に得た金はすぐなくなる",
+      "input_type": "word"
+    },
+    {
+      "display": "上には上がある",
+      "input": "うえにはうえがある",
+      "annotation": "うえにはうえがある / 優れたものの上にさらに優れたものがある",
+      "input_type": "word"
+    },
+    {
+      "display": "嘘から出た実",
+      "input": "うそからでたまこと",
+      "annotation": "うそからでたまこと / 嘘が本当になる",
+      "input_type": "word"
+    },
+    {
+      "display": "噂をすれば影",
+      "input": "うわさをすればかげ",
+      "annotation": "うわさをすればかげ / 噂をすると本人が現れる",
+      "input_type": "word"
+    },
+    {
+      "display": "同じ穴の貉",
+      "input": "おなじあなのむじな",
+      "annotation": "おなじあなのむじな / 同類の悪者",
+      "input_type": "word"
+    },
+    {
+      "display": "鬼の目にも涙",
+      "input": "おにのめにもなみだ",
+      "annotation": "おにのめにもなみだ / 冷たい人も時には情けを見せる",
+      "input_type": "word"
+    },
+    {
+      "display": "蛙の子は蛙",
+      "input": "かえるのこはかえる",
+      "annotation": "かえるのこはかえる / 子は親に似る",
+      "input_type": "word"
+    },
+    {
+      "display": "河童の川流れ",
+      "input": "かっぱのかわながれ",
+      "annotation": "かっぱのかわながれ / 名人も失敗する",
+      "input_type": "word"
+    },
+    {
+      "display": "木を見て森を見ず",
+      "input": "きをみてもりをみず",
+      "annotation": "きをみてもりをみず / 細部にとらわれ全体を見ない",
+      "input_type": "word"
+    },
+    {
+      "display": "芸は身を助ける",
+      "input": "げいはみをたすける",
+      "annotation": "げいはみをたすける / 身につけた技が役に立つ",
+      "input_type": "word"
+    },
+    {
+      "display": "光陰矢の如し",
+      "input": "こういんやのごとし",
+      "annotation": "こういんやのごとし / 月日の経つのは早い",
+      "input_type": "word"
+    },
+    {
+      "display": "紺屋の白袴",
+      "input": "こうやのしろばかま",
+      "annotation": "こうやのしろばかま / 人のことに忙しく自分のことができない",
+      "input_type": "word"
+    },
+    {
+      "display": "転ばぬ先の杖",
+      "input": "ころばぬさきのつえ",
+      "annotation": "ころばぬさきのつえ / 前もって備える",
+      "input_type": "word"
+    },
+    {
+      "display": "猿も木から落ちる",
+      "input": "さるもきからおちる",
+      "annotation": "さるもきからおちる / 名人も失敗する",
+      "input_type": "word"
+    },
+    {
+      "display": "宝の持ち腐れ",
+      "input": "たからのもちぐされ",
+      "annotation": "たからのもちぐされ / 役立つ物を使わない",
+      "input_type": "word"
+    },
+    {
+      "display": "月夜に提灯",
+      "input": "つきよにちょうちん",
+      "annotation": "つきよにちょうちん / 必要のないこと",
+      "input_type": "word"
+    },
+    {
+      "display": "敵に塩を送る",
+      "input": "てきにしおをおくる",
+      "annotation": "てきにしおをおくる / 苦しむ敵を助ける",
+      "input_type": "word"
+    },
+    {
+      "display": "出る杭は打たれる",
+      "input": "でるくいはうたれる",
+      "annotation": "でるくいはうたれる / 目立つ者は憎まれる",
+      "input_type": "word"
+    },
+    {
+      "display": "灯台下暗し",
+      "input": "とうだいもとくらし",
+      "annotation": "とうだいもとくらし / 身近なことはかえって気づかない",
+      "input_type": "word"
+    },
+    {
+      "display": "年寄りの冷や水",
+      "input": "としよりのひやみず",
+      "annotation": "としよりのひやみず / 年に合わない無理をする",
+      "input_type": "word"
+    },
+    {
+      "display": "蒔かぬ種は生えぬ",
+      "input": "まかぬたねははえぬ",
+      "annotation": "まかぬたねははえぬ / 何もしなければ結果は出ない",
+      "input_type": "word"
+    },
+    {
+      "display": "弱り目に祟り目",
+      "input": "よわりめにたたりめ",
+      "annotation": "よわりめにたたりめ / 不運が重なる",
+      "input_type": "word"
+    },
+    {
+      "display": "悪事千里を走る",
+      "input": "あくじせんりをはしる",
+      "annotation": "あくじせんりをはしる / 悪い評判はすぐ広まる",
+      "input_type": "word"
+    }
+  ],
+  "records": [],
+  "createdAt": "2026-11-28T00:00:00.000Z"
+}
