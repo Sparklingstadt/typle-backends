@@ -81,9 +81,11 @@ DATABASE_URL=postgresql://... e2e/run.sh kotlin <typle-r のチェックアウ�
 DATABASE_URL=postgresql://... e2e/run.sh rails <typle-r のチェックアウト>    # Rails は手元の Ruby で動く（rails/README.md）
 ```
 
-2026-12-24 に、typle v2.72.0（`8da56c8`）に対して Go・Kotlin・Rails を Linux で走らせ、`screenshots.spec.ts`（Linux では飛ばす 47 件）を除く 329 件がどれも通ることを確かめました（Go と Kotlin は、ロケールのせいで落ちた2件を直して単独で走らせ直した結果を含みます）。細かい結果は [e2e/README.md](e2e/README.md) の「v2.72.0 の結果」にあります。
+2027-01-01 に、typle v2.81.0（`6e186eb`）に対して Go・Kotlin・Rails を CI（Linux）で走らせ、`screenshots.spec.ts`（Linux では飛ばす 47 件）を除く 356 件がどれも通ることを確かめました。
 
-その前の版では、2026-11-28 に Go で、2026-11-29 に Kotlin と Go で、typle-r v2.68.2 に対して 364 件すべてが通りました（macOS。`screenshots.spec.ts` を含む）。Rails も 2026-11-29 に 364 件すべてが通りました（macOS、4 workers）。仕組みと1つの spec だけを走らせる方法は [e2e/README.md](e2e/README.md) にあります。
+その前の版では、2026-12-24 に、typle v2.72.0（`8da56c8`）に対して Go・Kotlin・Rails を Linux で走らせ、`screenshots.spec.ts`（Linux では飛ばす 47 件）を除く 329 件がどれも通ることを確かめました（Go と Kotlin は、ロケールのせいで落ちた2件を直して単独で走らせ直した結果を含みます）。細かい結果は [e2e/README.md](e2e/README.md) の「v2.72.0 の結果」にあります。
+
+さらに前の版では、2026-11-28 に Go で、2026-11-29 に Kotlin と Go で、typle-r v2.68.2 に対して 364 件すべてが通りました（macOS。`screenshots.spec.ts` を含む）。Rails も 2026-11-29 に 364 件すべてが通りました（macOS、4 workers）。仕組みと1つの spec だけを走らせる方法は [e2e/README.md](e2e/README.md) にあります。
 
 2026-11-25 に、分けたあとのこのリポジトリで4つとも通ることを確かめています（DB あり。Kotlin 91件、Rails 101件）。2026-11-28 に v2.68.1 に合わせたあとも4つとも通っています。ただしこのときは DB なしで、DB を使うテスト（Kotlin 18件、Rails 13件）は飛ばしました。
 

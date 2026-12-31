@@ -40,6 +40,12 @@ DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:55450/typle_e2e \
 - 初回はイメージのビルドがあるので、Kotlin の行だけ webServer の timeout を 600 秒にしてある（`startTimeout`）。
 - ポート 3111 が別のプロセスで塞がっているときは `TYPLE_E2E_KOTLIN_PORT=3113` のように変えられる（プロキシの行き先とコンテナーの公開ポートが一緒に変わる）。
 
+## v2.81.0 の結果
+
+2027-01-01、typle v2.81.0（`6e186eb`）に対して、CI（`e2e-go`・`e2e-kotlin`・`e2e-rails`、Linux）で走らせた。403 件のうち 47 件は `screenshots.spec.ts` で、Linux では自分で skip する。残りの 356 件は、Go・Kotlin・Rails のどれでも1回で全部通った。
+
+- 新しく入った `email-login.spec.ts`・`weekly-report.spec.ts` は、偽の Resend に届いたメールのリンクを開いて確かめる。
+
 ## v2.72.0 の結果
 
 2026-12-24、typle v2.72.0（`8da56c8`）に対して、Linux（4 workers）で走らせた。376 件のうち 47 件は `screenshots.spec.ts` で、Linux では自分で skip する。残りは 329 件。
