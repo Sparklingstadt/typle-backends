@@ -59,7 +59,7 @@ func Token(value, secret string) (token string, ok bool) {
 // Sign is the cookie value Better Auth sets for token (signCookieValue): the token, ".", its signature, URL-encoded as
 // encodeURIComponent encodes it.
 func Sign(token, secret string) string {
-	return encodeURIComponent(token + "." + base64.StdEncoding.EncodeToString(mac(token, secret)))
+	return EncodeURIComponent(token + "." + base64.StdEncoding.EncodeToString(mac(token, secret)))
 }
 
 func mac(token, secret string) []byte {
@@ -68,8 +68,8 @@ func mac(token, secret string) []byte {
 	return h.Sum(nil)
 }
 
-// encodeURIComponent escapes what JavaScript's encodeURIComponent escapes: every byte but A-Z a-z 0-9 - _ . ! ~ * ' ( ).
-func encodeURIComponent(s string) string {
+// EncodeURIComponent escapes what JavaScript's encodeURIComponent escapes: every byte but A-Z a-z 0-9 - _ . ! ~ * ' ( ).
+func EncodeURIComponent(s string) string {
 	const hex = "0123456789ABCDEF"
 	var b strings.Builder
 	for i := 0; i < len(s); i++ {

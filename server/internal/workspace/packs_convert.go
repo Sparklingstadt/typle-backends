@@ -12,10 +12,10 @@ func normalizeLabels(category string, tags []string) (string, []string) {
 	seen := map[string]bool{}
 	for _, tag := range tags {
 		value := trimJS(tag)
-		if value == "" || seen[lowerCase(value)] {
+		if value == "" || seen[LowerCase(value)] {
 			continue
 		}
-		seen[lowerCase(value)] = true
+		seen[LowerCase(value)] = true
 		kept = append(kept, value)
 	}
 	return trimJS(category), kept

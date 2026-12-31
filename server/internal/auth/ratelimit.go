@@ -55,6 +55,9 @@ func ruleFor(path string) rule {
 		r = rule{window: 60, max: 20}
 	case "/get-session":
 		r = rule{window: 10, max: 1000}
+	case "/sign-in/email", "/sign-up/email", "/send-verification-email", "/confirm-email", "/request-password-reset", "/reset-password",
+		"/change-password":
+		r = rule{window: 60, max: 30} // Only a ceiling: the email login has limits of its own in the database (email.go).
 	}
 	return r
 }

@@ -27,8 +27,12 @@
 | `/api/auth/sign-in/social` | POST | GitHub のログインを始める | Go・Kotlin・Rails |
 | `/api/auth/callback/github` | GET | ログインの戻り（ユーザーとセッションを作る） | Go・Kotlin・Rails |
 | `/api/auth/sign-in/demo`・`/api/auth/sign-in/local` | POST | デモアカウントと、手元の開発用のログイン（設定があるときだけ） | Go・Kotlin・Rails |
+| `/api/auth/sign-up/email`・`sign-in/email`・`send-verification-email`・`confirm-email`・`request-password-reset`・`reset-password`・`change-password` | POST | メールアドレスとパスワードのログイン（メールを送る設定があるときだけ） | Go・Kotlin・Rails |
 | `/api/account/signout-everywhere` | POST | すべての端末からログアウト | Go・Kotlin・Rails |
 | `/api/demo/reset` | GET | デモアカウントを見本に戻す（cron 用） | Go・Kotlin・Rails |
+| `/api/account/weekly-report` | GET・PUT | 週間レポートのメールの設定（メールを送る設定があるときだけ。次の2つも同じ） | Go・Kotlin・Rails |
+| `/api/weekly-report/send` | GET | 週間レポートのメールを送る（cron 用） | Go・Kotlin・Rails |
+| `/api/unsubscribe` | GET・POST | 週間レポートのメールを止める（メールの `List-Unsubscribe`） | Go・Kotlin・Rails |
 
 - Go・Kotlin: 上の全部です。`/api/auth/*` は Better Auth 1.7.28 が typle-r の設定（`src/server/betterAuth.ts`・`authPaths.ts`）で答えるとおりに、状態コード・本文・Cookie・DB の行までそろえています。それ以外の `/api/auth/*` は typle-r と同じく 404 です。細部は [docs/better-auth-contract.md](docs/better-auth-contract.md) にあります。Go と Kotlin で答えが違うのは主に、Better Auth のソースと Go が違うところ（Kotlin はソースに合わせた。同じ文書の「Go が Better Auth と違うところ」）と、GitHub の `/user` のリダイレクトを Kotlin が追わないことです（ほかに、Kotlin は ASCII でないホストを断ります。同じ文書の「Kotlin で引っかかったところ」）。
 - Rails: Go・Kotlin と同じく上の全部です。Go を手本に移し、Better Auth のソースと Go が違うと分かったところは Better Auth に合わせました（[docs/better-auth-contract.md](docs/better-auth-contract.md) の「Rails で引っかかったところ」）。新しい gem は使わず、暗号は `openssl`、外への HTTP は `net/http` です。
@@ -36,6 +40,7 @@
 
 ## 同じ動きにそろえる方法
 
+- メールのログインと週間レポートは、typle-r 自身の関数の答えを書き出したもの（`tests/generated`。`scripts/make-email-fixtures.cjs` が作る）に、Go・Kotlin・Rails のテストで合わせます。パスワードのハッシュ、確認のリンクのトークン、時間帯と週の数え方、6つの言語のメールの本文（HTML はバイトまで）が入っています。
 - どの実装も、同じ fixture（`tests/fixtures`）を読んで同じ答えを返すことを、それぞれのテストで確かめます。保存の衝突（409）、上限、不正な本文の断り方、記録の追加と削除のシナリオが入っています。
 - Rails は Rails らしい書き方（ActiveRecord・コントローラー）で、Laravel は Laravel らしい書き方（Eloquent・コントローラー・ミドルウェア）で書きつつ、どちらも DB に流す文の数と種類を Next.js と同じにしています。
 - JSON としての値はどれも同じですが、バイトの細部は違うことがあります（Go は保存された値をそのまま返すので、`2.50` の末尾のゼロが残ります）。
@@ -86,12 +91,13 @@ DATABASE_URL=postgresql://... e2e/run.sh rails <typle-r のチェックアウト
 
 | 実装 | 合わせている版 | ログインの読み方 |
 |---|---|---|
-| Go・Kotlin・Rails | v2.72.0 | Better Auth のセッション。Cookie `better-auth.session_token`（AUTH_URL が HTTPS なら `__Secure-` 付き）の署名を `BETTER_AUTH_SECRET` で確かめ、Cookie のキャッシュ `better-auth.session_data` が使えればそれを、なければ `typle_auth_sessions` の行を読む。ログインそのもの（セッションと Cookie を作る）もする |
-| Laravel | v2.72.0（v2.68.1 から、Laravel が答える経路の動きは変わっていない） | Better Auth のセッション。Cookie `better-auth.session_token` の署名を確かめ、`typle_auth_sessions` の行を読む |
+| Go・Kotlin・Rails | v2.81.0 | Better Auth のセッション。Cookie `better-auth.session_token`（AUTH_URL が HTTPS なら `__Secure-` 付き）の署名を `BETTER_AUTH_SECRET` で確かめ、Cookie のキャッシュ `better-auth.session_data` が使えればそれを、なければ `typle_auth_sessions` の行を読む。ログインそのもの（セッションと Cookie を作る）もする |
+| Laravel | v2.81.0（v2.68.1 から、Laravel が答える経路の動きは変わっていない） | Better Auth のセッション。Cookie `better-auth.session_token` の署名を確かめ、`typle_auth_sessions` の行を読む |
 
-4つに共通の動き（v2.68.1 の `src/server/account.ts`・`workspace.ts` に合わせたもの。v2.72.0 までここは変わっていません）:
+4つに共通の動き（v2.68.1 の `src/server/account.ts`・`workspace.ts` に合わせたもの。v2.81.0 までここは変わっていません）:
 
 - 設定は `AUTH_URL`・`BETTER_AUTH_SECRET`・`DATABASE_URL`（または `POSTGRES_URL`）・`DEMO_LOGIN` です。Go・Kotlin・Rails はログインのために、typle-r と同じ `AUTH_GITHUB_ID`・`AUTH_GITHUB_SECRET`・`COOKIE_CACHE_SECONDS`・`CRON_SECRET`・`LOCAL_DEVELOPMENT_LOGIN`・`NODE_ENV` も読みます。`BETTER_AUTH_SECRET` がないと、ログインが要るリクエストは typle-r と同じく `503 databaseUnavailable` です。Go と Kotlin の `/api/auth` のレート制限は、Better Auth の既定どおり `NODE_ENV=production` のときだけ効きます。`NODE_ENV` を持たない Vercel の Go 関数や Cloud Run の Kotlin では制限しません。Go と Kotlin は OAuth のライブラリを使わず、標準ライブラリ（Kotlin は JDK）だけで書いています。
+- メールアドレスとパスワードのログインと週間レポートは、typle-r と同じく `RESEND_API_KEY` と `TYPLE_MAIL_FROM` が両方あるときだけ働きます。なければその経路は `404` です。`TYPLE_RESEND_URL`（送り先の差し替え）と `TYPLE_MAIL_CAP_SCOPE`（1日の上限の数え方を分ける名前）はテスト用です。
 - セッションの行がない・期限が切れている・署名が合わない Cookie は `401 loginRequired` です。typle-r と同じく、断るときに Cookie は消しません。
 - Sparklingstadt ID（`sid`）のログインは、typle-r と同じく v2.72.0 でなくしました。`/api/auth/callback/sid` は `404`、`sign-in/social` の `sid` は `404 PROVIDER_NOT_FOUND` です。それまでに作られた `sid:` のアカウントのセッションは、期限が切れるまで読みます。
 - 共有のデモアカウント（`demo:shared`）のセッションは、`DEMO_LOGIN=1` のときだけ通ります。
@@ -128,14 +134,14 @@ GitHub Actions（`.github/workflows/ci.yml`）が、プルリクエストと `ma
 
 ## typle-r からの写し
 
-テストとビルドが読むので、typle-r の次のファイルを同じ相対パスに写してあります。元は typle（元の typle-r）の `8da56c8`（v2.72.0）です。CI の E2E もこの commit の typle-r を使います。
+テストとビルドが読むので、typle-r の次のファイルを同じ相対パスに写してあります。元は typle（元の typle-r）の `6e186eb`（v2.81.0）です。CI の E2E もこの commit の typle-r を使います。
 
 | 場所 | 内容 |
 |---|---|
 | `db/migrations/` | DB の表を作るマイグレーション（CI の Go のテストが流す） |
 | `tests/fixtures/` | 4つの実装が共通で読むテストデータ |
 | `src/lib/packs/`（`samples.json`・`countries.json`・`commands/*.json`） | 公式の単語リスト |
-| `src/messages/ja/format.json` | 既定の端末の名前 |
+| `src/messages/<言語>/`（`format.json`・`mail.json`・`weeklyReport.json`） | 既定の端末の名前と、メールの文（6つの言語） |
 | `docs/api/workspace-records.openapi.json` | 記録の API の定義 |
 | `scripts/records-rollback.sql` | Go のテストが流す SQL |
 
@@ -145,7 +151,13 @@ typle-r の側が変わったら、次で写し直します。
 scripts/sync-from-typle-r.sh <typle-r のチェックアウト>
 ```
 
-Go は公式の単語リストの写しを自分でも持っています（`server/internal/workspace/packs/`）。`src/lib/packs` と違えば、`go test` の `TestPacksMatchApp` が失敗します。
+Go は公式の単語リストの写しを自分でも持っています（`server/internal/workspace/packs/`）。`src/lib/packs` と違えば、`go test` の `TestPacksMatchApp` が失敗します。メールの文も同じで（`server/internal/mail/messages/`）、`TestMessagesMatchTheCopy` が確かめます。
+
+`tests/generated` は写しではなく、typle-r の関数を走らせた結果です。メールの文や週間レポートの計算が変わったら、`npm ci` 済みのチェックアウトで作り直します。
+
+```bash
+TZ=UTC node scripts/make-email-fixtures.cjs <typle-r のチェックアウト>
+```
 
 ## 計測
 
@@ -178,6 +190,7 @@ Go は公式の単語リストの写しを自分でも持っています（`serv
 - 同じ 2026-11-28 に、Go を typle-r v2.68.2 の `/api/*` 全部（Better Auth のログインを含む）に広げ、typle-r の E2E が全部通るようにしました。目的も、比較から「置き換えられることを確かめる教材」に移しました。
 - 2026-11-29 に、Kotlin も同じところまで広げ、typle-r の E2E が全部通るようにしました。
 - 2026-12-24 に、typle v2.72.0 にそろえました。Go・Kotlin・Rails から Sparklingstadt ID のログインを外し、公式パックの写しを 72 から 80（リストは 272 から 320）に増やしました。
+- 2027-01-01 に、typle v2.81.0 にそろえました。Go・Kotlin・Rails にメールアドレスとパスワードのログインと週間レポートのメールを足し、公式パックの写しを 81（リストは 323）に増やしました。
 
 ## ライセンス
 

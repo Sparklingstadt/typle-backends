@@ -318,5 +318,8 @@
   "japanese-kanyouku-5.json",
   "japanese-sentences-beginner.json",
   "japanese-sentences-intermediate.json",
-  "japanese-sentences-advanced.json"
+  "japanese-sentences-advanced.json",
+  "japanese-service-beginner.json",
+  "japanese-service-intermediate.json",
+  "japanese-service-advanced.json"
 ]

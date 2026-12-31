@@ -69,9 +69,15 @@ func TestLimiterDefaultsAndSpecialRules(t *testing.T) {
 	if ok, _ := l.Allow("/sign-out", "9.9.9.9"); !ok {
 		t.Fatal("/sign-out refused after its window")
 	}
-	// Paths of the 60 s rule that Better Auth has, though no route answers them.
-	if got := count("/request-password-reset", 5); got != 3 {
-		t.Fatalf("/request-password-reset allowed %d, want 3", got)
+	// The email login's paths have a ceiling of their own instead of Better Auth's 3 in a minute or in 10 s.
+	for _, path := range []string{"/sign-in/email", "/sign-up/email", "/send-verification-email", "/confirm-email", "/request-password-reset", "/reset-password", "/change-password"} {
+		if got := count(path, 40); got != 30 {
+			t.Fatalf("%s allowed %d, want 30", path, got)
+		}
+	}
+	// A path of the 60 s rule that Better Auth has, though no route answers it.
+	if got := count("/forget-password", 5); got != 3 {
+		t.Fatalf("/forget-password allowed %d, want 3", got)
 	}
 }
 

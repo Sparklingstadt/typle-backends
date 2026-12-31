@@ -1,0 +1,22 @@
+{
+  "subject": "Typle: 先週の練習（{start}〜{end}）",
+  "title": "先週の練習",
+  "range": "{start}〜{end}",
+  "count": "練習",
+  "countUnit": "{count, plural, other {回}}",
+  "time": "時間",
+  "days": "練習した日",
+  "daysUnit": "{count, plural, other {日}}",
+  "accuracy": "平均正確率",
+  "runs": "{count, plural, other {#回}}",
+  "dayCount": "{count, plural, other {#日}}",
+  "mistakes": "{count, plural, other {#回}}",
+  "change": "前の週より {value}",
+  "before": "前の週は {value}",
+  "byDay": "曜日ごとの練習時間",
+  "lists": "よく練習したリスト",
+  "words": "間違いが多かった単語",
+  "practise": "続きを練習する",
+  "reason": "Typle にメールアドレスで登録した方に、練習した週の翌週にお送りしています。設定からも止められます。",
+  "stop": "配信を止める"
+}

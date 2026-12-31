@@ -15,15 +15,27 @@ private val allowed = setOf(
     "GET /callback/github",
 )
 
+/** EMAIL_LOGIN of src/server/authPaths.ts: the paths of the email login, answered only when it is on. */
+private val emailLogin = setOf(
+    "POST /sign-up/email",
+    "POST /sign-in/email",
+    "POST /send-verification-email",
+    "POST /confirm-email",
+    "POST /request-password-reset",
+    "POST /reset-password",
+    "POST /change-password",
+)
+
 /**
  * Whether method and path (the URL's, as received) are one /api/auth answers: authPathAllowed of src/server/authPaths.ts.
  * Every other one answers 404 notFound.
  */
-fun pathAllowed(method: String, path: String, localLoginOn: Boolean, demoLoginOn: Boolean): Boolean {
+fun pathAllowed(method: String, path: String, localLoginOn: Boolean, demoLoginOn: Boolean, emailLoginOn: Boolean): Boolean {
     if (!path.startsWith("$BASE_PATH/")) return false
     val rest = path.substring(BASE_PATH.length)
     if (method == "POST" && rest == LOCAL_LOGIN) return localLoginOn
     if (method == "POST" && rest == DEMO_LOGIN) return demoLoginOn
+    if ("$method $rest" in emailLogin) return emailLoginOn
     return "$method $rest" in allowed
 }
 

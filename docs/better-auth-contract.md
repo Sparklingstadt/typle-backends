@@ -1,6 +1,6 @@
 # Better Auth に合わせる細部（`/api/auth/*` などの覚え書き）
 
-typle-r（v2.72.0）の `/api/*` を別の言語で答えるときに、Better Auth（1.7.28）のソースを読まずに済むようにするための覚え書きです。Go（`server/`）と Kotlin（`kotlin/`）で typle-r の E2E を全部通すまでに確かめたことを、経路ごとにまとめました。Laravel を同じところまで広げる人に向けて書いています。Rails も Go を手本に広げ終えています（下の「Rails で引っかかったところ」）。Kotlin は Go のあとで書き、Better Auth のソースと Go が違うところではソースに合わせました（下の「Go が Better Auth と違うところ」）。
+typle-r（v2.81.0）の `/api/*` を別の言語で答えるときに、Better Auth（1.7.28）のソースを読まずに済むようにするための覚え書きです。Go（`server/`）と Kotlin（`kotlin/`）で typle-r の E2E を全部通すまでに確かめたことを、経路ごとにまとめました。Laravel を同じところまで広げる人に向けて書いています。Rails も Go を手本に広げ終えています（下の「Rails で引っかかったところ」）。Kotlin は Go のあとで書き、Better Auth のソースと Go が違うところではソースに合わせました（下の「Go が Better Auth と違うところ」）。
 
 - 「ソース」は、typle-r のチェックアウトの `src/...` と、その `node_modules` の `better-auth/dist/...`・`@better-auth/core/dist/...`・`better-call/dist/...` です。
 - Go の対応するファイルも添えます（Kotlin は `kotlin/src/main/kotlin/typle/auth`・`server` の同じ名前のもの。コメントに Go とソースの名前があります）。Go のコメントにも、それぞれがどのソースに合わせたかが書いてあります。迷ったら Go のテスト（`server/internal/web/auth_*_test.go`・`server/internal/auth/*_test.go`・`server/internal/session/cache_test.go`）が答えの例になります。
@@ -20,7 +20,9 @@ typle-r（v2.72.0）の `/api/*` を別の言語で答えるときに、Better A
 | `AUTH_GITHUB_ID`・`AUTH_GITHUB_SECRET` | GitHub のログイン。両方あるときだけ |
 | `DEMO_LOGIN=1` | デモのログイン（`/sign-in/demo`）と `/api/demo/reset`。なければデモアカウントのセッションも断る |
 | `LOCAL_DEVELOPMENT_LOGIN=1` | 手元の開発用ログイン（`/sign-in/local`）。`VERCEL=1` でなく、`AUTH_URL` が `http:` で、ホストが loopback（か `LOCAL_DEVELOPMENT_LAN_HOST` の私的アドレス）のときだけ |
-| `CRON_SECRET` | `/api/demo/reset` の `Authorization: Bearer` |
+| `CRON_SECRET` | `/api/demo/reset` と `/api/weekly-report/send` の `Authorization: Bearer` |
+| `RESEND_API_KEY`・`TYPLE_MAIL_FROM` | メールを送る Resend の鍵と差出人。両方あるときだけ、メールアドレスとパスワードのログインと週間レポートが働く |
+| `TYPLE_RESEND_URL`・`TYPLE_MAIL_CAP_SCOPE` | テスト用。送り先と、1日の上限の鍵を分ける名前 |
 | `NODE_ENV` | `production` のときだけレート制限が効く。`development`・`test` ではクライアントのアドレスを `127.0.0.1` とみなす |
 
 `BETTER_AUTH_SECRET` か `AUTH_URL` がないと、typle-r では `betterAuth.ts` の読み込みが throw します。Go は `/api/auth/*` を本文なしの 500 で答えます（`web/auth_getsession.go` の `authReady`）。
@@ -37,6 +39,7 @@ typle-r（v2.72.0）の `/api/*` を別の言語で答えるときに、Better A
 | GET | `/api/auth/callback/github` | |
 | POST | `/api/auth/sign-in/local` | 手元の開発用ログインが有効なとき |
 | POST | `/api/auth/sign-in/demo` | `DEMO_LOGIN=1` のとき |
+| POST | `/api/auth/sign-up/email`・`sign-in/email`・`send-verification-email`・`confirm-email`・`request-password-reset`・`reset-password`・`change-password` | メールを送れるとき |
 
 - 順番に注意: **レート制限が先**で、404 はそのあとです（Better Auth の `onRequest` が plugin の hook より先に走る）。404 になる経路の要求も数に入ります。
 - Go: `server/internal/auth/paths.go`（`PathAllowed`）、`server/internal/web/web.go`（`New`）。
@@ -118,13 +121,14 @@ Go: `web/auth_signout.go`（`checkOrigin`）、`web/auth_login.go`（`formCsrf`�
 | `/get-session` | 10秒 | 1000 | typle-r の customRules |
 | `/sign-in*`・`/sign-up*`・`/change-password*`・`/change-email*` | 10秒 | 3 | Better Auth の special rules |
 | `/request-password-reset`・`/send-verification-email`・`/forget-password*`・`/email-otp/...` | 60秒 | 3 | Better Auth の special rules |
+| メールアドレスとパスワードのログインの7つ | 60秒 | 30 | typle-r の customRules（上の2行より優先）。本当の上限は DB で数える |
 | ほか | 10秒 | 100 | 既定 |
 
 クライアントのアドレス（`@better-auth/core/dist/utils/ip.mjs` の `getIP`、trustedProxies なし）:
 
 - `X-Forwarded-For` が**有効なアドレスちょうど1つ**のときだけ、それを使います。左は偽れるので、複数並んだ鎖は信用しません。そのときは、そのパスで共有のバケツ `no-trusted-ip` に入ります。「最初の値」ではありません。
 - IPv4 を写した IPv6 は IPv4 に、ほかの IPv6 は /64 に丸めます（`normalizeIP`）。
-- E2E のプロキシ（`e2e/proxy.cjs`）は、入ってきた `X-Forwarded-For` に相手のアドレスを足します。ブラウザーからは1つになります。
+- E2E のプロキシ（`e2e/proxy.cjs`）は、`X-Forwarded-For` がなければ相手のアドレスを足し、あればそのまま渡します。どちらでも1つになります。
 - セッションの行の `ip_address` も同じ `getIP` の値です（読めなければ空。development・test では `127.0.0.1`）。
 
 Go: `server/internal/auth/ratelimit.go`、`web/auth_login.go` の `rateLimit`・`sessionAddress`。
@@ -241,6 +245,28 @@ state:
    - ユーザーのないアカウントの行 → `unable_to_link_account`。アカウントやユーザーを読むクエリの失敗 → `/signin` へ `internal_server_error`。
 7. 30日のセッションの行を作り、sign-in/local と同じ Cookie を set する。
 8. 新しいユーザーなら `newUserURL`（なければ callbackURL）、そうでなければ `callbackURL` へ 302。
+
+### メールアドレスとパスワードのログイン（`src/server/emailLogin.ts`）
+
+Better Auth の `sign-up.mjs`・`sign-in.mjs`・`password.mjs`・`email-verification.mjs`・`update-user.mjs` に、typle-r の hook が前後で手を入れています。`confirm-email` は typle-r が足した経路です。Go は `web/auth_email.go`、Kotlin は `server/AuthEmail.kt`、Rails は `auth/email_controller.rb`。
+
+- 順番: レート制限 → 通す経路 → 本文 → Origin と `callbackURL` → **前の hook** → 本文の形（zod）→ `formCsrfMiddleware`（`sign-up`・`sign-in`・`confirm-email` だけ）→ 本体 → 後の hook。前の hook が zod と `formCsrfMiddleware` より先なので、Cookie のない要求は、ほかの Origin からでも、アドレスがおかしければ `400 INVALID_EMAIL` です。
+- `sign-up/email` と `sign-in/email` は `application/x-www-form-urlencoded` も受けます。415 の文の並びも変わります（`Allowed types: application/x-www-form-urlencoded, application/json`）。
+- パスワードは scrypt（N 16384・r 16・p 1・64 バイト）の `<salt の hex>:<鍵の hex>` です。salt は hex の**文字列のまま**渡し、パスワードは NFKC にします。
+- 上限は DB の `typle_auth_limits` で数えます（サーバーが何台でも同じ数になる）。クライアントのアドレスは `X-Forwarded-For` の**最後**の値です。Better Auth のレート制限が見るアドレス（値が1つのときだけ信じる）とは別の読み方なので、混ぜないこと。
+- アドレスに登録があるかどうかは、どの答えからも分かりません。登録済みのアドレスで `sign-up` しても答えも Cookie の形も同じで、`sign-in` は登録がなくてもハッシュを1回計算します。メールは答えのあとで送り、失敗しても答えは変えません。
+- `confirm-email` は、リンクのトークンだけではログインさせません。登録したブラウザー（署名つきの Cookie `better-auth.signup`）か、パスワードが要ります。どちらもなければ `{"status":"password"}`。
+- `change-password` は `revokeOtherSessions` の値にかかわらず、ほかのセッションを全部終わらせます。成功した答えの `Set-Cookie` には `session_data` が3回出ます（hook、Better Auth の middleware、新しいセッション）。
+- 確認のトークンは HS256 の JWT です。`exp` がなければ期限なしとして通り、`nbf` は見て、`updateTo` があれば断ります。
+
+### 週間レポート（`/api/account/weekly-report`・`/api/weekly-report/send`・`/api/unsubscribe`）
+
+- どれも `src/server/response.ts` の形で答えます。Go は `web/weekly_report.go`、Kotlin は `server/WeeklyReports.kt`、Rails は `weekly_reports_controller.rb`。
+- `/api/unsubscribe` はメールソフトが自分から POST するので（RFC 8058）、Origin もセッションも見ません。GET は何も変えず、ボタンのあるページへ `303` で送ります。メールを送れないときの `404` が、`405` より先です。
+- 送る前に「この週は済んだ」と書いてから送ります。Resend がはっきり断ったときだけ元に戻すので、同じ週のメールが2通届くことはありません。
+- メールの本文は、数字・日付・複数形まで Node.js の ICU の書き方に合わせてあります（`tests/generated/weekly-report.json`）。
+- 時間帯の名前は、Kotlin と Rails は typle-r と同じく大文字と小文字を区別しません。Go（標準の `time/tzdata`）は区別するので、`asia/tokyo` のような書き方は断ります。ブラウザーが送る名前では違いません。
+- Vercel の Go 関数は、答えを返すと止められることがあるので、ログインのメールを送り終えてから答えます。ほかは答えのあとで送ります。
 
 ### POST `/api/account/signout-everywhere`
 

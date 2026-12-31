@@ -21,9 +21,20 @@ var allowed = map[string]bool{
 	"GET /callback/github": true,
 }
 
+// emailLogin is EMAIL_LOGIN of src/server/authPaths.ts: the paths of the email login, answered only when it is on.
+var emailLogin = map[string]bool{
+	"POST /sign-up/email":           true,
+	"POST /sign-in/email":           true,
+	"POST /send-verification-email": true,
+	"POST /confirm-email":           true,
+	"POST /request-password-reset":  true,
+	"POST /reset-password":          true,
+	"POST /change-password":         true,
+}
+
 // PathAllowed reports whether method and path (the URL's, as received) are one /api/auth answers: authPathAllowed of
 // src/server/authPaths.ts. Every other one answers 404 notFound.
-func PathAllowed(method, path string, localLoginOn, demoLoginOn bool) bool {
+func PathAllowed(method, path string, localLoginOn, demoLoginOn, emailLoginOn bool) bool {
 	rest, ok := strings.CutPrefix(path, basePath+"/")
 	if !ok {
 		return false
@@ -34,6 +45,9 @@ func PathAllowed(method, path string, localLoginOn, demoLoginOn bool) bool {
 	}
 	if method == "POST" && path == demoLoginPath {
 		return demoLoginOn
+	}
+	if emailLogin[method+" "+path] {
+		return emailLoginOn
 	}
 	return allowed[method+" "+path]
 }

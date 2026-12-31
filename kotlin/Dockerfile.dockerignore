@@ -8,4 +8,4 @@
 !src/lib/packs/samples.json
 !src/lib/packs/countries.json
 !src/lib/packs/commands/*.json
-!src/messages/ja/format.json
+!src/messages

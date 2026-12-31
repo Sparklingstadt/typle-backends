@@ -63,7 +63,7 @@ module Auth
 
     def require_allowed_path
       settings = login_settings
-      return if Typle::AuthPaths.allowed?(request.request_method, received_path, settings.local_login, settings.demo_login)
+      return if Typle::AuthPaths.allowed?(request.request_method, received_path, settings.local_login, settings.demo_login, !settings.mailer.nil?)
 
       not_found
     end
@@ -171,7 +171,7 @@ module Auth
     def auth_body
       @auth_body ||= begin
         data = read_body
-        Typle::AuthBody.read(Typle::Js.header(request.get_header(Typle::BackendGate::CONTENT_TYPE)), data)
+        Typle::AuthBody.read(Typle::Js.header(request.get_header(Typle::BackendGate::CONTENT_TYPE)), data, form: @takes_form || false)
       end
     end
 
@@ -256,17 +256,21 @@ module Auth
     # setSessionCookie of better-auth/dist/cookies/index.mjs for a session that was just made and its user
     # (auth_login.go, setSessionCookies): the signed token, lasting as a login does unless the browser was not to
     # remember (a dont_remember cookie that checks out), when it ends with the browser and the dont_remember cookie is
-    # set again; then the cache of the session and its user (set_cookie_cache), which then has no Max-Age and lasts 60 s.
-    def set_session_cookies(session, user)
+    # set again; then the cache of the session and its user (set_cookie_cache), which then has no Max-Age and lasts 60 s. A
+    # login that says itself whether the browser is to remember it (rememberMe of sign-in/email) gives remember; a
+    # dont_remember cookie of an earlier login is removed when it is.
+    def set_session_cookies(session, user, remember: nil)
       settings = login_settings
       token_cookie, data_cookie, dont_cookie = login_cookies
-      dont_remember = !signed_cookie(dont_cookie.name).nil?
+      had = !signed_cookie(dont_cookie.name).nil?
+      dont_remember = remember.nil? ? had : !remember
       if dont_remember
         token_cookie = token_cookie.dup.tap { |cookie| cookie.max_age = nil }
         data_cookie = data_cookie.dup.tap { |cookie| cookie.max_age = nil }
       end
       set_auth_cookie(Typle::AuthCookies.set_cookie(token_cookie, Typle::Sessions.sign(session.token, settings.secret)))
       set_auth_cookie(Typle::AuthCookies.set_cookie(dont_cookie, Typle::Sessions.sign("true", settings.secret))) if dont_remember
+      expire_auth_cookie(dont_cookie) if had && !dont_remember
       payload = Typle::CookieCache::Payload.new(session: session, user: user)
       set_cookie_cache(data_cookie, Typle::CookieCache.encode(payload, settings.secret, data_cookie.max_age.to_i, Time.now))
     end

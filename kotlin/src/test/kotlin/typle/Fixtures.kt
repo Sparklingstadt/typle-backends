@@ -17,6 +17,9 @@ object Fixtures {
     fun read(path: String): Any? = JsonParser.parse(File(dir, path).readText())
     fun obj(path: String) = read(path) as JsObject
 
+    /** What typle-r's own functions answer (scripts/make-email-fixtures.cjs). */
+    fun generated(name: String) = JsonParser.parse(File(repository, "tests/generated/$name.json").readText()) as JsObject
+
     /** The JSON files of a fixture directory, by name. */
     fun files(path: String): List<Pair<String, JsObject>> =
         File(dir, path).listFiles()!!.filter { it.name.endsWith(".json") }.sortedBy { it.name }

@@ -13,6 +13,9 @@ module Typle
     }.freeze
     NOT_FOUND = "{\"error\":\"notFound\"}\n".freeze
 
+    # Set in the request's env by a handler whose answer is to go without a Content-Type, which Rails would give an empty body.
+    WITHOUT_TYPE = "typle.without_type"
+
     def initialize(app)
       @app = app
     end
@@ -27,6 +30,7 @@ module Typle
       env[CONTENT_TYPE] = env["CONTENT_TYPE"]
       env["CONTENT_TYPE"] = OPAQUE
       status, headers, body = ENV["TYPLE_BACKEND_COMPARE"] == "1" ? @app.call(env) : not_found
+      headers.delete("content-type") if env[WITHOUT_TYPE]
       headers.merge!(SECURITY_HEADERS)
       headers[BACKEND_HEADER] = "rails"
       [status, headers, body]

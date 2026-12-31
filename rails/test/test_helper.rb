@@ -29,6 +29,9 @@ module Fixtures
     Typle::JsonValue.parse(File.read(DIR.join(path)))
   end
 
+  # What typle-r's own functions answer (scripts/make-email-fixtures.cjs).
+  def generated(name) = Typle::JsonValue.parse(File.read(Rails.root.join("../tests/generated/#{name}.json")))
+
   # The JSON files of a fixture directory, by name.
   def files(path)
     Dir[DIR.join(path, "*.json")].sort.map { |file| [File.basename(file), Typle::JsonValue.parse(File.read(file))] }

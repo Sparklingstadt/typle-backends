@@ -134,15 +134,19 @@ private fun AuthRoutes.signIn(request: Request, user: LoginUser, lifetime: Durat
  * The cookies of a session that was just made, as setSessionCookie (better-auth/dist/cookies) sets them: the signed token,
  * lasting as the login does unless the browser was not to remember (dont_remember), when it ends with the browser, the
  * dont_remember cookie is set again and the cache has no Max-Age (60 s); then the cache of the session and its user (which
- * also removes the parts of an older session_data that the request had, as the session store's chunk() does).
+ * also removes the parts of an older session_data that the request had, as the session store's chunk() does). A login that
+ * says itself whether the browser is to remember it (rememberMe of sign-in/email) gives remember; a dont_remember cookie of
+ * an earlier login is removed when it is.
  */
-internal fun setSessionCookies(request: Request, answer: AuthAnswer, settings: LoginSettings, payload: CachePayload, now: Instant) {
+internal fun setSessionCookies(request: Request, answer: AuthAnswer, settings: LoginSettings, payload: CachePayload, now: Instant, remember: Boolean? = null) {
     val header = request.header("Cookie")
     val names = AuthCookies.of(settings.secure, settings.cookieCacheSeconds)
-    val dontRemember = Account.parseCookies(header ?: "")[names.dontRemember.name]?.let { Sessions.token(it, settings.secret) } != null
+    val had = Account.parseCookies(header ?: "")[names.dontRemember.name]?.let { Sessions.token(it, settings.secret) } != null
+    val dontRemember = if (remember == null) had else !remember
     val token = if (dontRemember) names.token.copy(maxAge = null) else names.token
     answer.set(setCookie(token, Sessions.sign(payload.session.token, settings.secret)))
     if (dontRemember) answer.set(setCookie(names.dontRemember, Sessions.sign("true", settings.secret)))
+    else if (had) answer.expire(names.dontRemember)
     val cacheAge = if (dontRemember) 0 else settings.cookieCacheSeconds
     setCookieCache(answer, header, settings, CookieCache.encode(payload, settings.secret, cacheAge, now), dontRemember)
 }

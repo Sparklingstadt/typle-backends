@@ -8,7 +8,7 @@ import (
 // Names follow src/lib/workspaceDocument.ts and src/lib/wordPacks.ts: compared without case, and made unique with
 // a number when they are taken.
 
-func nameKey(name string) string { return lowerCase(trimJS(name)) }
+func nameKey(name string) string { return LowerCase(trimJS(name)) }
 
 // maxRenames is how many times repairing one request's library may try another name. Each repeated name is tried from
 // （2） again, so the tries grow with the square of the lists that share a name, and the number of lists is checked
@@ -40,10 +40,10 @@ func (r *renames) err() error {
 // unique follows unique (src/lib/workspaceDocument.ts): wanted, or the first variant whose lowercase is not taken.
 func unique(work *renames, taken map[string]bool, wanted string, variant func(count int) string) string {
 	value := wanted
-	for count := 2; taken[lowerCase(value)] && work.again(); count++ {
+	for count := 2; taken[LowerCase(value)] && work.again(); count++ {
 		value = variant(count)
 	}
-	taken[lowerCase(value)] = true
+	taken[LowerCase(value)] = true
 	return value
 }
 

@@ -3,6 +3,7 @@ package typle.server
 import typle.auth.Cookie
 import typle.auth.PROVIDER_GITHUB
 import typle.auth.ProviderFetch
+import typle.auth.decodeFormComponent
 import typle.auth.expireCookie
 import typle.auth.queryValues
 import typle.auth.trustedUrl
@@ -98,10 +99,21 @@ class AuthRoutes(
     internal val demoCreated: (() -> Unit)? = null,
     /** The client the callback fetches the token and the profile with: it follows no redirect; the tests' fakes are local. */
     internal val providerHttp: HttpClient = ProviderFetch.defaultClient,
+    /** The email login (AuthEmail.kt); null while it is off. */
+    internal val email: EmailLogin? = null,
 ) {
     companion object {
         /** How much of a body is read: far more than any login sends. A longer body is a body that cannot be read. */
         const val BODY_LIMIT = 1 shl 20
+
+        private const val FORM = "application/x-www-form-urlencoded"
+
+        /** A form as better-call makes an object of it: the last of a repeated name wins. */
+        private fun formFields(data: String) = JsObject().apply {
+            for (pair in data.split('&')) {
+                if (pair.isNotEmpty()) put(decodeFormComponent(pair.substringBefore('=')), decodeFormComponent(pair.substringAfter('=', "")))
+            }
+        }
 
         /** The redirects originCheckMiddleware checks: the body's field, the label of its error and its code. */
         private val redirectChecks = listOf(
@@ -124,6 +136,13 @@ class AuthRoutes(
             "POST /api/auth/sign-in/demo" -> demoLogin(request)
             "POST /api/auth/sign-in/social" -> signInSocial(request)
             "GET /api/auth/callback/github" -> oauthCallback(request, PROVIDER_GITHUB)
+            "POST /api/auth/sign-up/email" -> signUpEmail(request)
+            "POST /api/auth/sign-in/email" -> signInEmail(request)
+            "POST /api/auth/send-verification-email" -> sendVerificationEmail(request)
+            "POST /api/auth/confirm-email" -> confirmEmail(request)
+            "POST /api/auth/request-password-reset" -> requestPasswordReset(request)
+            "POST /api/auth/reset-password" -> resetPassword(request)
+            "POST /api/auth/change-password" -> changePassword(request)
             else -> null
         }
     } catch (answered: Answered) {
@@ -149,9 +168,10 @@ class AuthRoutes(
      * getBody of better-call/dist/utils.mjs, with allowedMediaTypes ["application/json"] as the router of
      * better-auth/dist/api/index.mjs sets it: a Content-Type other than application/json (its media type, in any case) is
      * 415, and so is a body without one unless it is empty (then the body is undefined); JSON that does not parse is 400. A
-     * body that cannot be read (or is past BODY_LIMIT) is no APIError: 500 without a body.
+     * body that cannot be read (or is past BODY_LIMIT) is no APIError: 500 without a body. With form (sign-up/email and
+     * sign-in/email) an application/x-www-form-urlencoded body is taken too, as an object of texts.
      */
-    internal fun readBody(request: Request): AuthBody {
+    internal fun readBody(request: Request, form: Boolean = false): AuthBody {
         val data = try {
             request.body().also { if (it.size > BODY_LIMIT) throw IllegalStateException("auth: request body is too large") }
         } catch (error: Exception) {
@@ -160,12 +180,15 @@ class AuthRoutes(
         }
         val contentType = request.header("Content-Type") ?: ""
         val normalized = contentType.lowercase()
-        if (normalized.split(';')[0].jsTrim() != "application/json") {
+        val mediaType = normalized.split(';')[0].jsTrim()
+        if (form && mediaType == FORM) return AuthBody(true, formFields(String(data, Charsets.UTF_8)))
+        val allowed = if (form) "$FORM, application/json" else "application/json"
+        if (mediaType != "application/json") {
             if (normalized.isEmpty()) {
                 if (data.isEmpty()) return AuthBody(false, null)
-                throw Answered(AuthAnswer().json(415, apiError("Content-Type is required. Allowed types: application/json", "UNSUPPORTED_MEDIA_TYPE")))
+                throw Answered(AuthAnswer().json(415, apiError("Content-Type is required. Allowed types: $allowed", "UNSUPPORTED_MEDIA_TYPE")))
             }
-            throw Answered(AuthAnswer().json(415, apiError("Content-Type \"$contentType\" is not allowed. Allowed types: application/json", "UNSUPPORTED_MEDIA_TYPE")))
+            throw Answered(AuthAnswer().json(415, apiError("Content-Type \"$contentType\" is not allowed. Allowed types: $allowed", "UNSUPPORTED_MEDIA_TYPE")))
         }
         // request.json(): the bytes as TextDecoder reads UTF-8 (a leading byte order mark dropped), then JSON.parse.
         val text = String(data, Charsets.UTF_8).removePrefix("﻿")
@@ -178,8 +201,8 @@ class AuthRoutes(
     }
 
     /** The body of an /api/auth POST, after originCheckMiddleware, as Better Auth's router runs it before any endpoint. */
-    internal fun post(request: Request, settings: LoginSettings): AuthBody {
-        val body = readBody(request)
+    internal fun post(request: Request, settings: LoginSettings, form: Boolean = false): AuthBody {
+        val body = readBody(request, form)
         checkOrigin(request, settings, force = false)
         checkRedirects(request, settings, body)
         return body

@@ -64,6 +64,9 @@ interface AuthStore {
      */
     fun findVerification(identifier: String): String?
 
+    /** findVerification for a row that must not have ended at now, as a password reset reads its link's; null when it has. */
+    fun findVerificationUntil(identifier: String, now: Instant): String?
+
     /** deleteVerificationByIdentifier: every row of identifier goes, which the callback does once the state cookie checks out. */
     fun deleteVerification(identifier: String)
 
@@ -112,15 +115,15 @@ fun generateId(size: Int = 32): String {
 }
 
 /** A date as JavaScript's new Date() has it: to the millisecond, so that it reads back as it was cached. */
-private fun dateNow(): Instant = Instant.now().truncatedTo(ChronoUnit.MILLIS)
+internal fun dateNow(): Instant = Instant.now().truncatedTo(ChronoUnit.MILLIS)
 
-private fun Instant.toSql(): OffsetDateTime = OffsetDateTime.ofInstant(this, ZoneOffset.UTC)
+internal fun Instant.toSql(): OffsetDateTime = OffsetDateTime.ofInstant(this, ZoneOffset.UTC)
 
 private fun ResultSet.instant(column: Int): Instant = getObject(column, OffsetDateTime::class.java).toInstant()
 
 /** The rows in the app's database (typle-r's tables, migration 0042). */
 class DatabaseAuthStore(private val db: Database) : AuthStore {
-    private companion object {
+    internal companion object {
         const val SESSION_COLUMNS = "s.id, s.token, s.user_id, s.expires_at, s.created_at, s.updated_at, s.ip_address, s.user_agent"
         const val USER_COLUMNS = "u.id, u.name, u.email, u.email_verified, u.image, u.created_at, u.updated_at"
 
@@ -136,6 +139,16 @@ class DatabaseAuthStore(private val db: Database) : AuthStore {
          */
         val CLEANUP_INTERVAL: java.time.Duration = java.time.Duration.ofMinutes(1)
         val nextCleanup = AtomicReference(Instant.EPOCH)
+
+        /** createSession on c, which may be in a transaction. */
+        fun insertSession(c: Connection, userId: String, expiresAt: Instant, ip: String, userAgent: String): SessionRow {
+            val created = dateNow()
+            val row = SessionRow(id = generateId(32), token = generateId(32), userId = userId, expiresAt = expiresAt.truncatedTo(ChronoUnit.MILLIS),
+                createdAt = created, updatedAt = created, ipAddress = ip, userAgent = userAgent)
+            c.execute("""INSERT INTO typle_auth_sessions (id, token, user_id, expires_at, created_at, updated_at, ip_address, user_agent)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)""", row.id, row.token, userId, row.expiresAt.toSql(), created.toSql(), created.toSql(), ip, userAgent)
+            return row
+        }
 
         fun user(rows: ResultSet, from: Int) = UserRow(
             id = rows.getString(from), name = rows.getString(from + 1), email = rows.getString(from + 2),
@@ -158,16 +171,8 @@ class DatabaseAuthStore(private val db: Database) : AuthStore {
         it.execute("DELETE FROM typle_auth_sessions WHERE user_id = ? AND expires_at < ?", userId, now.toSql())
     }
 
-    override fun createSession(userId: String, expiresAt: Instant, ip: String, userAgent: String): SessionRow {
-        val created = dateNow()
-        val row = SessionRow(id = generateId(32), token = generateId(32), userId = userId, expiresAt = expiresAt.truncatedTo(ChronoUnit.MILLIS),
-            createdAt = created, updatedAt = created, ipAddress = ip, userAgent = userAgent)
-        db.withConnection {
-            it.execute("""INSERT INTO typle_auth_sessions (id, token, user_id, expires_at, created_at, updated_at, ip_address, user_agent)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?)""", row.id, row.token, userId, row.expiresAt.toSql(), created.toSql(), created.toSql(), ip, userAgent)
-        }
-        return row
-    }
+    override fun createSession(userId: String, expiresAt: Instant, ip: String, userAgent: String): SessionRow =
+        db.withConnection { insertSession(it, userId, expiresAt, ip, userAgent) }
 
     override fun findUser(id: String): UserRow? = db.withConnection { c ->
         c.query("SELECT $USER_COLUMNS FROM typle_auth_users u WHERE u.id = ?", id) { rows -> if (rows.next()) user(rows, 1) else null }
@@ -190,7 +195,12 @@ class DatabaseAuthStore(private val db: Database) : AuthStore {
         }
     }
 
-    override fun findVerification(identifier: String): String? = db.withConnection { c ->
+    override fun findVerification(identifier: String): String? = verification(identifier)?.first
+
+    override fun findVerificationUntil(identifier: String, now: Instant): String? = verification(identifier)?.takeIf { !it.second.isBefore(now) }?.first
+
+    /** The value and the end of the newest row of identifier. */
+    private fun verification(identifier: String): Pair<String, Instant>? = db.withConnection { c ->
         val found = c.query("""SELECT value, expires_at FROM typle_auth_verifications WHERE identifier = ? ORDER BY created_at DESC LIMIT 1""",
             identifier) { rows -> if (rows.next()) rows.getString(1) to rows.instant(2) else null }
         // As findVerificationValue does after its read: at most once a minute every ended row goes, and otherwise the
@@ -203,7 +213,7 @@ class DatabaseAuthStore(private val db: Database) : AuthStore {
             found != null && found.second.isBefore(now) ->
                 c.execute("DELETE FROM typle_auth_verifications WHERE identifier = ? AND expires_at < ?", identifier, now.toSql())
         }
-        found?.first
+        found
     }
 
     override fun deleteVerification(identifier: String) =

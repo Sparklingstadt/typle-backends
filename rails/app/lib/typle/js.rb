@@ -19,8 +19,11 @@ module Typle
 
     def trim_end(text) = text.sub(TRAILING, "")
 
+    # A capital sigma that ends a word (Final_Sigma of the Unicode standard), which Ruby's downcase does not look for.
+    FINAL_SIGMA = /(\p{Cased}\p{Case_Ignorable}*)Σ(?!\p{Case_Ignorable}*\p{Cased})/
+
     # String.prototype.toLocaleLowerCase in Node's default locale.
-    def lower(text) = text.downcase
+    def lower(text) = text.gsub(FINAL_SIGMA) { "#{$1}ς" }.downcase
 
     # String.prototype.length: UTF-16 code units.
     def length(text)

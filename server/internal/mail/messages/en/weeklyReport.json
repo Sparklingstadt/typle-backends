@@ -1,0 +1,22 @@
+{
+  "subject": "Typle: your practice last week ({start} – {end})",
+  "title": "Your practice last week",
+  "range": "{start} – {end}",
+  "count": "Practice",
+  "countUnit": "{count, plural, one {run} other {runs}}",
+  "time": "Time",
+  "days": "Days practiced",
+  "daysUnit": "{count, plural, one {day} other {days}}",
+  "accuracy": "Average accuracy",
+  "runs": "{count, plural, one {# run} other {# runs}}",
+  "dayCount": "{count, plural, one {# day} other {# days}}",
+  "mistakes": "{count, plural, one {# mistake} other {# mistakes}}",
+  "change": "{value} vs. the week before",
+  "before": "The week before: {value}",
+  "byDay": "Practice time by day",
+  "lists": "Lists you practiced most",
+  "words": "Words you missed most",
+  "practise": "Keep practicing",
+  "reason": "You get this email after a week with practice because you signed up for Typle with this address. You can also stop it in the settings.",
+  "stop": "Stop these emails"
+}

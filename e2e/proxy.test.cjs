@@ -73,6 +73,9 @@ test('X-Forwarded-For carries the client address', async () => {
   try {
     await get(`${s.proxyUrl}/api/x`)
     assert.match(seen, /^(::ffff:)?127\.0\.0\.1$/)
+    // A test's own address is not added to.
+    await get(`${s.proxyUrl}/api/x`, { 'X-Forwarded-For': 'ip-test' })
+    assert.equal(seen, 'ip-test')
   } finally { await s.close() }
 })
 

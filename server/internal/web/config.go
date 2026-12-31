@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/sparklingstadt/typle-backends/server/internal/auth"
+	"github.com/sparklingstadt/typle-backends/server/internal/mail"
 )
 
 // Login is the login settings of the environment.
@@ -24,6 +25,11 @@ type Login struct {
 	CronSecret string
 	// CookieCacheSeconds is COOKIE_CACHE_SECONDS read by auth.CookieCacheSeconds.
 	CookieCacheSeconds int
+	// Mail sends the mails, nil unless RESEND_API_KEY and TYPLE_MAIL_FROM are both set (emailLoginConfigured of
+	// src/lib/emailLogin.ts): without it there is no email login and no weekly report. TYPLE_RESEND_URL replaces Resend's
+	// endpoint, and MailScope (TYPLE_MAIL_CAP_SCOPE) keeps the tests' count of the day's mails apart.
+	Mail      *mail.Sender
+	MailScope string
 	// NodeEnv is NODE_ENV: Better Auth limits the rate of /api/auth requests only when it is "production".
 	NodeEnv string
 }
@@ -41,6 +47,10 @@ func LoginFromEnv(getenv func(string) string) Login {
 	if id, secret := getenv("AUTH_GITHUB_ID"), getenv("AUTH_GITHUB_SECRET"); id != "" && secret != "" {
 		login.GitHub = &auth.OAuthClient{ID: id, Secret: secret}
 	}
+	if key, from := getenv("RESEND_API_KEY"), getenv("TYPLE_MAIL_FROM"); key != "" && from != "" {
+		login.Mail = &mail.Sender{Key: key, From: from, URL: getenv("TYPLE_RESEND_URL")}
+	}
+	login.MailScope = getenv("TYPLE_MAIL_CAP_SCOPE")
 	login.CronSecret = getenv("CRON_SECRET")
 	login.CookieCacheSeconds = auth.CookieCacheSeconds(getenv("COOKIE_CACHE_SECONDS"))
 	login.NodeEnv = getenv("NODE_ENV")

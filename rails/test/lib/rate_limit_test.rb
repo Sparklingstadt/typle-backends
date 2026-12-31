@@ -30,9 +30,11 @@ class RateLimitTest < ActiveSupport::TestCase
     now += 10
     assert limiter.allow("/sign-out", "9.9.9.9", now).first
     # Paths of the 60 s rule that Better Auth has, though no route answers them.
-    assert_equal 3, count.("/request-password-reset", 5)
+    assert_equal 3, count.("/email-otp/request-password-reset", 5)
     assert_equal 3, count.("/forget-password/x", 5)
-    assert_equal 3, count.("/sign-up/email", 5)
+    assert_equal 3, count.("/sign-up/other", 5)
+    # The email login's.
+    %w[/sign-up/email /sign-in/email /confirm-email /request-password-reset].each { |path| assert_equal 30, count.(path, 40) }
   end
 
   test "without an address the path has one shared bucket" do

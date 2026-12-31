@@ -41,7 +41,7 @@ class Encoded(val devices: JsArray?, val interests: JsArray?, val library: Encod
 
 object Workspace {
     private const val MAX_LISTS_BYTES = 896 shl 10
-    private const val MAX_BODY_BYTES = 1 shl 20
+    const val MAX_BODY_BYTES = 1 shl 20
 
     /** The UTF-8 length of text as Buffer.byteLength counts it (a lone surrogate is 3 bytes). */
     fun utf8Length(text: String): Long {

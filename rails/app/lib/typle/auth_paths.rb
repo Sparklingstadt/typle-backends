@@ -9,20 +9,25 @@ module Typle
     # Each path the logins use, by its method, as ALLOWED of src/server/authPaths.ts.
     ALLOWED = Set["GET /get-session", "POST /sign-out", "POST /sign-in/social", "GET /callback/github"].freeze
 
+    # EMAIL_LOGIN of src/server/authPaths.ts: the paths of the email login, answered only when it is on.
+    EMAIL_LOGIN = Set["POST /sign-up/email", "POST /sign-in/email", "POST /send-verification-email", "POST /confirm-email",
+                      "POST /request-password-reset", "POST /reset-password", "POST /change-password"].freeze
+
     # A whole number of seconds as COOKIE_CACHE_SECONDS may give it: ASCII digits only (no sign, point or space).
     DIGITS = /\A[0-9]+\z/
 
     module_function
 
     # Whether method and path (the request's path as it was received, not normalized) are one /api/auth answers:
-    # authPathAllowed of src/server/authPaths.ts. The local and demo logins are paths only while they are on. HEAD is no
+    # authPathAllowed of src/server/authPaths.ts. The local, demo and email logins are paths only while they are on. HEAD is no
     # GET here: Better Auth's router matches the method exactly.
-    def allowed?(method, path, local_login, demo_login)
+    def allowed?(method, path, local_login, demo_login, email_login)
       return false unless path.start_with?("#{BASE}/")
 
       path = path.delete_prefix(BASE)
       return local_login if method == "POST" && path == LOCAL_LOGIN
       return demo_login if method == "POST" && path == DEMO_LOGIN
+      return email_login if EMAIL_LOGIN.include?("#{method} #{path}")
 
       ALLOWED.include?("#{method} #{path}")
     end

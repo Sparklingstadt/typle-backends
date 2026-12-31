@@ -1,7 +1,7 @@
 module Typle
   # The body of an /api/auth POST, read as better-call reads it for Better Auth's router (getBody of better-call/dist/
-  # utils.mjs, with allowedMediaTypes ["application/json"] as the router of better-auth/dist/api/index.mjs sets it; no
-  # endpoint typle-r serves allows another), and the values originCheckMiddleware and the endpoints' zod schemas look at
+  # utils.mjs, with allowedMediaTypes ["application/json"] as the router of better-auth/dist/api/index.mjs sets it;
+  # sign-up/email and sign-in/email also take a form), and the values originCheckMiddleware and the endpoints' zod schemas look at
   # in it (server/internal/web/auth_body.go). defined? is false when there was no body (undefined); value is then nil, as
   # it is for JSON null. raw is the text JSON.parse read (UTF-8, without a byte order mark), for an endpoint that needs
   # an object's members in their order.
@@ -27,17 +27,27 @@ module Typle
     # getBody: a Content-Type other than application/json (its media type, in any case) is 415, and so is a body without
     # one unless the body is empty (then the body is undefined: Next.js gives every POST a body stream, so an empty one is
     # read and found empty); JSON that does not parse is 400. content_type is the header as it was received (nil when
-    # there was none); data are the body's bytes.
-    def self.read(content_type, data)
+    # there was none); data are the body's bytes. With form an application/x-www-form-urlencoded body is taken too, as an
+    # object of texts (the last of a repeated name wins).
+    def self.read(content_type, data, form: false)
       content_type = content_type.to_s
       media_type = content_type.downcase.split(";", 2).first.to_s.strip
+      return new(true, form_fields(data), nil) if form && media_type == FORM
+
       if media_type != "application/json"
         return new(false, nil, nil) if content_type.empty? && data.empty?
 
         message = content_type.empty? ? "Content-Type is required." : %(Content-Type "#{content_type}" is not allowed.)
-        raise ApiError.new(415, "#{message} Allowed types: application/json", "UNSUPPORTED_MEDIA_TYPE")
+        raise ApiError.new(415, "#{message} Allowed types: #{"#{FORM}, " if form}application/json", "UNSUPPORTED_MEDIA_TYPE")
       end
       parse(data) || raise(ApiError.new(400, "Invalid JSON in request body", "BAD_REQUEST"))
+    end
+
+    FORM = "application/x-www-form-urlencoded".freeze
+
+    def self.form_fields(data)
+      text = data.dup.force_encoding(Encoding::UTF_8).scrub("\u{FFFD}")
+      text.split("&").reject(&:empty?).to_h { |pair| pair.partition("=").values_at(0, 2).map { |part| decode_form_component(part) } }
     end
 
     # JSON.parse of request.json(): the bytes decoded as UTF-8 (a leading byte order mark dropped, malformed bytes as

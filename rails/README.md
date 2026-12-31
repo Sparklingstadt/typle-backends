@@ -2,7 +2,7 @@
 
 > typle-r から分けたリポジトリです。文中の `.env.local`・`db/`・`npm run verify`・`next.config.mjs` は [typle-r](https://github.com/Sparklingstadt/typle-r) のものです。`tests/fixtures` と `src/` は、このリポジトリにある写しを読みます（[README](../README.md) の「typle-r からの写し」）。
 
-typle-r（v2.72.0）の `/api/*` を全部（ログインを含む）答える Rails（Ruby 3.4.13・Rails 8.1・Puma、YJIT オン）の API です。
+typle-r（v2.81.0）の `/api/*` を全部（ログインを含む）答える Rails（Ruby 3.4.13・Rails 8.1・Puma、YJIT オン）の API です。
 始まりは `docs/superpowers/specs/2026-11-21-rails-backend-design.md` の速度比較で、`docs/superpowers/plans/2026-11-28-full-backend-replacement-rails.md`
 で Go（`server/`）と同じところまで広げました。本番のバックエンドではありません。ページは typle-r の `next start` のまま、`/api/*` だけを
 Rails に向けて、typle-r 自身の Playwright の E2E が通ることを確かめています（[e2e/README.md](../e2e/README.md)）。
@@ -17,8 +17,12 @@ Rails に向けて、typle-r 自身の Playwright の E2E が通ることを確�
 | `/api/auth/sign-in/social` | POST | GitHub のログインを始める |
 | `/api/auth/callback/github` | GET | ログインの戻り |
 | `/api/auth/sign-in/local`・`/api/auth/sign-in/demo` | POST | 開発用とデモのログイン（設定があるときだけ） |
+| `/api/auth/sign-up/email`・`sign-in/email`・`send-verification-email`・`confirm-email`・`request-password-reset`・`reset-password`・`change-password` | POST | メールアドレスとパスワードのログイン（メールを送る設定があるときだけ） |
 | `/api/account/signout-everywhere` | POST（ほかは `405`） | すべての端末からログアウト |
 | `/api/demo/reset` | GET（ほかは `405`） | デモアカウントを見本に戻す（cron 用） |
+| `/api/account/weekly-report` | GET、PUT（ほかは `405`） | 週間レポートのメールの設定 |
+| `/api/weekly-report/send` | GET（ほかは `405`） | 週間レポートのメールを送る（cron 用） |
+| `/api/unsubscribe` | GET、POST（ほかは `405`） | 週間レポートのメールを止める |
 
 - `/api/auth/*` は Better Auth 1.7.28 が typle-r の設定で答えるとおりに、状態コード・本文・Cookie（名前・属性・順）・DB の行まで
   そろえています。それ以外の `/api/auth/*` は `404 {"error":"notFound"}`。細部は [docs/better-auth-contract.md](../docs/better-auth-contract.md) にあります。
@@ -62,7 +66,7 @@ rails/
                                  （`typle`、UID 10001）で動き、書けるのは `/app/tmp`・`/app/log`・`/tmp` だけ
 ```
 
-公式パックのデータは写しを作らず、`../src/lib/packs` と `../src/messages/ja/format.json` を読みます。Docker のイメージでは
+公式パックのデータは写しを作らず、`../src/lib/packs` と `../src/messages` を読みます。Docker のイメージでは
 それを `/app-data` に写し、`TYPLE_APP_DATA=/app-data` で読みます。
 
 ## 環境変数
@@ -77,7 +81,9 @@ rails/
 | `COOKIE_CACHE_SECONDS` | Cookie のキャッシュの長さ。1〜300 の整数、それ以外は 300 |
 | `AUTH_GITHUB_ID`・`AUTH_GITHUB_SECRET` | GitHub のログイン（両方あるときだけ） |
 | `LOCAL_DEVELOPMENT_LOGIN`・`LOCAL_DEVELOPMENT_LAN_HOST`・`VERCEL` | 手元の開発用ログイン（typle-r と同じ条件） |
-| `CRON_SECRET` | `/api/demo/reset` の `Authorization: Bearer` |
+| `CRON_SECRET` | `/api/demo/reset` と `/api/weekly-report/send` の `Authorization: Bearer` |
+| `RESEND_API_KEY`・`TYPLE_MAIL_FROM` | メールを送る Resend の鍵と差出人。両方あるときだけ、メールアドレスとパスワードのログインと週間レポートの経路が働く。なければ `404` |
+| `TYPLE_RESEND_URL`・`TYPLE_MAIL_CAP_SCOPE` | テスト用。送り先の URL と、1日に送るメールの数え方を分ける名前 |
 | `NODE_ENV` | `production` のときだけレート制限が効く。`development`・`test` ではクライアントのアドレスを `127.0.0.1` とみなす |
 | `PORT` | 受けるポート。Cloud Run が付ける。イメージの既定は `8080` |
 | `PGSSLROOTCERT` | `sslmode=verify-full` で使うルート証明書のファイル。既定は `/etc/ssl/certs/ca-certificates.crt`（イメージの中の場所） |

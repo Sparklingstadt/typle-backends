@@ -23,7 +23,7 @@ const BackendHeader = "x-typle-backend"
 
 // Backend is the Go backend of the comparison, built lazily from the environment: the login settings (web.LoginFromEnv: AUTH_URL,
 // BETTER_AUTH_SECRET, DEMO_LOGIN, AUTH_GITHUB_ID, AUTH_GITHUB_SECRET,
-// COOKIE_CACHE_SECONDS, CRON_SECRET, LOCAL_DEVELOPMENT_LOGIN, LOCAL_DEVELOPMENT_LAN_HOST, NODE_ENV and VERCEL) and the database (DATABASE_URL, or else POSTGRES_URL). Once both are there the handler is kept and found
+// COOKIE_CACHE_SECONDS, CRON_SECRET, RESEND_API_KEY, TYPLE_MAIL_FROM, TYPLE_RESEND_URL, TYPLE_MAIL_CAP_SCOPE, LOCAL_DEVELOPMENT_LOGIN, LOCAL_DEVELOPMENT_LAN_HOST, NODE_ENV and VERCEL) and the database (DATABASE_URL, or else POSTGRES_URL). Once both are there the handler is kept and found
 // with one atomic load; until then each request builds one from what is there, so a request answers 503
 // authUnavailable or databaseUnavailable where the Next.js routes do, and a later one looks at the environment again.
 type Backend struct {
@@ -38,6 +38,23 @@ type Backend struct {
 
 	mu     sync.Mutex
 	source web.Store // the pool, once made
+	// mails are the mails being sent beside their requests.
+	mails sync.WaitGroup
+}
+
+// background runs work, the sending of a mail, beside the request that asked for it. The Vercel function does it before
+// it answers instead: its instance may stop as soon as it has answered, and Go has no waitUntil there. (Its answers then
+// take longer for an address that gets a mail.)
+func (b *Backend) background(work func()) {
+	if b.gated {
+		work()
+		return
+	}
+	b.mails.Add(1)
+	go func() {
+		defer b.mails.Done()
+		work()
+	}()
 }
 
 // New returns a Backend. gated is true for the Vercel function and false for the typle-web command, which is only run
@@ -98,8 +115,9 @@ func routedPath(u *url.URL) string {
 	return u.Path
 }
 
-// Close releases the pool, if it was made.
+// Close waits for the mails being sent (each takes a few seconds at most) and releases the pool, if it was made.
 func (b *Backend) Close() {
+	b.mails.Wait()
 	b.mu.Lock()
 	source := b.source
 	b.mu.Unlock()
@@ -117,7 +135,7 @@ func (b *Backend) handler() http.Handler {
 	source := b.database()
 	handler := web.New(web.Config{Store: source, Secret: login.Secret, BaseURL: login.BaseURL, DemoLogin: login.DemoLogin,
 		LocalLogin: login.LocalLogin, GitHub: login.GitHub, CronSecret: login.CronSecret, CookieCacheSeconds: login.CookieCacheSeconds,
-		NodeEnv: login.NodeEnv, DemoCreated: demoCreated(source)})
+		NodeEnv: login.NodeEnv, DemoCreated: demoCreated(source), Mail: login.Mail, MailScope: login.MailScope, Background: b.background})
 	if login.BaseURL != nil && login.Secret != "" && source != nil {
 		b.ready.CompareAndSwap(nil, &handler)
 		return *b.ready.Load()

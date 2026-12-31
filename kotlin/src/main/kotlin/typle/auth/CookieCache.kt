@@ -97,10 +97,20 @@ object CookieCache {
      */
     fun output(p: CachePayload): String = JsonWriter.stringify(rows(p))
 
+    /** A user row as an answer of Better Auth has it (parseUserOutput). */
+    fun userOutput(u: UserRow) = JsObject().apply {
+        put("name", u.name)
+        put("email", u.email)
+        put("emailVerified", u.emailVerified)
+        put("image", u.image)
+        put("createdAt", isoString(u.createdAt.toEpochMilli()))
+        put("updatedAt", isoString(u.updatedAt.toEpochMilli()))
+        put("id", u.id)
+    }
+
     /** "session" and "user", each row's fields in the order the adapter gives them. */
     private fun rows(p: CachePayload): JsObject {
         val s = p.session
-        val u = p.user
         return JsObject().apply {
             put("session", JsObject().apply {
                 put("expiresAt", isoString(s.expiresAt.toEpochMilli()))
@@ -112,15 +122,7 @@ object CookieCache {
                 put("userId", s.userId)
                 put("id", s.id)
             })
-            put("user", JsObject().apply {
-                put("name", u.name)
-                put("email", u.email)
-                put("emailVerified", u.emailVerified)
-                put("image", u.image)
-                put("createdAt", isoString(u.createdAt.toEpochMilli()))
-                put("updatedAt", isoString(u.updatedAt.toEpochMilli()))
-                put("id", u.id)
-            })
+            put("user", userOutput(p.user))
         }
     }
 

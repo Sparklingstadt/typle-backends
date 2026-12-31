@@ -4,7 +4,7 @@
 class DemoController < ApplicationController
   def reset
     settings = login_settings
-    return refuse(401, "loginRequired") unless cron_authorized?(Typle::Js.header(request.headers["Authorization"]), settings.cron_secret)
+    return refuse(401, "loginRequired") unless settings.cron?(Typle::Js.header(request.headers["Authorization"]))
     return refuse(404, "notFound") unless settings.demo_login
 
     revision = begin
@@ -16,16 +16,5 @@ class DemoController < ApplicationController
       return refuse(503, "databaseUnavailable")
     end
     reply(200, { "revision" => revision })
-  end
-
-  private
-
-  # cronAuthorized: whether authorization is `Bearer <secret>`, compared in constant time. A blank secret matches nothing.
-  def cron_authorized?(authorization, secret)
-    return false if secret.to_s.empty? || authorization.to_s.empty?
-
-    given = authorization.b
-    wanted = "Bearer #{secret}".b
-    given.bytesize == wanted.bytesize && OpenSSL.fixed_length_secure_compare(given, wanted)
   end
 end

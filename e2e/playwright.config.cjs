@@ -30,6 +30,11 @@ const appEnv = {
   AUTH_GITHUB_SECRET: 'e2e',
   DEMO_LOGIN: '1',
   CRON_SECRET: 'e2e-cron',
+  // The email login and the weekly report, whose mails go to typle-r's fake Resend below. Each run counts its own mails.
+  RESEND_API_KEY: 'e2e',
+  TYPLE_MAIL_FROM: 'Typle <typle@example.test>',
+  TYPLE_RESEND_URL: 'http://127.0.0.1:3198/emails',
+  TYPLE_MAIL_CAP_SCOPE: `e2e-${Date.now()}`,
   DATABASE_URL: process.env.DATABASE_URL,
 }
 
@@ -44,6 +49,13 @@ module.exports = defineConfig({
   use: { baseURL: 'http://127.0.0.1:3101', trace: 'retain-on-failure' },
   reporter: [['list']],
   webServer: [
+    {
+      command: 'node tests/e2e/fakeResend.cjs',
+      cwd: TYPLE_R,
+      url: 'http://127.0.0.1:3198/emails',
+      reuseExistingServer: false,
+      timeout: 10000,
+    },
     {
       env: appEnv,
       command: 'node node_modules/next/dist/bin/next start -p 3102 -H 127.0.0.1',

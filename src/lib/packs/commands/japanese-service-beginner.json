@@ -1,0 +1,256 @@
+{
+  "id": "japanese-service-beginner",
+  "name": "日本語：バイトの接客用語（初級）",
+  "category": "語学",
+  "tags": [
+    "日本語"
+  ],
+  "group": "日本語：バイトの接客用語",
+  "levels": [
+    "初級"
+  ],
+  "words": [
+    {
+      "display": "どうぞ。",
+      "input": "どうぞ。",
+      "annotation": "どうぞ。 / 席や商品をすすめる",
+      "input_type": "word"
+    },
+    {
+      "display": "お気をつけて。",
+      "input": "おきをつけて。",
+      "annotation": "おきをつけて。 / お見送り",
+      "input_type": "word"
+    },
+    {
+      "display": "お下げします。",
+      "input": "おさげします。",
+      "annotation": "おさげします。 / 空いた皿を下げる",
+      "input_type": "word"
+    },
+    {
+      "display": "温めますか？",
+      "input": "あたためますか？",
+      "annotation": "あたためますか？ / お弁当などの温めを聞く",
+      "input_type": "word"
+    },
+    {
+      "display": "お返しします。",
+      "input": "おかえしします。",
+      "annotation": "おかえしします。 / お釣りやカードを返す",
+      "input_type": "word"
+    },
+    {
+      "display": "お決まりですか？",
+      "input": "おきまりですか？",
+      "annotation": "おきまりですか？ / 注文を聞きに行く",
+      "input_type": "word"
+    },
+    {
+      "display": "恐れ入ります。",
+      "input": "おそれいります。",
+      "annotation": "おそれいります。 / お礼や軽いおわび",
+      "input_type": "word"
+    },
+    {
+      "display": "こちらへどうぞ。",
+      "input": "こちらへどうぞ。",
+      "annotation": "こちらへどうぞ。 / 席や売り場へ案内する",
+      "input_type": "word"
+    },
+    {
+      "display": "はい、ただいま。",
+      "input": "はい、ただいま。",
+      "annotation": "はい、ただいま。 / 呼ばれてすぐ向かうとき",
+      "input_type": "word"
+    },
+    {
+      "display": "いらっしゃいませ。",
+      "input": "いらっしゃいませ。",
+      "annotation": "いらっしゃいませ。 / 来店のあいさつ",
+      "input_type": "word"
+    },
+    {
+      "display": "お預かりします。",
+      "input": "おあずかりします。",
+      "annotation": "おあずかりします。 / お金やカードを受け取る",
+      "input_type": "word"
+    },
+    {
+      "display": "お会計ですね。",
+      "input": "おかいけいですね。",
+      "annotation": "おかいけいですね。 / 会計を頼まれたとき",
+      "input_type": "word"
+    },
+    {
+      "display": "お大事にどうぞ。",
+      "input": "おだいじにどうぞ。",
+      "annotation": "おだいじにどうぞ。 / 薬局などでのお見送り",
+      "input_type": "word"
+    },
+    {
+      "display": "お疲れさまです。",
+      "input": "おつかれさまです。",
+      "annotation": "おつかれさまです。 / スタッフどうしのあいさつ",
+      "input_type": "word"
+    },
+    {
+      "display": "お待たせしました。",
+      "input": "おまたせしました。",
+      "annotation": "おまたせしました。 / 待たせたお客様に",
+      "input_type": "word"
+    },
+    {
+      "display": "かしこまりました。",
+      "input": "かしこまりました。",
+      "annotation": "かしこまりました。 / 注文や依頼を受ける（「了解しました」より丁寧）",
+      "input_type": "word"
+    },
+    {
+      "display": "ごゆっくりどうぞ。",
+      "input": "ごゆっくりどうぞ。",
+      "annotation": "ごゆっくりどうぞ。 / 料理をそろえて席を離れる",
+      "input_type": "word"
+    },
+    {
+      "display": "承知しました。",
+      "input": "しょうちしました。",
+      "annotation": "しょうちしました。 / 依頼を受ける",
+      "input_type": "word"
+    },
+    {
+      "display": "おはようございます。",
+      "input": "おはようございます。",
+      "annotation": "おはようございます。 / 出勤時や朝のあいさつ",
+      "input_type": "word"
+    },
+    {
+      "display": "お一人様ですか？",
+      "input": "おひとりさまですか？",
+      "annotation": "おひとりさまですか？ / 1人の来店の確認",
+      "input_type": "word"
+    },
+    {
+      "display": "お持ち帰りですか？",
+      "input": "おもちかえりですか？",
+      "annotation": "おもちかえりですか？ / テイクアウトか聞く",
+      "input_type": "word"
+    },
+    {
+      "display": "確認いたします。",
+      "input": "かくにんいたします。",
+      "annotation": "かくにんいたします。 / 在庫や内容を調べる",
+      "input_type": "word"
+    },
+    {
+      "display": "失礼いたします。",
+      "input": "しつれいいたします。",
+      "annotation": "しつれいいたします。 / 席に近づく・離れるとき",
+      "input_type": "word"
+    },
+    {
+      "display": "何名様ですか？",
+      "input": "なんめいさまですか？",
+      "annotation": "なんめいさまですか？ / 人数を聞く",
+      "input_type": "word"
+    },
+    {
+      "display": "またお越しください。",
+      "input": "またおこしください。",
+      "annotation": "またおこしください。 / お見送り",
+      "input_type": "word"
+    },
+    {
+      "display": "レジお願いします。",
+      "input": "れじおねがいします。",
+      "annotation": "れじおねがいします。 / スタッフに応援を頼む",
+      "input_type": "word"
+    },
+    {
+      "display": "ありがとうございます。",
+      "input": "ありがとうございます。",
+      "annotation": "ありがとうございます。 / お礼",
+      "input_type": "word"
+    },
+    {
+      "display": "お好きな席へどうぞ。",
+      "input": "おすきなせきへどうぞ。",
+      "annotation": "おすきなせきへどうぞ。 / 自由に座ってもらうとき",
+      "input_type": "word"
+    },
+    {
+      "display": "お水をお持ちします。",
+      "input": "おみずをおもちします。",
+      "annotation": "おみずをおもちします。 / 水を頼まれたとき",
+      "input_type": "word"
+    },
+    {
+      "display": "ご案内いたします。",
+      "input": "ごあんないいたします。",
+      "annotation": "ごあんないいたします。 / 席や売り場へ案内する",
+      "input_type": "word"
+    },
+    {
+      "display": "ご試着もできます。",
+      "input": "ごしちゃくもできます。",
+      "annotation": "ごしちゃくもできます。 / 服の売り場で",
+      "input_type": "word"
+    },
+    {
+      "display": "サイズはいかがですか？",
+      "input": "さいずはいかがですか？",
+      "annotation": "さいずはいかがですか？ / 試着のあとに聞く",
+      "input_type": "word"
+    },
+    {
+      "display": "失礼いたしました。",
+      "input": "しつれいいたしました。",
+      "annotation": "しつれいいたしました。 / 軽いおわび",
+      "input_type": "word"
+    },
+    {
+      "display": "何かお探しですか？",
+      "input": "なにかおさがしですか？",
+      "annotation": "なにかおさがしですか？ / 売り場で声をかける",
+      "input_type": "word"
+    },
+    {
+      "display": "箸はお使いですか？",
+      "input": "はしはおつかいですか？",
+      "annotation": "はしはおつかいですか？ / 箸が必要か聞く",
+      "input_type": "word"
+    },
+    {
+      "display": "プレゼント用ですか？",
+      "input": "ぷれぜんとようですか？",
+      "annotation": "ぷれぜんとようですか？ / 包装が必要か聞く",
+      "input_type": "word"
+    },
+    {
+      "display": "ありがとうございました。",
+      "input": "ありがとうございました。",
+      "annotation": "ありがとうございました。 / お見送り",
+      "input_type": "word"
+    },
+    {
+      "display": "おかわりはいかがですか？",
+      "input": "おかわりはいかがですか？",
+      "annotation": "おかわりはいかがですか？ / おかわりをすすめる",
+      "input_type": "word"
+    },
+    {
+      "display": "お先に失礼します。",
+      "input": "おさきにしつれいします。",
+      "annotation": "おさきにしつれいします。 / 先に退勤するとき",
+      "input_type": "word"
+    },
+    {
+      "display": "休憩に入ります。",
+      "input": "きゅうけいにはいります。",
+      "annotation": "きゅうけいにはいります。 / スタッフへの連絡",
+      "input_type": "word"
+    }
+  ],
+  "records": [],
+  "createdAt": "2026-12-25T00:00:00.000Z"
+}

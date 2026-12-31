@@ -173,6 +173,9 @@ object Sessions {
         return out.toByteArray()
     }
 
+    /** JavaScript's encodeURIComponent. */
+    fun encodeURIComponent(text: String): String = encodeURIComponent(text.toByteArray(Charsets.UTF_8))
+
     /** What JavaScript's encodeURIComponent escapes: every byte but A-Z a-z 0-9 - _ . ! ~ * ' ( ). */
     private fun encodeURIComponent(bytes: ByteArray): String {
         val hex = "0123456789ABCDEF"

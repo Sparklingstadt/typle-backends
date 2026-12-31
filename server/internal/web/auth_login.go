@@ -162,8 +162,16 @@ func (s *server) signIn(w http.ResponseWriter, r *http.Request, user auth.User, 
 // ends with the browser, the dont_remember cookie is set again and the cache has no Max-Age (60 s); then the cache of
 // the session and its user.
 func (s *server) setSessionCookies(r *http.Request, answer *authAnswer, started session.SessionRow, user session.UserRow, now time.Time) error {
-	tokenCookie, dataCookie, dontCookie := session.Cookies(s.secure(), s.config.CookieCacheSeconds)
+	_, _, dontCookie := session.Cookies(s.secure(), s.config.CookieCacheSeconds)
 	_, dontRemember := s.signedCookie(r, dontCookie.Name)
+	return s.setSessionCookiesAs(r, answer, started, user, now, !dontRemember)
+}
+
+// setSessionCookiesAs is setSessionCookies for a login that says itself whether the browser is to remember it
+// (rememberMe of sign-in/email); a dont_remember cookie of an earlier login is removed when it is.
+func (s *server) setSessionCookiesAs(r *http.Request, answer *authAnswer, started session.SessionRow, user session.UserRow, now time.Time, remember bool) error {
+	tokenCookie, dataCookie, dontCookie := session.Cookies(s.secure(), s.config.CookieCacheSeconds)
+	dontRemember := !remember
 	cacheAge := time.Duration(s.config.CookieCacheSeconds) * time.Second
 	if dontRemember {
 		tokenCookie.MaxAge, dataCookie.MaxAge, cacheAge = nil, nil, 0
@@ -171,6 +179,8 @@ func (s *server) setSessionCookies(r *http.Request, answer *authAnswer, started 
 	answer.set(session.SetCookie(tokenCookie, session.Sign(started.Token, s.config.Secret)))
 	if dontRemember {
 		answer.set(session.SetCookie(dontCookie, session.Sign("true", s.config.Secret)))
+	} else if _, had := s.signedCookie(r, dontCookie.Name); had {
+		answer.set(session.Expire(dontCookie))
 	}
 	cache, err := session.EncodeCache(session.CachePayload{Session: started, User: user}, s.config.Secret, cacheAge, now)
 	if err != nil {

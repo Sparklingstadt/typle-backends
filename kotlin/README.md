@@ -2,7 +2,7 @@
 
 > typle-r から分けたリポジトリです。文中の `.env.local`・`db/`・`npm run verify`・`next.config.mjs` は [typle-r](https://github.com/Sparklingstadt/typle-r) のものです。`tests/fixtures` と `src/` は、このリポジトリにある写しを読みます（[README](../README.md) の「typle-r からの写し」）。
 
-Kotlin（Ktor、JDK 21、ふつうの JVM）の HTTP サーバーです。typle-r v2.72.0 の `/api/*` の全部の経路（Better Auth のログインを含む）に、
+Kotlin（Ktor、JDK 21、ふつうの JVM）の HTTP サーバーです。typle-r v2.81.0 の `/api/*` の全部の経路（Better Auth のログインを含む）に、
 Go（`server/`）と同じように答えます。ページは Next.js のまま `/api/*` だけを Kotlin に向けて、typle-r 自身の Playwright の E2E が
 全部通ることを確かめています（下の「E2E」）。本番のバックエンドではありません。始まりは
 `docs/superpowers/specs/2026-11-19-backend-compare-design.md` の速さの比較で、全部の経路に広げた設計は
@@ -21,8 +21,12 @@ Go（`server/`）と同じように答えます。ページは Next.js のまま
 | `/api/auth/callback/github` | GET | `404` | ログインの戻り（ユーザーとセッションを作る） |
 | `/api/auth/sign-in/local` | POST | `404` | 手元の開発用のログイン（`LOCAL_DEVELOPMENT_LOGIN` の条件を満たすときだけ。でなければ `404`） |
 | `/api/auth/sign-in/demo` | POST | `404` | デモアカウントのログイン（`DEMO_LOGIN=1` のときだけ。でなければ `404`） |
+| `/api/auth/sign-up/email`・`sign-in/email`・`send-verification-email`・`confirm-email`・`request-password-reset`・`reset-password`・`change-password` | POST | `404` | メールアドレスとパスワードのログイン（メールを送る設定があるときだけ。でなければ `404`） |
 | `/api/account/signout-everywhere` | POST | `405`（`Allow: POST`） | すべての端末からログアウト |
 | `/api/demo/reset` | GET | `405`（`Allow: GET`） | デモアカウントを見本に戻す（cron 用） |
+| `/api/account/weekly-report` | GET、PUT | `405`（`Allow: GET, PUT`） | 週間レポートのメールの設定 |
+| `/api/weekly-report/send` | GET | `405`（`Allow: GET`） | 週間レポートのメールを送る（cron 用） |
+| `/api/unsubscribe` | GET、POST | `405`（`Allow: GET, POST`） | 週間レポートのメールを止める |
 
 - `/api/auth/*` は Better Auth 1.7.28 が typle-r の設定（`src/server/betterAuth.ts`・`authPaths.ts`）で答えるとおりに、状態コード・本文・
   Cookie・DB の行までそろえています。ほかの `/api/auth/*` は typle-r と同じく `404 {"error":"notFound"}` です。細部は
@@ -53,7 +57,7 @@ Go（`server/`）と同じように答えます。ページは Next.js のまま
 
 ```
 kotlin/
-  build.gradle.kts          Gradle（Kotlin DSL）。src/lib/packs と src/messages/ja/format.json をビルド時に resources へ写す
+  build.gradle.kts          Gradle（Kotlin DSL）。src/lib/packs と src/messages をビルド時に resources へ写す
   Dockerfile                Cloud Run 用（gradle:8.14-jdk21 でビルドし、eclipse-temurin:21-jre で動かす。root ではなく
                             専用のユーザー（uid 10001）で動く）
   Dockerfile.dockerignore   ビルドのコンテキスト（リポジトリのルート）から、ビルドが読むものだけを通す
@@ -88,7 +92,9 @@ typle-r と同じ名前です。どれも起動時に1回だけ読みます（Ne
 | `AUTH_GITHUB_ID`・`AUTH_GITHUB_SECRET` | GitHub のログイン。両方あるときだけ |
 | `DEMO_LOGIN` | ちょうど `1` のときだけ、デモのログインと `/api/demo/reset` が働き、共有のデモアカウント（`demo:shared`）のセッションを通す |
 | `LOCAL_DEVELOPMENT_LOGIN`・`LOCAL_DEVELOPMENT_LAN_HOST`・`VERCEL` | 手元の開発用ログイン。`LOCAL_DEVELOPMENT_LOGIN=1` で、`VERCEL=1` でなく、`AUTH_URL` が `http` の loopback（か `LOCAL_DEVELOPMENT_LAN_HOST` と同じ私的な IPv4）のときだけ |
-| `CRON_SECRET` | `/api/demo/reset` の `Authorization: Bearer` |
+| `CRON_SECRET` | `/api/demo/reset` と `/api/weekly-report/send` の `Authorization: Bearer` |
+| `RESEND_API_KEY`・`TYPLE_MAIL_FROM` | メールを送る Resend の鍵と差出人。両方あるときだけ、メールアドレスとパスワードのログインと週間レポートの経路が働く。なければ `404` |
+| `TYPLE_RESEND_URL`・`TYPLE_MAIL_CAP_SCOPE` | テスト用。送り先の URL と、1日に送るメールの数え方を分ける名前 |
 | `NODE_ENV` | `production` のときだけ `/api/auth` のレート制限が効く。`development`・`test` ではセッションの行の `ip_address` を `127.0.0.1` にする |
 | `PORT` | 受けるポート。Cloud Run が付ける。既定は `8080` |
 

@@ -26,6 +26,23 @@ class AuthUser < ApplicationRecord
   # Whether a user has this address, compared in lower case (findUserByEmail).
   def self.email_taken?(email) = where(email: email.downcase).exists?
 
+  # findUserByEmail with the user's password: [user, hash], the hash nil when the account has none; nil for an address of no
+  # user (server/internal/store/email.go).
+  def self.find_with_password(email)
+    values = where(email: email).joins(AuthAccount::PASSWORD_JOIN).pick(*COLUMNS.map { |column| "typle_auth_users.#{column}" }, "credentials.password")
+    values && [row(values.first(COLUMNS.size)), values.last]
+  end
+
+  # Deletes the account of the email login whose address was never confirmed: a new sign-up replaces it, and with it its
+  # password and the link sent for it.
+  def self.delete_unconfirmed(email)
+    where(email: email, email_verified: false).where("starts_with(id, ?)", Typle::EmailLogin::PREFIX).delete_all
+    nil
+  end
+
+  # Marks the user's address as confirmed; false when there is no such user (any more).
+  def self.confirm(id) = where(id: id).update_all(email_verified: true, updated_at: date_now).positive?
+
   # The updateUser of a sign-in that copies the provider's name and image onto the user (overrideUserInfoOnSignIn),
   # through typle-r's user-update hook: the address (and whether it is confirmed) never changes, a blank name leaves the
   # name as it is, and a nil image (none given) leaves the image. updated_at is now.
