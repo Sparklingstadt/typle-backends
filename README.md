@@ -134,6 +134,11 @@ GitHub Actions（`.github/workflows/ci.yml`）が、プルリクエストと `ma
 
 手元で同じように確かめるときは、空の DB を作り、`scripts/migrate-test-db.sh <DB の URL>` のあとで `TYPLE_TEST_DATABASE_URL=<DB の URL>` を付けて各テストを走らせます。
 
+`main` では、8つが全部通ったあとに `release` が GitHub Release を作ります（`scripts/release.sh`）。
+
+- リリースの番号は、合わせている typle の番号（`TYPLE_VERSION`）です。同じ番号のリリースがもうあれば何もしないので、ここだけを直したときは新しいリリースはできません。
+- `TYPLE_VERSION` のタグが指す typle の commit と、CI の E2E が使う commit が違えば、プルリクエストの `node` が失敗します。
+
 ## typle-r からの写し
 
 テストとビルドが読むので、typle-r の次のファイルを同じ相対パスに写してあります。元は typle（元の typle-r）の `6e186eb`（v2.81.0）です。CI の E2E もこの commit の typle-r を使います。
@@ -147,7 +152,7 @@ GitHub Actions（`.github/workflows/ci.yml`）が、プルリクエストと `ma
 | `docs/api/workspace-records.openapi.json` | 記録の API の定義 |
 | `scripts/records-rollback.sql` | Go のテストが流す SQL |
 
-typle-r の側が変わったら、次で写し直します。
+typle-r の側が変わったら、次で写し直します。`TYPLE_VERSION` も一緒に変わるので、`.github/workflows/ci.yml` の typle の commit（3か所）をそろえます。
 
 ```bash
 scripts/sync-from-typle-r.sh <typle-r のチェックアウト>

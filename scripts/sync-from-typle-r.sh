@@ -25,4 +25,8 @@ cp -R "$root"/src/messages/. "$root/server/internal/mail/messages/"
 cp "$root"/src/lib/packs/samples.json "$root"/src/lib/packs/countries.json "$root/server/internal/workspace/packs/"
 cp "$root"/src/lib/packs/commands/*.json "$root/server/internal/workspace/packs/commands/"
 
-echo "Copied from typle-r $(git -C "$src" rev-parse --short HEAD). Run the tests, and name this commit in README.md."
+# The version of the next Release (scripts/release.sh).
+version=$(sed -n 's/^  "version": "\(.*\)",$/v\1/p' "$src/package.json")
+echo "$version" > "$root/TYPLE_VERSION"
+
+echo "Copied from typle-r $version ($(git -C "$src" rev-parse HEAD)). Name this commit in .github/workflows/ci.yml (three times) and README.md, and run the tests."

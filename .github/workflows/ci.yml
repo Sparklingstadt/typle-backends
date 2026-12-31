@@ -1,6 +1,7 @@
 # Checks every implementation on each pull request and push to main. Go, Rails, Kotlin and Laravel run their database tests
 # against a PostgreSQL made from typle-r's migrations (db/migrations, scripts/migrate-test-db.sh). e2e-go, e2e-kotlin and
 # e2e-rails run typle-r's own Playwright E2E with the Go, Kotlin or Rails backend answering every /api path (e2e/README.md).
+# On main, once all of them pass, release makes the GitHub Release of the typle version they match (scripts/release.sh).
 name: CI
 
 on:
@@ -53,6 +54,8 @@ jobs:
         with:
           node-version: 26
       - run: node --test tests/*.test.cjs e2e/*.test.cjs
+      - name: TYPLE_VERSION is the typle the E2E runs
+        run: scripts/release.sh check
 
   e2e-go:
     # typle-r's Playwright E2E (tests/e2e of the commit README.md names under 「typle-r からの写し」), with `next start`
@@ -308,3 +311,17 @@ jobs:
       - run: >-
           docker run --rm --network host -e TYPLE_TEST_DATABASE_URL -v "$PWD":/w -w /w/laravel typle-laravel-test
           sh -c 'composer install -q --no-interaction && vendor/bin/phpunit'
+
+  release:
+    needs: [go, node, e2e-go, e2e-kotlin, e2e-rails, rails, kotlin, laravel]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Release the typle version this matches
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/release.sh publish
