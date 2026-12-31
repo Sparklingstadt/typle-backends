@@ -3,7 +3,7 @@
 // it in their place (docs/superpowers/specs/2026-11-28-full-backend-replacement-design.md; typle-r's E2E checks it,
 // e2e/README.md). That is /api/health, /api/workspace and /api/workspace/records (first written for the backend
 // comparison, docs/superpowers/specs/2026-11-19-backend-compare-design.md), /api/account/signout-everywhere,
-// /api/demo/reset, and the Better Auth paths under /api/auth that typle-r's authPaths allows (auth_*.go; the rules they
+// /api/demo/reset, /api/account/weekly-report, /api/weekly-report/send, /api/unsubscribe, and the Better Auth paths under /api/auth that typle-r's authPaths allows (auth_*.go; the rules they
 // follow are in docs/better-auth-contract.md). The pure logic of the logins is package auth. It is served by the Vercel
 // Go function api/go.go (server/vercel) and, for local runs and the E2E, by server/cmd/typle-web.
 package web
@@ -18,6 +18,7 @@ import (
 	"time"
 
 	"github.com/sparklingstadt/typle-backends/server/internal/auth"
+	"github.com/sparklingstadt/typle-backends/server/internal/mail"
 	"github.com/sparklingstadt/typle-backends/server/internal/operation"
 	"github.com/sparklingstadt/typle-backends/server/internal/session"
 	"github.com/sparklingstadt/typle-backends/server/internal/store"
@@ -31,6 +32,8 @@ type Store interface {
 	operation.Writer
 	SessionSource
 	AuthStore
+	EmailStore
+	ReportStore
 }
 
 // AuthStore is the rows of Better Auth's internal adapter that /api/auth reads, writes and deletes (store.Store's
@@ -61,6 +64,31 @@ type AuthStore interface {
 	UpdateUserProfile(ctx context.Context, userID, name string, image *string) error
 }
 
+// EmailStore is what the email login needs besides: its limits, and its users with their passwords (store/email.go).
+type EmailStore interface {
+	CountHit(ctx context.Context, limit auth.Limit, now time.Time) (counted bool, err error)
+	UndoHit(ctx context.Context, key string, now time.Time) error
+	ClearHits(ctx context.Context, key string) error
+	PruneLimits(ctx context.Context, now time.Time) error
+	EmailUser(ctx context.Context, email string) (user session.UserRow, hash string, ok bool, err error)
+	PasswordHash(ctx context.Context, userID string) (hash string, err error)
+	DeleteUnconfirmed(ctx context.Context, email string) error
+	CreateEmailUser(ctx context.Context, user session.UserRow, hash string) error
+	ConfirmUser(ctx context.Context, userID string) (ok bool, err error)
+	ResetUser(ctx context.Context, identifier string, now time.Time) (userID string, ok bool, err error)
+	ResetPassword(ctx context.Context, identifier, userID, hash string) (ok bool, err error)
+	ChangePassword(ctx context.Context, userID, hash string, expiresAt time.Time, ip, userAgent string) (session.SessionRow, error)
+}
+
+// ReportStore is who gets the weekly report mail (store/reports.go).
+type ReportStore interface {
+	ReportEnabled(ctx context.Context, owner string) (enabled bool, err error)
+	SaveReport(ctx context.Context, owner string, enabled *bool, locale string, timeZone *string, week string) (on bool, err error)
+	StopReports(ctx context.Context, token string) error
+	DueReports(ctx context.Context, latest string) ([]store.DueReport, error)
+	MoveReport(ctx context.Context, owner, from, to string) (ok bool, err error)
+}
+
 // SessionSource reads the user of a Better Auth session by its token (store.Store.SessionUser).
 type SessionSource interface {
 	SessionUser(ctx context.Context, token string, now time.Time) (session.Session, bool, error)
@@ -89,6 +117,12 @@ type Config struct {
 	GitHubEndpoints    auth.GitHubEndpoints
 	// HTTPClient makes the requests to GitHub (its token endpoint and profile); http.DefaultClient when nil.
 	HTTPClient *http.Client
+	// Mail and MailScope are those of Login; Mail nil turns the email login and the weekly report off. Background runs the
+	// sending of a login's mail beside the answer, so that neither its time nor a failure tells whether an address has an
+	// account; a goroutine when nil.
+	Mail       *mail.Sender
+	MailScope  string
+	Background func(work func())
 	// NodeEnv is NODE_ENV; the rate limit of /api/auth is on only for "production", as Better Auth's default. In
 	// "development" and "test" a request without a forwarded address is of 127.0.0.1, as getIP says.
 	NodeEnv string
@@ -117,6 +151,9 @@ var routes = map[string][]string{
 
 	"/api/account/signout-everywhere": {http.MethodPost},
 	"/api/demo/reset":                 {http.MethodGet},
+	"/api/account/weekly-report":      {http.MethodGet, http.MethodPut},
+	"/api/weekly-report/send":         {http.MethodGet},
+	"/api/unsubscribe":                {http.MethodGet, http.MethodPost},
 }
 
 // requestTimeout is how long the work of one request may take (the database's and the sign-in providers'), under the
@@ -137,7 +174,11 @@ func New(c Config) http.Handler {
 		// The pool has five connections, and a statement that waits (on a row lock, or a database that stopped answering)
 		// would keep one for as long as its client stays: the request's work is given up after requestTimeout instead,
 		// which the handlers answer as any failure of the database.
-		ctx, cancel := context.WithTimeout(r.Context(), requestTimeout)
+		timeout := requestTimeout
+		if r.URL.Path == reportsPath {
+			timeout = reportsTimeout
+		}
+		ctx, cancel := context.WithTimeout(r.Context(), timeout)
 		defer cancel()
 		r = r.WithContext(ctx)
 		// An /api/auth path is answered only where auth.PathAllowed says so (the authPaths plugin of src/server/authPaths.ts);
@@ -147,7 +188,7 @@ func New(c Config) http.Handler {
 			if !s.rateLimit(w, r) {
 				return
 			}
-			if !auth.PathAllowed(r.Method, r.URL.Path, s.config.LocalLogin, s.config.DemoLogin) {
+			if !auth.PathAllowed(r.Method, r.URL.Path, s.config.LocalLogin, s.config.DemoLogin, s.config.Mail != nil) {
 				refuse(w, http.StatusNotFound, "notFound")
 				return
 			}
@@ -164,6 +205,20 @@ func New(c Config) http.Handler {
 				s.signInSocial(w, r)
 			case "GET /api/auth/callback/github":
 				s.oauthCallback(w, r, auth.ProviderGitHub)
+			case "POST /api/auth/sign-up/email":
+				s.signUpEmail(w, r)
+			case "POST /api/auth/sign-in/email":
+				s.signInEmail(w, r)
+			case "POST /api/auth/send-verification-email":
+				s.sendVerificationEmail(w, r)
+			case "POST /api/auth/confirm-email":
+				s.confirmEmail(w, r)
+			case "POST /api/auth/request-password-reset":
+				s.requestPasswordReset(w, r)
+			case "POST /api/auth/reset-password":
+				s.resetPassword(w, r)
+			case "POST /api/auth/change-password":
+				s.changePassword(w, r)
 			default:
 				refuse(w, http.StatusNotFound, "notFound") // PathAllowed has let through only the cases above.
 			}
@@ -171,6 +226,11 @@ func New(c Config) http.Handler {
 		}
 		allow, ok := routes[r.URL.Path]
 		if !ok {
+			refuse(w, http.StatusNotFound, "notFound")
+			return
+		}
+		// Unlike the others, this route looks at its setting before the method.
+		if r.URL.Path == "/api/unsubscribe" && s.config.Mail == nil {
 			refuse(w, http.StatusNotFound, "notFound")
 			return
 		}
@@ -186,6 +246,12 @@ func New(c Config) http.Handler {
 			s.signOutEverywhere(w, r)
 		case "/api/demo/reset":
 			s.demoReset(w, r)
+		case "/api/account/weekly-report":
+			s.reportSetting(w, r)
+		case reportsPath:
+			s.sendReports(w, r)
+		case "/api/unsubscribe":
+			s.unsubscribe(w, r)
 		default:
 			s.records(w, r)
 		}

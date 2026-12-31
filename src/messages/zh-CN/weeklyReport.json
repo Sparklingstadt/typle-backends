@@ -1,0 +1,22 @@
+{
+  "subject": "Typle：上周的练习（{start}–{end}）",
+  "title": "上周的练习",
+  "range": "{start}至{end}",
+  "count": "练习",
+  "countUnit": "{count, plural, other {次}}",
+  "time": "时间",
+  "days": "练习天数",
+  "daysUnit": "{count, plural, other {天}}",
+  "accuracy": "平均正确率",
+  "runs": "{count, plural, other {# 次}}",
+  "dayCount": "{count, plural, other {# 天}}",
+  "mistakes": "{count, plural, other {# 次}}",
+  "change": "与前一周相比 {value}",
+  "before": "前一周为 {value}",
+  "byDay": "每天的练习时间",
+  "lists": "练习最多的单词列表",
+  "words": "错误最多的单词",
+  "practise": "继续练习",
+  "reason": "您使用此电子邮件地址注册了 Typle，因此在有练习的一周之后会收到此邮件。也可以在设置中停止。",
+  "stop": "停止接收"
+}

@@ -28,8 +28,8 @@ func wantKey(t *testing.T, err error, key string) {
 // The cases are shared with tests/strings.test.cjs, which checks them against Node's toLowerCase.
 func TestLowerCase(t *testing.T) {
 	for _, c := range stringCases(t).LowerCase {
-		if got := lowerCase(c.Input); got != c.Want {
-			t.Errorf("lowerCase(%q) = %q, want %q", c.Input, got, c.Want)
+		if got := LowerCase(c.Input); got != c.Want {
+			t.Errorf("LowerCase(%q) = %q, want %q", c.Input, got, c.Want)
 		}
 	}
 }

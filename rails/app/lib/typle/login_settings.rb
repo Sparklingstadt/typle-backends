@@ -3,12 +3,14 @@ module Typle
   # of src/server/settings.ts (the app's origin), BETTER_AUTH_SECRET as betterAuthSettings of src/server/authUser.ts
   # (trimmed), DEMO_LOGIN as demoConfigured, the local login as localLoginAllowed, GitHub as githubConfigured of
   # src/lib/githubLogin.ts, CRON_SECRET for /api/demo/reset,
-  # COOKIE_CACHE_SECONDS as cookieCacheSeconds of src/server/betterAuth.ts and NODE_ENV for Better Auth's rate limit.
+  # COOKIE_CACHE_SECONDS as cookieCacheSeconds of src/server/betterAuth.ts, NODE_ENV for Better Auth's rate limit, and what
+  # sends the mails of the email login and the weekly report (Typle::Mailer).
   class LoginSettings
     # Every variable read, so that the settings can be read once for each set of their values.
     ENV_KEYS = %w[
       AUTH_URL BETTER_AUTH_SECRET DEMO_LOGIN LOCAL_DEVELOPMENT_LOGIN LOCAL_DEVELOPMENT_LAN_HOST VERCEL
       AUTH_GITHUB_ID AUTH_GITHUB_SECRET CRON_SECRET COOKIE_CACHE_SECONDS NODE_ENV
+      RESEND_API_KEY TYPLE_MAIL_FROM TYPLE_RESEND_URL TYPLE_MAIL_CAP_SCOPE
     ].freeze
 
     # The client ID and secret of the GitHub login.
@@ -18,8 +20,10 @@ module Typle
     # authUnavailable; ready? is false). secret may be empty: Better Auth then fails to start, which the routes that need
     # the login answer with 503 databaseUnavailable. local_login is whether the made-up login for development on this
     # machine is on; github is nil unless both of its variables are set; cookie_cache_seconds is
-    # COOKIE_CACHE_SECONDS as AuthPaths.cookie_cache_seconds reads it.
-    attr_reader :origin, :secure, :secret, :demo_login, :local_login, :github, :cron_secret, :cookie_cache_seconds, :node_env
+    # COOKIE_CACHE_SECONDS as AuthPaths.cookie_cache_seconds reads it; mailer is nil while the app sends no mail, when
+    # there is neither the email login nor the weekly report.
+    attr_reader :origin, :secure, :secret, :demo_login, :local_login, :github, :cron_secret, :cookie_cache_seconds, :node_env,
+                :mailer
 
     def self.read(env = ENV)
       origin, secure, hostname = origin_of(env["AUTH_URL"].to_s)
@@ -34,6 +38,7 @@ module Typle
         cron_secret: env["CRON_SECRET"].to_s,
         cookie_cache_seconds: AuthPaths.cookie_cache_seconds(env["COOKIE_CACHE_SECONDS"]),
         node_env: env["NODE_ENV"].to_s,
+        mailer: Mailer.read(env),
       )
     end
 
@@ -68,7 +73,7 @@ module Typle
     end
 
     def initialize(origin:, secure:, secret:, demo_login:, local_login: false, github: nil, cron_secret: "",
-                   cookie_cache_seconds: 300, node_env: "")
+                   cookie_cache_seconds: 300, node_env: "", mailer: nil)
       @origin = origin
       @secure = secure
       @secret = secret
@@ -78,10 +83,21 @@ module Typle
       @cron_secret = cron_secret
       @cookie_cache_seconds = cookie_cache_seconds
       @node_env = node_env
+      @mailer = mailer
     end
 
     # Whether AUTH_URL gave the app's origin (readLoginSettings is not null).
     def ready? = !origin.nil?
+
+    # cronAuthorized of src/server/cron.ts: whether authorization is `Bearer <CRON_SECRET>`, compared in constant time. A blank
+    # secret matches nothing.
+    def cron?(authorization)
+      return false if cron_secret.to_s.empty? || authorization.to_s.empty?
+
+      given = authorization.b
+      wanted = "Bearer #{cron_secret}".b
+      given.bytesize == wanted.bytesize && OpenSSL.fixed_length_secure_compare(given, wanted)
+    end
 
     # The login cookie's name: __Secure- over HTTPS.
     def cookie_name = Sessions.cookie_name(secure)

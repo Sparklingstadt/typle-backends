@@ -16,7 +16,11 @@ import (
 )
 
 // fakeStore answers every call with nothing saved; Ping fails with err.
-type fakeStore struct{ err error }
+type fakeStore struct {
+	web.EmailStore
+	web.ReportStore
+	err error
+}
 
 func (f fakeStore) Ping(context.Context) error                               { return f.err }
 func (fakeStore) ReadRevision(context.Context, string) (*store.Saved, error) { return nil, nil }

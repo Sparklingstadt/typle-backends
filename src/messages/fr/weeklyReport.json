@@ -1,0 +1,22 @@
+{
+  "subject": "Typle : vos entraînements de la semaine dernière ({start} – {end})",
+  "title": "Vos entraînements de la semaine dernière",
+  "range": "{start} – {end}",
+  "count": "Entraînements",
+  "countUnit": "{count, plural, one {séance} other {séances}}",
+  "time": "Temps",
+  "days": "Jours d’entraînement",
+  "daysUnit": "{count, plural, one {jour} other {jours}}",
+  "accuracy": "Précision moyenne",
+  "runs": "{count, plural, one {# séance} other {# séances}}",
+  "dayCount": "{count, plural, one {# jour} other {# jours}}",
+  "mistakes": "{count, plural, one {# erreur} other {# erreurs}}",
+  "change": "{value} par rapport à la semaine précédente",
+  "before": "Semaine précédente : {value}",
+  "byDay": "Temps d’entraînement par jour",
+  "lists": "Listes les plus travaillées",
+  "words": "Mots avec le plus d’erreurs",
+  "practise": "Continuer l’entraînement",
+  "reason": "Vous recevez cet e-mail après chaque semaine d’entraînement, car vous vous êtes inscrit à Typle avec cette adresse. Vous pouvez aussi l’arrêter dans les paramètres.",
+  "stop": "Ne plus recevoir ces e-mails"
+}

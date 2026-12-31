@@ -99,6 +99,13 @@ func Output(p CachePayload) (string, error) {
 	return b.String(), nil
 }
 
+// UserOutput is the JSON of a user row alone, as an answer of Better Auth has it (parseUserOutput).
+func UserOutput(user UserRow) (string, error) {
+	out, err := Output(CachePayload{User: user})
+	_, row, _ := strings.Cut(out, `,"user":`)
+	return strings.TrimSuffix(row, "}"), err
+}
+
 // rows writes "session":{...},"user":{...}, each row's fields in the order the adapter gives them.
 func (b *jsWriter) rows(p CachePayload) {
 	b.raw(`"session":{"expiresAt":`)

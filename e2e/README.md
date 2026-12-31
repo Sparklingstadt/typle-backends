@@ -7,11 +7,12 @@ typle-r 自身の E2E (`$TYPLE_R/tests/e2e`) を、`/api/*` だけ実装側に�
                           \--それ以外-------> next start :3102
 ```
 
-- `proxy.cjs`: 上の振り分けをするだけの小さなリバースプロキシ（Host はそのまま、リダイレクトは追わない、`X-Forwarded-For` を足す）。`proxy.test.cjs` が試す。Next.js と実装への接続は keep-alive で使い回す（`Connection`・`Keep-Alive` はプロキシ自身のものなので渡さない）。要求ごとに接続を作っていたころは、閉じた接続が TIME_WAIT としてプロキシの側に1回の実行で1万6千ほどたまり、速い Mac ではローカルのポートを使い切って `EADDRNOTAVAIL`・`net::ERR_ADDRESS_INVALID` で落ちる spec が出た（2026-11-29、Go でも Kotlin でも）。
+- `proxy.cjs`: 上の振り分けをするだけの小さなリバースプロキシ（Host はそのまま、リダイレクトは追わない、`X-Forwarded-For` がなければ足し、あればそのまま渡す。typle の E2E はこのヘッダーでテストごとにアドレスを分け、メールのログインの上限をそれで数えるので、プロキシのアドレスを後ろに足すと全部のテストが同じ上限を使ってしまう）。`proxy.test.cjs` が試す。Next.js と実装への接続は keep-alive で使い回す（`Connection`・`Keep-Alive` はプロキシ自身のものなので渡さない）。要求ごとに接続を作っていたころは、閉じた接続が TIME_WAIT としてプロキシの側に1回の実行で1万6千ほどたまり、速い Mac ではローカルのポートを使い切って `EADDRNOTAVAIL`・`net::ERR_ADDRESS_INVALID` で落ちる spec が出た（2026-11-29、Go でも Kotlin でも）。
 - `backends.cjs`: 実装ごとの起動コマンドとポート（プロキシの行き先はこのポートから決まる）。今は `go`（3110）・`kotlin`（3111）・`rails`（3112、手元の Ruby で `bin/rails server` を production で立てる）。Laravel はその計画で足す。
 - `kotlin.sh`: Kotlin の起動口。手元に JDK がないので、`kotlin/Dockerfile` でイメージを作り、コンテナー `typle-e2e-kotlin` を立てて `127.0.0.1:3111` で答えさせる（下の「Kotlin の起動」）。
 - `teardown.cjs`: `backends.cjs` の行に `stop` があれば、それを流す（Kotlin のコンテナーを消す）。globalTeardown と `run.sh` の EXIT トラップが使う。
 - `playwright.config.cjs`: typle-r の `playwright.config.ts` と同じ workers・timeout・expect・retries・env。`@playwright/test` は `$TYPLE_R` のものを使う。
+- 偽の Resend（typle の `tests/e2e/fakeResend.cjs`、ポート 3198）も `playwright.config.cjs` が立てる。実装は `TYPLE_RESEND_URL` でそこへメールを送る。
 - `run.sh`: 起動口。`.next-production/BUILD_ID` がなければ `npm run build` し、typle-r のチェックアウトを cwd にして Playwright を走らせる（spec が `package.json` を cwd から読むため）。
 
 ## 走らせ方
@@ -38,6 +39,12 @@ DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:55450/typle_e2e \
 - 止め方は三重: webServer の `gracefulShutdown`（SIGTERM。`exec docker run` が転送し、`--rm` でコンテナーが消える）、globalTeardown の `teardown.cjs`、`run.sh` の EXIT トラップ（起動に失敗して globalTeardown が走らないときや Ctrl-C も含む）。後ろ二つは `e2e/kotlin.sh stop`（`docker rm -f`）を流す。コンテナー名は `kotlin.sh` だけにある。走らせたあとの `docker ps` に残らないことを確かめてある。
 - 初回はイメージのビルドがあるので、Kotlin の行だけ webServer の timeout を 600 秒にしてある（`startTimeout`）。
 - ポート 3111 が別のプロセスで塞がっているときは `TYPLE_E2E_KOTLIN_PORT=3113` のように変えられる（プロキシの行き先とコンテナーの公開ポートが一緒に変わる）。
+
+## v2.81.0 の結果
+
+2027-01-01、typle v2.81.0（`6e186eb`）に対して、CI（`e2e-go`・`e2e-kotlin`・`e2e-rails`、Linux）で走らせた。403 件のうち 47 件は `screenshots.spec.ts` で、Linux では自分で skip する。残りの 356 件は、Go・Kotlin・Rails のどれでも1回で全部通った。
+
+- 新しく入った `email-login.spec.ts`・`weekly-report.spec.ts` は、偽の Resend に届いたメールのリンクを開いて確かめる。
 
 ## v2.72.0 の結果
 

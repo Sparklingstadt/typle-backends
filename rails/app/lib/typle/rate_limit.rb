@@ -26,6 +26,9 @@ module Typle
       when "/sign-in/social" then Rule.new(60, 100)
       when "/sign-in/demo" then Rule.new(60, 20)
       when "/get-session" then Rule.new(10, 1000)
+      # Only a ceiling: the email login has limits of its own in the database (Typle::EmailLogin).
+      when "/sign-in/email", "/sign-up/email", "/send-verification-email", "/confirm-email", "/request-password-reset", "/reset-password",
+           "/change-password" then Rule.new(60, 30)
       else rule
       end
     end

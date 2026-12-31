@@ -1,0 +1,18 @@
+{
+  "today": "今天",
+  "yesterday": "昨天",
+  "dateWithWeekday": "{date}（{weekday}）",
+  "units": {
+    "hours": "小时",
+    "minutes": "分",
+    "seconds": "秒"
+  },
+  "time": {
+    "one": "{value}{unit}",
+    "two": "{first}{firstUnit}{second}{secondUnit}"
+  },
+  "defaultDevice": "默认",
+  "noDevice": "未记录",
+  "noDeviceRecorded": "未记录设备",
+  "deviceWithLayout": "{name}（{layout}）"
+}

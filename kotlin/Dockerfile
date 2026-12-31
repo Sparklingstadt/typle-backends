@@ -1,11 +1,11 @@
 # The Kotlin backend for Cloud Run. Build from the repository root, which holds the data the build reads (src/lib/packs,
-# src/messages/ja/format.json); kotlin/Dockerfile.dockerignore keeps everything else out of the context:
+# src/messages); kotlin/Dockerfile.dockerignore keeps everything else out of the context:
 #   docker build -f kotlin/Dockerfile -t typle-kotlin .
 FROM gradle:8.14-jdk21 AS build
 WORKDIR /w
 COPY src/lib/packs/samples.json src/lib/packs/countries.json src/lib/packs/
 COPY src/lib/packs/commands/ src/lib/packs/commands/
-COPY src/messages/ja/format.json src/messages/ja/
+COPY src/messages/ src/messages/
 COPY kotlin/ kotlin/
 WORKDIR /w/kotlin
 RUN ./gradlew installDist --no-daemon -q

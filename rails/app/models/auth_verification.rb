@@ -22,8 +22,9 @@ class AuthVerification < ApplicationRecord
     # findVerificationValue of the internal adapter, as the OAuth callback reads its state's row (parseGenericState): the
     # value of the newest row of identifier, whatever its end (the state's own expiresAt is judged by the caller), or nil
     # when there is none. As findVerificationValue does after its read, at most once a minute it deletes every ended row,
-    # and otherwise the ended rows of identifier when the row found has ended.
-    def find_value(identifier)
+    # and otherwise the ended rows of identifier when the row found has ended. With until_time, as a password reset reads its
+    # link's row, one that ended before it is none.
+    def find_value(identifier, until_time: nil)
       value, expires_at = where(identifier: identifier).order(created_at: :desc).limit(1).pick(:value, :expires_at)
       now = Time.now
       if cleanup_due?
@@ -31,7 +32,7 @@ class AuthVerification < ApplicationRecord
       elsif expires_at && expires_at < now
         where(identifier: identifier, expires_at: ...now).delete_all
       end
-      value
+      value unless until_time && expires_at && expires_at < until_time
     end
 
     # deleteVerificationByIdentifier: every row of identifier goes, which the callback does once the state cookie checks

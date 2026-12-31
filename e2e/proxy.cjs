@@ -20,9 +20,11 @@ function startProxy({ port, backendUrl, nextUrl }) {
     const target = isApi(req.url) ? backend : next
     const headers = { ...req.headers }
     for (const name of hopByHop) delete headers[name]
-    // Like `next start`, record the client address: Better Auth's rate limit reads x-forwarded-for.
+    // Like `next start`, record the client address: Better Auth's rate limit reads x-forwarded-for. A spec that names its
+    // own (email-login.spec.ts) keeps it as it is: the email login's limits go by the last address, which would be this
+    // proxy's client, the same for every test.
     const client = req.socket.remoteAddress
-    if (client) headers['x-forwarded-for'] = headers['x-forwarded-for'] ? `${headers['x-forwarded-for']}, ${client}` : client
+    if (client && !headers['x-forwarded-for']) headers['x-forwarded-for'] = client
     const upstream = http.request(
       { hostname: target.hostname, port: target.port, method: req.method, path: req.url, headers, agent },
       (up) => {

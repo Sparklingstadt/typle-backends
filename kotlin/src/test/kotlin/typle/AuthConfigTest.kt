@@ -33,7 +33,12 @@ class AuthConfigTest {
             PathCase("GET", "/api/auth", false, false, false),
         )
         for (c in cases) {
-            assertEquals(c.want, pathAllowed(c.method, c.path, c.local, c.demo), "pathAllowed(${c.method} ${c.path}, ${c.local}, ${c.demo})")
+            assertEquals(c.want, pathAllowed(c.method, c.path, c.local, c.demo, false), "pathAllowed(${c.method} ${c.path}, ${c.local}, ${c.demo})")
+        }
+        for (path in listOf("sign-up/email", "sign-in/email", "send-verification-email", "confirm-email", "request-password-reset", "reset-password", "change-password")) {
+            assertEquals(true, pathAllowed("POST", "/api/auth/$path", false, false, true), path)
+            assertEquals(false, pathAllowed("POST", "/api/auth/$path", true, true, false), path)
+            assertEquals(false, pathAllowed("GET", "/api/auth/$path", true, true, true), path)
         }
     }
 

@@ -59,12 +59,14 @@ class RateLimitTest {
         c.now = c.now.plusSeconds(10)
         assertTrue(l.allow("/sign-out", "9.9.9.9").allowed)
         // Paths of the 60 s rule that Better Auth has, though no route answers them.
-        assertEquals(3, count("/request-password-reset", 5))
+        assertEquals(3, count("/email-otp/request-password-reset", 5))
         // The prefix rules: sign-up, change-password and change-email count 3 in 10 s too.
-        assertEquals(3, count("/sign-up/email", 5))
-        assertEquals(3, count("/change-password", 5))
+        assertEquals(3, count("/sign-up/other", 5))
+        assertEquals(3, count("/change-password/x", 5))
         assertEquals(3, count("/change-email", 5))
         assertEquals(3, count("/forget-password/x", 5))
+        // The email login's.
+        for (path in listOf("/sign-up/email", "/sign-in/email", "/confirm-email", "/change-password")) assertEquals(30, count(path, 40), path)
     }
 
     // Without an address the path has one shared bucket.

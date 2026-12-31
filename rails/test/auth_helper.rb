@@ -12,7 +12,7 @@ module AuthHelper
   DONT_COOKIE = "better-auth.dont_remember"
   ENV_KEYS = %w[
     TYPLE_BACKEND_COMPARE AUTH_URL BETTER_AUTH_SECRET DEMO_LOGIN COOKIE_CACHE_SECONDS NODE_ENV LOCAL_DEVELOPMENT_LOGIN CRON_SECRET
-    AUTH_GITHUB_ID AUTH_GITHUB_SECRET
+    AUTH_GITHUB_ID AUTH_GITHUB_SECRET RESEND_API_KEY TYPLE_MAIL_FROM TYPLE_RESEND_URL TYPLE_MAIL_CAP_SCOPE
   ].freeze
 
   # The answer of a request: its status, headers and body, with its Set-Cookie values in their order.

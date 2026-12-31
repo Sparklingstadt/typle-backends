@@ -6,10 +6,10 @@ import (
 	"unicode/utf8"
 )
 
-// lowerCase lowercases as JavaScript's toLowerCase does, which the app uses to compare list names. It differs from
+// LowerCase lowercases as JavaScript's toLowerCase does, which the app uses to compare list names. It differs from
 // strings.ToLower in two ways: İ becomes i and a combining dot above, and Σ at the end of a word becomes ς
 // (Final_Sigma in Unicode's SpecialCasing.txt).
-func lowerCase(value string) string {
+func LowerCase(value string) string {
 	var b strings.Builder
 	for i, r := range value {
 		switch {

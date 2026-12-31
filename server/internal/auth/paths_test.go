@@ -23,8 +23,22 @@ func TestPathAllowed(t *testing.T) {
 		{"GET", "/api/auth", false, false, false},
 	}
 	for _, c := range cases {
-		if got := PathAllowed(c.method, c.path, c.local, c.demo); got != c.want {
+		if got := PathAllowed(c.method, c.path, c.local, c.demo, false); got != c.want {
 			t.Errorf("PathAllowed(%s %s, %v, %v) = %v, want %v", c.method, c.path, c.local, c.demo, got, c.want)
+		}
+	}
+}
+
+func TestEmailLoginPathsAreAllowedOnlyWhileItIsOn(t *testing.T) {
+	for _, path := range []string{"/sign-up/email", "/sign-in/email", "/send-verification-email", "/confirm-email", "/request-password-reset", "/reset-password", "/change-password"} {
+		if !PathAllowed("POST", "/api/auth"+path, false, false, true) || PathAllowed("POST", "/api/auth"+path, true, true, false) || PathAllowed("GET", "/api/auth"+path, true, true, true) {
+			t.Errorf("%s is not allowed as it should be", path)
+		}
+	}
+	// Better Auth's own confirmation and reset links are never answered.
+	for _, path := range []string{"/verify-email", "/reset-password/token", "/set-password", "/verify-password"} {
+		if PathAllowed("GET", "/api/auth"+path, true, true, true) || PathAllowed("POST", "/api/auth"+path, true, true, true) {
+			t.Errorf("%s is allowed", path)
 		}
 	}
 }

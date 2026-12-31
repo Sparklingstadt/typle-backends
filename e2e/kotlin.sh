@@ -20,6 +20,7 @@ if [ "$(uname -s)" = Linux ] && ! docker info --format '{{.OperatingSystem}}' 2>
   # loopback for the database, and the backend listens on $port directly.
   network="--network host -e PORT=$port"
   db=$DATABASE_URL
+  resend=${TYPLE_RESEND_URL:-}
 else
   # Docker Desktop: its VM cannot share the host's loopback (--network host is the VM's), so the container gets its own
   # network with the backend's 8080 published on 127.0.0.1:$port, and reaches the host as host.docker.internal
@@ -27,6 +28,8 @@ else
   # to that name.
   network="-p 127.0.0.1:$port:8080 --add-host=host.docker.internal:host-gateway"
   db=$(printf '%s' "$DATABASE_URL" | sed -e 's#@127\.0\.0\.1#@host.docker.internal#' -e 's#@localhost#@host.docker.internal#')
+  # The fake Resend is on the host too.
+  resend=$(printf '%s' "${TYPLE_RESEND_URL:-}" | sed -e 's#//127\.0\.0\.1#//host.docker.internal#')
   # host.docker.internal is not this machine to the backend, which verifies TLS on such a host unless the URL says
   # otherwise (kotlin/README.md, "DB の接続"); the host's database has none, as it had none on 127.0.0.1.
   case "$db" in
@@ -41,4 +44,5 @@ exec docker run --rm --init --name "$name" $network \
   -e TYPLE_BACKEND_COMPARE=1 -e NODE_ENV \
   -e BETTER_AUTH_SECRET -e AUTH_URL -e COOKIE_CACHE_SECONDS -e AUTH_GITHUB_ID -e AUTH_GITHUB_SECRET \
   -e DEMO_LOGIN -e CRON_SECRET \
+  -e RESEND_API_KEY -e TYPLE_MAIL_FROM -e "TYPLE_RESEND_URL=$resend" -e TYPLE_MAIL_CAP_SCOPE \
   -e "DATABASE_URL=$db" typle-kotlin-e2e

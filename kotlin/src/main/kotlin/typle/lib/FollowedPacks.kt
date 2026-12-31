@@ -146,7 +146,11 @@ object Resources {
         return stream.use { it.readBytes().toString(Charsets.UTF_8) }
     }
 
-    fun defaultDeviceName(): String = prop(JsonParser.parse(read("format.json")), "defaultDevice") as String
+    /** A file of the app data that holds one JSON object. */
+    fun json(path: String): JsObject = JsonParser.parse(read(path)) as JsObject
+
+    /** The built-in device's name in the app's base language. */
+    fun defaultDeviceName(): String = json("messages/ja/format.json")["defaultDevice"] as String
 
     /** initialLists of src/lib/packs/index.ts: samples (numbered), countries, then the commands of manifest.json. */
     fun officialLists(): List<JsObject> {

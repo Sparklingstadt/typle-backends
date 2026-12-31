@@ -1,6 +1,9 @@
 package session
 
-import "strconv"
+import (
+	"strconv"
+	"strings"
+)
 
 // Cookie is one of Better Auth's cookies with its attributes, as getCookies of better-auth/dist/cookies/index.mjs makes
 // them for typle-r's settings (src/server/betterAuth.ts): Path=/, HttpOnly, SameSite=Lax, and Secure with the __Secure-
@@ -29,6 +32,15 @@ func Cookies(secure bool, cacheSeconds int) (token, data, dontRemember Cookie) {
 	}
 	month := sessionSeconds
 	return cookie("session_token", &month), cookie("session_data", &cacheSeconds), cookie("dont_remember", nil)
+}
+
+// SignupCookie is the cookie of the email login that names the account a browser signed up (signupCookie of
+// src/server/emailLogin.ts), as long as the link sent for it is valid: a day.
+func SignupCookie(secure bool) Cookie {
+	token, _, _ := Cookies(secure, 0)
+	day := 24 * 60 * 60
+	token.Name, token.MaxAge = strings.TrimSuffix(token.Name, "session_token")+"signup", &day
+	return token
 }
 
 // SetCookie is the Set-Cookie value that sets c to value, as better-call's serializeCookieValue writes it: Max-Age,

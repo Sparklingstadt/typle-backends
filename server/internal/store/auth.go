@@ -89,12 +89,16 @@ func (s *Store) DeleteEndedSessions(ctx context.Context, userID string, now time
 // of 32 letters and digits each (generateId), made now, and the caller's address and user agent as they are (Better
 // Auth writes "" for those it does not know).
 func (s *Store) CreateSession(ctx context.Context, userID string, expiresAt time.Time, ip, userAgent string) (session.SessionRow, error) {
+	return createSession(ctx, s.pool, userID, expiresAt, ip, userAgent)
+}
+
+func createSession(ctx context.Context, db execer, userID string, expiresAt time.Time, ip, userAgent string) (session.SessionRow, error) {
 	created := dateNow()
 	row := session.SessionRow{
 		ID: GenerateID(32), Token: GenerateID(32), UserID: userID, ExpiresAt: expiresAt.UTC().Truncate(time.Millisecond),
 		CreatedAt: created, UpdatedAt: created, IPAddress: &ip, UserAgent: &userAgent,
 	}
-	_, err := s.pool.Exec(ctx, `INSERT INTO typle_auth_sessions (id, token, user_id, expires_at, created_at, updated_at, ip_address, user_agent)
+	_, err := db.Exec(ctx, `INSERT INTO typle_auth_sessions (id, token, user_id, expires_at, created_at, updated_at, ip_address, user_agent)
 		VALUES ($1, $2, $3, $4, $5, $5, $6, $7)`, row.ID, row.Token, row.UserID, row.ExpiresAt, row.CreatedAt, ip, userAgent)
 	if err != nil {
 		return session.SessionRow{}, err
@@ -148,7 +152,12 @@ const verificationCleanupInterval = time.Minute
 // caller). ok is false when there is none. As findVerificationValue does after its read, at most once a minute it deletes
 // every ended row, and otherwise the ended rows of identifier when the row found has ended.
 func (s *Store) FindVerification(ctx context.Context, identifier string) (value string, ok bool, err error) {
-	var expiresAt time.Time
+	value, _, ok, err = s.findVerification(ctx, identifier)
+	return value, ok, err
+}
+
+// findVerification is FindVerification with the end of the row it found.
+func (s *Store) findVerification(ctx context.Context, identifier string) (value string, expiresAt time.Time, ok bool, err error) {
 	err = s.pool.QueryRow(ctx, `SELECT value, expires_at FROM typle_auth_verifications WHERE identifier = $1
 		ORDER BY created_at DESC LIMIT 1`, identifier).Scan(&value, &expiresAt)
 	found := err == nil
@@ -156,7 +165,7 @@ func (s *Store) FindVerification(ctx context.Context, identifier string) (value 
 		err = nil
 	}
 	if err != nil {
-		return "", false, err
+		return "", time.Time{}, false, err
 	}
 	now := time.Now()
 	s.cleanup.Lock()
@@ -172,9 +181,9 @@ func (s *Store) FindVerification(ctx context.Context, identifier string) (value 
 		_, err = s.pool.Exec(ctx, `DELETE FROM typle_auth_verifications WHERE identifier = $1 AND expires_at < $2`, identifier, now)
 	}
 	if err != nil {
-		return "", false, err
+		return "", time.Time{}, false, err
 	}
-	return value, found, nil
+	return value, expiresAt, found, nil
 }
 
 // DeleteVerification is deleteVerificationByIdentifier: every row of identifier goes, which the callback does once the

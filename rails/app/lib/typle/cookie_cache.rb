@@ -160,15 +160,19 @@ module Typle
     # Milliseconds since the epoch (Date.now, Date#getTime), truncated.
     def millis(time) = (time.to_r * 1000).floor
 
+    # A user row as an answer of Better Auth has it (parseUserOutput).
+    def user_output(u)
+      %({"name":#{js_string(u.name)},"email":#{js_string(u.email)},"emailVerified":#{u.email_verified ? "true" : "false"},) +
+        %("image":#{nullable(u.image)},"createdAt":#{js_date(u.created_at)},"updatedAt":#{js_date(u.updated_at)},"id":#{js_string(u.id)}})
+    end
+
     # "session":{...},"user":{...}, each row's fields in the order the adapter gives them.
     def rows(payload)
       s = payload.session
-      u = payload.user
       %("session":{"expiresAt":#{js_date(s.expires_at)},"token":#{js_string(s.token)},"createdAt":#{js_date(s.created_at)},) +
         %("updatedAt":#{js_date(s.updated_at)},"ipAddress":#{nullable(s.ip_address)},"userAgent":#{nullable(s.user_agent)},) +
         %("userId":#{js_string(s.user_id)},"id":#{js_string(s.id)}},) +
-        %("user":{"name":#{js_string(u.name)},"email":#{js_string(u.email)},"emailVerified":#{u.email_verified ? "true" : "false"},) +
-        %("image":#{nullable(u.image)},"createdAt":#{js_date(u.created_at)},"updatedAt":#{js_date(u.updated_at)},"id":#{js_string(u.id)}})
+        %("user":#{user_output(payload.user)})
     end
 
     def nullable(text) = text.nil? ? "null" : js_string(text)

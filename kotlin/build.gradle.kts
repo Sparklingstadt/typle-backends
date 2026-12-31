@@ -27,14 +27,15 @@ application {
 }
 
 // The app's data is read from the repository at build time, never copied by hand: the official lists of
-// src/lib/packs (in the order of commands/manifest.json) and the base language's name of the built-in device.
+// src/lib/packs (in the order of commands/manifest.json) and the texts of src/messages (the mails, and the base language's
+// name of the built-in device).
 val repository = rootDir.parentFile
 val copyAppData by tasks.registering(Copy::class) {
     into(layout.buildDirectory.dir("app-data/app-data"))
     from(repository.resolve("src/lib/packs")) {
         include("samples.json", "countries.json", "commands/*.json")
     }
-    from(repository.resolve("src/messages/ja/format.json"))
+    from(repository.resolve("src/messages")) { into("messages") }
 }
 sourceSets.main {
     resources.srcDir(copyAppData.map { layout.buildDirectory.dir("app-data").get() })

@@ -21,7 +21,12 @@ class AuthPathsTest < ActiveSupport::TestCase
       ["GET", "/api/auth/get-session/", false, false, false],
       ["HEAD", "/api/auth/get-session", false, false, false],
     ].each do |method, path, local, demo, want|
-      assert_equal want, Typle::AuthPaths.allowed?(method, path, local, demo), "#{method} #{path} local=#{local} demo=#{demo}"
+      assert_equal want, Typle::AuthPaths.allowed?(method, path, local, demo, false), "#{method} #{path} local=#{local} demo=#{demo}"
+    end
+    %w[/sign-up/email /sign-in/email /send-verification-email /confirm-email /request-password-reset /reset-password /change-password].each do |path|
+      assert Typle::AuthPaths.allowed?("POST", "/api/auth#{path}", false, false, true), path
+      assert_not Typle::AuthPaths.allowed?("POST", "/api/auth#{path}", true, true, false), path
+      assert_not Typle::AuthPaths.allowed?("GET", "/api/auth#{path}", true, true, true), path
     end
   end
 

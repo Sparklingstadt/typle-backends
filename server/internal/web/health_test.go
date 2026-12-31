@@ -16,7 +16,12 @@ import (
 )
 
 // fakeStore is a database whose every call returns err (nil: it answers, with nothing in it).
-type fakeStore struct{ err error }
+type fakeStore struct {
+	// Not implemented: the tests of the email login and the weekly report have stores of their own.
+	EmailStore
+	ReportStore
+	err error
+}
 
 func (f fakeStore) Ping(context.Context) error { return f.err }
 

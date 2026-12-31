@@ -13,8 +13,8 @@ import (
 )
 
 // The body of an /api/auth POST, read as better-call reads it for Better Auth's router (getBody of better-call/dist/
-// utils.mjs, with allowedMediaTypes ["application/json"] as router in better-auth/dist/api/index.mjs sets it; no
-// endpoint typle-r serves allows another), and then looked at by originCheckMiddleware
+// utils.mjs, with allowedMediaTypes ["application/json"] as router in better-auth/dist/api/index.mjs sets it;
+// sign-up/email and sign-in/email also take a form), and then looked at by originCheckMiddleware
 // (better-auth/dist/api/middlewares/origin-check.mjs), which the router runs on every request before the endpoint.
 // Better Auth's order for a POST is: the body, originCheckMiddleware, the plugins' before hooks, the endpoint's body
 // schema, its own middleware (formCsrfMiddleware), the endpoint.
@@ -61,8 +61,9 @@ func marshalJS(v any) (string, error) {
 
 // readAuthBody is getBody: a Content-Type other than application/json (its media type, in any case) is 415, and so is
 // a body without one unless it is empty (then the body is undefined); JSON that does not parse is 400. A body that
-// cannot be read is no APIError: 500 without a body. It answers the request unless it returns true.
-func (s *server) readAuthBody(w http.ResponseWriter, r *http.Request) (authBody, bool) {
+// cannot be read is no APIError: 500 without a body. With form an application/x-www-form-urlencoded body is taken too,
+// as an object of texts. It answers the request unless it returns true.
+func (s *server) readAuthBody(w http.ResponseWriter, r *http.Request, form bool) (authBody, bool) {
 	var data []byte
 	var err error
 	if r.Body != nil {
@@ -79,17 +80,24 @@ func (s *server) readAuthBody(w http.ResponseWriter, r *http.Request) (authBody,
 	contentType := header(r, "Content-Type")
 	normalized := strings.ToLower(contentType)
 	mediaType, _, _ := strings.Cut(normalized, ";")
-	if strings.TrimSpace(mediaType) != "application/json" {
+	mediaType, allowed := strings.TrimSpace(mediaType), "application/json"
+	if form {
+		if mediaType == formMediaType {
+			return parseFormBody(string(data)), true
+		}
+		allowed = formMediaType + ", " + allowed
+	}
+	if mediaType != "application/json" {
 		if normalized == "" {
 			if len(data) == 0 {
 				return authBody{}, true
 			}
 			(&authAnswer{}).write(w, http.StatusUnsupportedMediaType,
-				apiError("Content-Type is required. Allowed types: application/json", "UNSUPPORTED_MEDIA_TYPE"))
+				apiError("Content-Type is required. Allowed types: "+allowed, "UNSUPPORTED_MEDIA_TYPE"))
 			return authBody{}, false
 		}
 		(&authAnswer{}).write(w, http.StatusUnsupportedMediaType,
-			apiError(`Content-Type "`+contentType+`" is not allowed. Allowed types: application/json`, "UNSUPPORTED_MEDIA_TYPE"))
+			apiError(`Content-Type "`+contentType+`" is not allowed. Allowed types: `+allowed, "UNSUPPORTED_MEDIA_TYPE"))
 		return authBody{}, false
 	}
 	// request.json() decodes the bytes as UTF-8, which drops a leading byte order mark, before JSON.parse.
@@ -100,6 +108,20 @@ func (s *server) readAuthBody(w http.ResponseWriter, r *http.Request) (authBody,
 		return authBody{}, false
 	}
 	return body, true
+}
+
+const formMediaType = "application/x-www-form-urlencoded"
+
+// parseFormBody is a form as better-call makes an object of it: the last of a repeated name wins.
+func parseFormBody(data string) authBody {
+	fields := map[string]any{}
+	for _, pair := range strings.Split(data, "&") {
+		if pair != "" {
+			name, value, _ := strings.Cut(pair, "=")
+			fields[auth.DecodeFormComponent(name)] = auth.DecodeFormComponent(value)
+		}
+	}
+	return authBody{defined: true, value: fields}
 }
 
 // parseJSBody is JSON.parse of data. Numbers are kept as written (json.Number), so that one past float64's range
@@ -124,7 +146,12 @@ func parseJSBody(data []byte) (authBody, bool) {
 // authPost reads the body of an /api/auth POST and runs originCheckMiddleware on it, as Better Auth's router does
 // before any endpoint. It answers the request unless it returns true.
 func (s *server) authPost(w http.ResponseWriter, r *http.Request) (authBody, bool) {
-	body, ok := s.readAuthBody(w, r)
+	return s.authPostOf(w, r, false)
+}
+
+// authPostOf is authPost for an endpoint that may take a form too.
+func (s *server) authPostOf(w http.ResponseWriter, r *http.Request, form bool) (authBody, bool) {
+	body, ok := s.readAuthBody(w, r, form)
 	if !ok {
 		return authBody{}, false
 	}

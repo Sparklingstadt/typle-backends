@@ -1,0 +1,601 @@
+{
+ "realEmail": [
+  {
+   "input": "a@b.c",
+   "output": "a@b.c"
+  },
+  {
+   "input": "  Someone@Example.TEST ",
+   "output": "someone@example.test"
+  },
+  {
+   "input": "﻿a@b.co　",
+   "output": "a@b.co"
+  },
+  {
+   "input": "a@b",
+   "output": null
+  },
+  {
+   "input": "a b@c.d",
+   "output": null
+  },
+  {
+   "input": "a@b@c.d",
+   "output": null
+  },
+  {
+   "input": "a@b.",
+   "output": null
+  },
+  {
+   "input": "a@.b",
+   "output": null
+  },
+  {
+   "input": "a@..b",
+   "output": "a@..b"
+  },
+  {
+   "input": "@b.c",
+   "output": null
+  },
+  {
+   "input": "x@users.invalid",
+   "output": null
+  },
+  {
+   "input": "x@USERS.INVALID",
+   "output": null
+  },
+  {
+   "input": "x@invalid.co",
+   "output": "x@invalid.co"
+  },
+  {
+   "input": "İ@example.com",
+   "output": "i̇@example.com"
+  },
+  {
+   "input": "ΑΣ@example.com",
+   "output": "ας@example.com"
+  },
+  {
+   "input": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa@b.cd",
+   "output": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa@b.cd"
+  },
+  {
+   "input": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa@b.cd",
+   "output": null
+  },
+  {
+   "input": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀a@b.cd",
+   "output": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀a@b.cd"
+  },
+  {
+   "input": "日本@例え.テスト",
+   "output": "日本@例え.テスト"
+  },
+  {
+   "input": "a@b.c",
+   "output": "a@b.c"
+  },
+  {
+   "input": "a @b.c",
+   "output": null
+  },
+  {
+   "input": "",
+   "output": null
+  }
+ ],
+ "passwordProblem": [
+  {
+   "input": "first password 1!",
+   "output": false
+  },
+  {
+   "input": "abcdefg1!",
+   "output": true
+  },
+  {
+   "input": "abcdefgh1!",
+   "output": false
+  },
+  {
+   "input": "password 1234",
+   "output": true
+  },
+  {
+   "input": "1234567890!",
+   "output": true
+  },
+  {
+   "input": "abcdefghij!",
+   "output": true
+  },
+  {
+   "input": "abcdefghi1",
+   "output": true
+  },
+  {
+   "input": "あいうえおかきく1!",
+   "output": true
+  },
+  {
+   "input": "abcdefgh1、",
+   "output": false
+  },
+  {
+   "input": "abcdefgh1€",
+   "output": false
+  },
+  {
+   "input": "abcdefgh１!",
+   "output": true
+  },
+  {
+   "input": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa1!",
+   "output": false
+  },
+  {
+   "input": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa1!",
+   "output": true
+  },
+  {
+   "input": "😀😀😀😀1a",
+   "output": false
+  },
+  {
+   "input": "😀😀😀😀1ab",
+   "output": false
+  }
+ ],
+ "returnPath": [
+  {
+   "input": "/",
+   "output": "/"
+  },
+  {
+   "input": "/home",
+   "output": "/home"
+  },
+  {
+   "input": "/edit?q=a'(b)*!~",
+   "output": "/edit?q=a%27(b)*!~"
+  },
+  {
+   "input": "/edit?q=日本語&x=\"<>#`{}|^",
+   "output": "/edit?q=%E6%97%A5%E6%9C%AC%E8%AA%9E&x=%22%3C%3E#%60{}|^"
+  },
+  {
+   "input": "/a b/日本?c d#e f",
+   "output": "/a%20b/%E6%97%A5%E6%9C%AC?c%20d#e%20f"
+  },
+  {
+   "input": "/a/../b/./c",
+   "output": "/b/c"
+  },
+  {
+   "input": "/a/%2e%2E/b",
+   "output": "/b"
+  },
+  {
+   "input": "/a/..",
+   "output": "/"
+  },
+  {
+   "input": "/a/.",
+   "output": "/a/"
+  },
+  {
+   "input": "//evil.example",
+   "output": "/home"
+  },
+  {
+   "input": "/.//evil.example",
+   "output": "/home"
+  },
+  {
+   "input": "/..//evil.example",
+   "output": "/home"
+  },
+  {
+   "input": "/\\evil",
+   "output": "/home"
+  },
+  {
+   "input": "/a\tb",
+   "output": "/home"
+  },
+  {
+   "input": "home",
+   "output": "/home"
+  },
+  {
+   "input": "",
+   "output": "/home"
+  },
+  {
+   "input": "https://evil.example/",
+   "output": "/home"
+  },
+  {
+   "input": "/a?b=%zz%41",
+   "output": "/a?b=%zz%41"
+  },
+  {
+   "input": "/a\"<>`{}|^[]'",
+   "output": "/a%22%3C%3E%60%7B%7D|%5E[]'"
+  },
+  {
+   "input": "/a#\"<>`{}|^[]'",
+   "output": "/a#%22%3C%3E%60{}|^[]'"
+  },
+  {
+   "input": "/a?\"<>`{}|^[]'",
+   "output": "/a?%22%3C%3E`{}|^[]%27"
+  },
+  {
+   "input": "/a ",
+   "output": "/a"
+  },
+  {
+   "input": "/a?b ",
+   "output": "/a?b"
+  },
+  {
+   "input": "/a#b ",
+   "output": "/a#b"
+  },
+  {
+   "input": "/?",
+   "output": "/"
+  },
+  {
+   "input": "/#",
+   "output": "/"
+  },
+  {
+   "input": "/a?#",
+   "output": "/a"
+  },
+  {
+   "input": "/a//b",
+   "output": "/a//b"
+  },
+  {
+   "input": "/😀?😀#😀",
+   "output": "/%F0%9F%98%80?%F0%9F%98%80#%F0%9F%98%80"
+  },
+  {
+   "input": "/a;b=c@d:e",
+   "output": "/a;b=c@d:e"
+  },
+  {
+   "input": "///evil",
+   "output": "/home"
+  },
+  {
+   "input": "/a",
+   "output": "/home"
+  },
+  {
+   "input": "/a",
+   "output": "/a%C2%85"
+  }
+ ],
+ "clientIp": [
+  {
+   "input": null,
+   "output": "unknown"
+  },
+  {
+   "input": "",
+   "output": "unknown"
+  },
+  {
+   "input": " , ",
+   "output": "unknown"
+  },
+  {
+   "input": "203.0.113.5",
+   "output": "203.0.113.5"
+  },
+  {
+   "input": "1.1.1.1, 203.0.113.5",
+   "output": "203.0.113.5"
+  },
+  {
+   "input": "203.0.113.5, ",
+   "output": "203.0.113.5"
+  },
+  {
+   "input": "2001:db8:1:2:3:4:5:6",
+   "output": "2001:db8:1:2::/64"
+  },
+  {
+   "input": "2001:0DB8::1",
+   "output": "2001:db8:0:0::/64"
+  },
+  {
+   "input": "::1",
+   "output": "0:0:0:0::/64"
+  },
+  {
+   "input": "::ffff:192.0.2.1",
+   "output": "192.0.2.1"
+  },
+  {
+   "input": "::FFFF:c000:0201",
+   "output": "192.0.2.1"
+  },
+  {
+   "input": "64:ff9b::192.0.2.1",
+   "output": "64:ff9b:0:0::/64"
+  },
+  {
+   "input": "fe80::1%eth0",
+   "output": "fe80:0:0:0::/64"
+  },
+  {
+   "input": "not an ip",
+   "output": "not an ip"
+  },
+  {
+   "input": "ip-e2e1",
+   "output": "ip-e2e1"
+  },
+  {
+   "input": "999.1.1.1",
+   "output": "999.1.1.1"
+  },
+  {
+   "input": "[::1]",
+   "output": "[::1]"
+  }
+ ],
+ "mailLocale": [
+  {
+   "input": null,
+   "output": "ja"
+  },
+  {
+   "input": "NEXT_LOCALE=en",
+   "output": "en"
+  },
+  {
+   "input": "a=b; NEXT_LOCALE=zh-TW; c=d",
+   "output": "zh-TW"
+  },
+  {
+   "input": "NEXT_LOCALE=xx",
+   "output": "ja"
+  },
+  {
+   "input": "NEXT_LOCALE=xx; NEXT_LOCALE=fr",
+   "output": "fr"
+  },
+  {
+   "input": "NEXT_LOCALE=\"en\"",
+   "output": "ja"
+  },
+  {
+   "input": " NEXT_LOCALE=ru=x",
+   "output": "ru"
+  },
+  {
+   "input": "NEXT_LOCALE = en",
+   "output": "ja"
+  }
+ ],
+ "passwords": [
+  {
+   "password": "first password 1!",
+   "hash": "00112233445566778899aabbccddeeff:3b8cd9e63a60ac1591fc6d7d25a74159b8a0f8f9f6920cfb3d7d3c6eb0a6933382a3db671664533be2aa2c6b16a264d619bee72b8b9420b08dc2a58a9e7f08c2"
+  },
+  {
+   "password": "ﾊﾟｽﾜｰﾄﾞabc123!①",
+   "hash": "ffeeddccbbaa99887766554433221100:9054d5c9baaf0faae5aa8a88edb9062bf8014fb9bfce67331b7efdb0e04cde5f23e03a2fa0638b21c795dd1dff892f63354ad9cca3c67f89e26b472ea045bc3c"
+  },
+  {
+   "password": "é 1!é 1!é 1!é 1!é 1!é 1!é 1!é 1!é 1!é 1!é 1!é 1!é 1!é 1!é 1!é 1!é 1!é 1!é 1!é 1!",
+   "hash": "a0a1a2a3a4a5a6a7a8a9aaabacadaeaf:e5f195c5c726d6c4be570bae6a773976b859f2f8217a228c6b0538cb17403bc4b56564f0b6dc4079f52ae32d0811df5a4d4b0b722e00b99a485c805315d60ed3"
+  }
+ ],
+ "token": {
+  "secret": "fixture secret of the email login, 32+ characters",
+  "issuedAt": 1798000000,
+  "email": "someone+a@example.test",
+  "userId": "email:7f8f1d2e-0000-4000-8000-000000000001",
+  "token": "eyJhbGciOiJIUzI1NiJ9.eyJlbWFpbCI6InNvbWVvbmUrYUBleGFtcGxlLnRlc3QiLCJ1c2VySWQiOiJlbWFpbDo3ZjhmMWQyZS0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwMDEiLCJpYXQiOjE3OTgwMDAwMDAsImV4cCI6MTc5ODA4NjQwMH0.T6GHd369MvBryv7LST_itvZqDVk0PKdAO7ngY67VTJE"
+ },
+ "mails": {
+  "link": "https://typle.example/verified?returnTo=%2Fhome#token=a$&b$1$$c",
+  "ja": {
+   "verify": {
+    "subject": "Typle: メールアドレスの確認",
+    "text": "Typle に登録していただきありがとうございます。\n\n次のリンクを開いて、メールアドレスを確認してください（24時間有効です）。\n\nhttps://typle.example/verified?returnTo=%2Fhome#token=a$&b$1$$c\n\nこのメールに心当たりがない場合は、何もせずに削除してください。"
+   },
+   "reset": {
+    "subject": "Typle: パスワードの再設定",
+    "text": "パスワードの再設定を受け付けました。\n\n次のリンクを開いて、新しいパスワードを設定してください（30分有効で、1回だけ使えます）。\n\nhttps://typle.example/verified?returnTo=%2Fhome#token=a$&b$1$$c\n\nこのメールに心当たりがない場合は、何もせずに削除してください。パスワードは変わりません。"
+   },
+   "registered": {
+    "subject": "Typle: このメールアドレスは登録済みです",
+    "text": "このメールアドレスで Typle への新規登録がありましたが、すでに登録されています。アカウントは変わっていません。\n\n次のリンクからログインしてください。パスワードを忘れたときは、ログイン画面の「パスワードを忘れた」から設定し直せます。\n\nhttps://typle.example/verified?returnTo=%2Fhome#token=a$&b$1$$c\n\nこのメールに心当たりがない場合は、何もせずに削除してください。"
+   }
+  },
+  "en": {
+   "verify": {
+    "subject": "Typle: Confirm your email address",
+    "text": "Thank you for signing up for Typle.\n\nOpen the link below to confirm your email address (valid for 24 hours).\n\nhttps://typle.example/verified?returnTo=%2Fhome#token=a$&b$1$$c\n\nIf you did not expect this email, you can safely delete it."
+   },
+   "reset": {
+    "subject": "Typle: Reset your password",
+    "text": "We received a request to reset your password.\n\nOpen the link below to set a new password (valid for 30 minutes, usable once).\n\nhttps://typle.example/verified?returnTo=%2Fhome#token=a$&b$1$$c\n\nIf you did not request this, you can safely delete this email. Your password has not changed."
+   },
+   "registered": {
+    "subject": "Typle: This email address is already registered",
+    "text": "Someone tried to sign up for Typle with this email address, but it already has an account. The account has not changed.\n\nSign in with the link below. If you forgot your password, choose “Forgot your password?” on the sign-in page to set a new one.\n\nhttps://typle.example/verified?returnTo=%2Fhome#token=a$&b$1$$c\n\nIf you did not expect this email, you can safely delete it."
+   }
+  },
+  "zh-CN": {
+   "verify": {
+    "subject": "Typle：确认电子邮件地址",
+    "text": "感谢您注册 Typle。\n\n请打开以下链接确认您的电子邮件地址（24小时内有效）。\n\nhttps://typle.example/verified?returnTo=%2Fhome#token=a$&b$1$$c\n\n如果您没有进行此操作，请直接删除这封邮件。"
+   },
+   "reset": {
+    "subject": "Typle：重置密码",
+    "text": "我们收到了重置密码的请求。\n\n请打开以下链接设置新密码（30分钟内有效，只能使用一次）。\n\nhttps://typle.example/verified?returnTo=%2Fhome#token=a$&b$1$$c\n\n如果您没有进行此操作，请直接删除这封邮件。您的密码不会改变。"
+   },
+   "registered": {
+    "subject": "Typle：此电子邮件地址已注册",
+    "text": "有人使用此电子邮件地址注册 Typle，但该地址已有账号。账号没有任何变化。\n\n请通过以下链接登录。如果忘记了密码，可以在登录页面选择“忘记密码”重新设置。\n\nhttps://typle.example/verified?returnTo=%2Fhome#token=a$&b$1$$c\n\n如果您没有进行此操作，请直接删除这封邮件。"
+   }
+  },
+  "zh-TW": {
+   "verify": {
+    "subject": "Typle：確認電子郵件地址",
+    "text": "感謝您註冊 Typle。\n\n請開啟以下連結確認您的電子郵件地址（24小時內有效）。\n\nhttps://typle.example/verified?returnTo=%2Fhome#token=a$&b$1$$c\n\n如果您沒有進行此操作，請直接刪除這封郵件。"
+   },
+   "reset": {
+    "subject": "Typle：重設密碼",
+    "text": "我們收到了重設密碼的請求。\n\n請開啟以下連結設定新密碼（30分鐘內有效，只能使用一次）。\n\nhttps://typle.example/verified?returnTo=%2Fhome#token=a$&b$1$$c\n\n如果您沒有進行此操作，請直接刪除這封郵件。您的密碼不會改變。"
+   },
+   "registered": {
+    "subject": "Typle：此電子郵件地址已註冊",
+    "text": "有人使用此電子郵件地址註冊 Typle，但該地址已有帳號。帳號沒有任何變更。\n\n請透過以下連結登入。如果忘記密碼，可以在登入頁面選擇「忘記密碼」重新設定。\n\nhttps://typle.example/verified?returnTo=%2Fhome#token=a$&b$1$$c\n\n如果您沒有進行此操作，請直接刪除這封郵件。"
+   }
+  },
+  "ru": {
+   "verify": {
+    "subject": "Typle: подтвердите адрес электронной почты",
+    "text": "Спасибо за регистрацию в Typle.\n\nОткройте ссылку ниже, чтобы подтвердить адрес электронной почты (действует 24 часа).\n\nhttps://typle.example/verified?returnTo=%2Fhome#token=a$&b$1$$c\n\nЕсли вы не ожидали это письмо, просто удалите его."
+   },
+   "reset": {
+    "subject": "Typle: сброс пароля",
+    "text": "Мы получили запрос на сброс пароля.\n\nОткройте ссылку ниже, чтобы задать новый пароль (действует 30 минут, только один раз).\n\nhttps://typle.example/verified?returnTo=%2Fhome#token=a$&b$1$$c\n\nЕсли вы не отправляли запрос, просто удалите это письмо. Ваш пароль не изменился."
+   },
+   "registered": {
+    "subject": "Typle: этот адрес уже зарегистрирован",
+    "text": "Кто-то попытался зарегистрироваться в Typle с этим адресом, но учётная запись с ним уже есть. Она не изменилась.\n\nВойдите по ссылке ниже. Если вы забыли пароль, выберите «Забыли пароль?» на странице входа.\n\nhttps://typle.example/verified?returnTo=%2Fhome#token=a$&b$1$$c\n\nЕсли вы не ожидали это письмо, просто удалите его."
+   }
+  },
+  "fr": {
+   "verify": {
+    "subject": "Typle : confirmez votre adresse e-mail",
+    "text": "Merci de vous être inscrit sur Typle.\n\nOuvrez le lien ci-dessous pour confirmer votre adresse e-mail (valable 24 heures).\n\nhttps://typle.example/verified?returnTo=%2Fhome#token=a$&b$1$$c\n\nSi vous n’attendiez pas cet e-mail, vous pouvez le supprimer."
+   },
+   "reset": {
+    "subject": "Typle : réinitialisez votre mot de passe",
+    "text": "Nous avons reçu une demande de réinitialisation de votre mot de passe.\n\nOuvrez le lien ci-dessous pour choisir un nouveau mot de passe (valable 30 minutes, utilisable une seule fois).\n\nhttps://typle.example/verified?returnTo=%2Fhome#token=a$&b$1$$c\n\nSi vous n’êtes pas à l’origine de cette demande, vous pouvez supprimer cet e-mail. Votre mot de passe n’a pas changé."
+   },
+   "registered": {
+    "subject": "Typle : cette adresse e-mail est déjà inscrite",
+    "text": "Une inscription à Typle a été demandée avec cette adresse e-mail, mais elle a déjà un compte. Ce compte n’a pas changé.\n\nConnectez-vous avec le lien ci-dessous. Si vous avez oublié votre mot de passe, choisissez « Mot de passe oublié ? » sur la page de connexion.\n\nhttps://typle.example/verified?returnTo=%2Fhome#token=a$&b$1$$c\n\nSi vous n’attendiez pas cet e-mail, vous pouvez le supprimer."
+   }
+  }
+ },
+ "timeZones": [
+  {
+   "input": "UTC",
+   "output": true
+  },
+  {
+   "input": "Asia/Tokyo",
+   "output": true
+  },
+  {
+   "input": "America/New_York",
+   "output": true
+  },
+  {
+   "input": "Pacific/Kiritimati",
+   "output": true
+  },
+  {
+   "input": "Asia/Kathmandu",
+   "output": true
+  },
+  {
+   "input": "Asia/Calcutta",
+   "output": true
+  },
+  {
+   "input": "+09:00",
+   "output": true
+  },
+  {
+   "input": "-03:30",
+   "output": true
+  },
+  {
+   "input": "Mars/Base",
+   "output": false
+  },
+  {
+   "input": "",
+   "output": false
+  },
+  {
+   "input": "Local",
+   "output": false
+  },
+  {
+   "input": "../etc/passwd",
+   "output": false
+  },
+  {
+   "input": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "output": false
+  }
+ ],
+ "lastEndedWeek": [
+  {
+   "now": "2026-12-27T14:59:59Z",
+   "timeZone": "Asia/Tokyo",
+   "week": "2026-12-14"
+  },
+  {
+   "now": "2026-12-27T15:00:00Z",
+   "timeZone": "Asia/Tokyo",
+   "week": "2026-12-21"
+  },
+  {
+   "now": "2026-12-28T04:59:59Z",
+   "timeZone": "America/New_York",
+   "week": "2026-12-14"
+  },
+  {
+   "now": "2026-12-28T05:00:00Z",
+   "timeZone": "America/New_York",
+   "week": "2026-12-21"
+  },
+  {
+   "now": "2027-01-03T10:00:00Z",
+   "timeZone": "Pacific/Kiritimati",
+   "week": "2026-12-28"
+  },
+  {
+   "now": "2027-01-03T09:59:59Z",
+   "timeZone": "Pacific/Kiritimati",
+   "week": "2026-12-21"
+  },
+  {
+   "now": "2026-03-01T12:00:00Z",
+   "timeZone": "UTC",
+   "week": "2026-02-16"
+  },
+  {
+   "now": "2026-12-27T14:59:59Z",
+   "timeZone": "+09:00",
+   "week": "2026-12-14"
+  },
+  {
+   "now": "2026-12-27T15:00:00Z",
+   "timeZone": "+09:00",
+   "week": "2026-12-21"
+  }
+ ]
+}

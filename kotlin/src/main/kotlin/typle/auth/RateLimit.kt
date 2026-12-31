@@ -38,6 +38,9 @@ private fun ruleFor(path: String): Rule {
         "/sign-in/social" -> rule = Rule(60, 100)
         "/sign-in/demo" -> rule = Rule(60, 20)
         "/get-session" -> rule = Rule(10, 1000)
+        // Only a ceiling: the email login has limits of its own in the database (EmailLogin.kt).
+        "/sign-in/email", "/sign-up/email", "/send-verification-email", "/confirm-email", "/request-password-reset", "/reset-password",
+        "/change-password" -> rule = Rule(60, 30)
     }
     return rule
 }
@@ -102,7 +105,7 @@ private val ipv4Pattern = Regex("^(?:$ipv4Octet\\.){3}$ipv4Octet$")
  * parser's rules: groups of 1 to 4 hex digits, at most one "::" standing for zeros, and a dotted IPv4 tail counting for
  * two groups); null for anything else, a zone ("%eth0") and brackets among them.
  */
-private fun ipv6Groups(text: String): IntArray? {
+internal fun ipv6Groups(text: String): IntArray? {
     if (text.isEmpty() || text.any { !(it in '0'..'9' || it in 'a'..'f' || it in 'A'..'F' || it == ':' || it == '.') }) return null
     val halves = text.split("::")
     if (halves.size > 2) return null
